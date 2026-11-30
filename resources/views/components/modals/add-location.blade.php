@@ -29,7 +29,7 @@
     </div>
 </div>
 
-<script nonce="{{ Vite::cspNonce() }}">
+<script data-cfasync="false" nonce="{{ Vite::cspNonce() }}">
     document.getElementById('add-location-form').addEventListener('submit', async event => {
         event.preventDefault();
         const form = event.target;
