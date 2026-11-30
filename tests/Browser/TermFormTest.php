@@ -1,14 +1,10 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\CompactTermForm;
 use App\Models\SetupGroup;
 use App\Models\Term;
-use Laravel\Pennant\Feature;
 
 test('repeating dates are added to the term form and a removed date is deleted on save', function () {
-    config(['app.readererer_feature_flags' => [CompactTermForm::class => ['enabled' => true]]]);
-    Feature::flushCache();
 
     $term = Term::factory()->create();
     make_term_date($term);
@@ -37,8 +33,7 @@ test('repeating dates are added to the term form and a removed date is deleted o
 });
 
 test('repeating dates take the setup groups in turn from the one chosen', function () {
-    config(['app.readererer_feature_flags' => [CompactTermForm::class => ['enabled' => true]], 'app.readererer_setup_groups' => true]);
-    Feature::flushCache();
+    config(['app.readererer_setup_groups' => true]);
 
     $groups = collect(['Group 1', 'Group 2', 'Group 3'])->map(fn (string $name) => SetupGroup::factory()->create(['name' => $name]));
     $term = Term::factory()->create();
