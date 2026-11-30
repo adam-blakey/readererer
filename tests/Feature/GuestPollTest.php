@@ -2,17 +2,9 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
-use App\Features\GuestPolls;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\Term;
-use Laravel\Pennant\Feature;
-
-function enable_guest_polls(): void
-{
-    config(['app.readererer_feature_flags' => [GuestPolls::class => ['enabled' => true]]]);
-    Feature::flushCache();
-}
 
 beforeEach(function () {
     $this->ensemble = Ensemble::factory()->create();
@@ -26,18 +18,7 @@ beforeEach(function () {
     $this->storeUrl = route('attendance.poll.store', ['ensemble' => $this->ensemble->slug, 'term' => $this->term->slug]);
 });
 
-test('guests cannot open or answer polls while the flag is off', function () {
-    $this->actingAs($this->guest)->get($this->url)->assertForbidden();
-    $this->actingAs($this->guest)
-        ->post($this->storeUrl, ["status-t{$this->termDate->id}m{$this->guest->id}" => AttendanceStatus::Attending->value])
-        ->assertForbidden();
-
-    expect(Attendance::count())->toBe(0);
-});
-
-test('with the flag on, a guest sees only their own replies', function () {
-    enable_guest_polls();
-
+test('a guest sees only their own replies', function () {
     $response = $this->actingAs($this->guest)->get($this->url)
         ->assertOk()
         ->assertSee("status-t{$this->termDate->id}m{$this->guest->id}", false)
@@ -48,9 +29,7 @@ test('with the flag on, a guest sees only their own replies', function () {
     expect($response->viewData('members')->pluck('id')->all())->toBe([$this->guest->id]);
 });
 
-test('with the flag on, a guest can change only their own replies', function () {
-    enable_guest_polls();
-
+test('a guest can change only their own replies', function () {
     $this->actingAs($this->guest)->post($this->storeUrl, [
         "status-t{$this->termDate->id}m{$this->guest->id}" => AttendanceStatus::Attending->value,
         "status-t{$this->termDate->id}m{$this->other->id}" => AttendanceStatus::NotAttending->value,
@@ -59,8 +38,7 @@ test('with the flag on, a guest can change only their own replies', function () 
     expect(Attendance::pluck('user_id')->all())->toBe([$this->guest->id]);
 });
 
-test('with the flag on, guests still cannot open polls of ensembles they do not play in', function (bool $joins) {
-    enable_guest_polls();
+test('guests still cannot open polls of ensembles they do not play in', function (bool $joins) {
     $guest = make_user(UserRole::Guest);
     if ($joins) {
         join_ensemble_without_instrument($guest, $this->ensemble);
@@ -75,17 +53,13 @@ test('with the flag on, guests still cannot open polls of ensembles they do not 
     'in the ensemble without an instrument' => [true],
 ]);
 
-test('with the flag on, guests still cannot see poll history', function () {
-    enable_guest_polls();
-
+test('guests still cannot see poll history', function () {
     $this->actingAs($this->guest)
         ->get(route('attendance.poll.history', ['ensemble' => $this->ensemble->slug, 'term' => $this->term->slug, 'user' => $this->guest]))
         ->assertForbidden();
 });
 
-test('members still see everyone with the flag on', function () {
-    enable_guest_polls();
-
+test('members still see everyone', function () {
     $this->actingAs($this->other)->get($this->url)
         ->assertOk()
         ->assertSee("status-t{$this->termDate->id}m{$this->guest->id}", false);

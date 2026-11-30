@@ -3,11 +3,9 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
-use App\Features\GuestPolls;
 use App\Models\Ensemble;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
-use Laravel\Pennant\Feature;
 
 class EnsemblePolicy
 {
@@ -35,7 +33,6 @@ class EnsemblePolicy
     public function viewPoll(User $user, Ensemble $ensemble)
     {
         if ($user->role === UserRole::Guest
-            && Feature::for($user)->active(GuestPolls::class)
             && $user->ensembles->firstWhere('id', $ensemble->id)?->pivot->instrument_family_id !== null) {
             return Response::allow();
         }
