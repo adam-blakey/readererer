@@ -911,5 +911,7 @@
     "The last date must be on or after the first.": "The last date must be on or after the first.",
     "Tick none for a rehearsal": "Tick none for a rehearsal",
     "Term details": "Term details",
-    "New": "New"
+    "New": "New",
+    "Encrypt personal data": "Encrypt personal data",
+    "Encrypt members' addresses, phone numbers, dates of birth and emergency contacts, register notes, deps' names, email recipients and sessions in the database. It applies to everyone whatever roles or ensembles are chosen; stored data is converted within the hour, and turning it on or off signs everyone out once.": "Encrypt members' addresses, phone numbers, dates of birth and emergency contacts, register notes, deps' names, email recipients and sessions in the database. It applies to everyone whatever roles or ensembles are chosen; stored data is converted within the hour, and turning it on or off signs everyone out once."
 }
