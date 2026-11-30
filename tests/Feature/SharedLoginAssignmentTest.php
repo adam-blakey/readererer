@@ -77,9 +77,9 @@ test('the migration takes shared ensemble logins out of admin lists, setup group
     $ensemble = Ensemble::factory()->create();
     $setupGroup = SetupGroup::factory()->create();
     $login = make_user(UserRole::Ensemble);
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     $date = make_term_date();
-    DB::table('users')->where('id', $login->id)->update(['setup_group_id' => $setupGroup->id]);
+    $setupGroup->members()->attach($login);
     DB::table('ensemble_admins')->insert([['ensemble_id' => $ensemble->id, 'admin_id' => $login->id], ['ensemble_id' => $ensemble->id, 'admin_id' => $member->id]]);
     $setupGroup->van_drivers()->attach([$login->id => ['sort' => 1], $member->id => ['sort' => 2]]);
     DB::table('term_dates')->where('id', $date->id)->update(['van_driver_id' => $login->id]);
@@ -88,7 +88,6 @@ test('the migration takes shared ensemble logins out of admin lists, setup group
 
     expect($ensemble->admins()->pluck('users.id')->all())->toBe([$member->id]);
     expect($setupGroup->van_drivers()->pluck('users.id')->all())->toBe([$member->id]);
-    expect($login->refresh()->setup_group_id)->toBeNull();
-    expect($member->refresh()->setup_group_id)->toBe($setupGroup->id);
+    expect($setupGroup->members()->pluck('users.id')->all())->toBe([$member->id]);
     expect($date->refresh()->van_driver_id)->toBeNull();
 });

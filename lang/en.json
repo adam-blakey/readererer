@@ -791,7 +791,6 @@
     "Your password has been changed.": "Your password has been changed.",
     "Your rehearsals and concerts will appear here once you've been added to an ensemble.": "Your rehearsals and concerts will appear here once you've been added to an ensemble.",
     "Your rehearsals, concerts, and setup groups will appear here once you've been added to an ensemble.": "Your rehearsals, concerts, and setup groups will appear here once you've been added to an ensemble.",
-    "Your setup group": "Your setup group",
     "Your username": "Your username",
     "Only empty details will be filled in.": "Only empty details will be filled in.",
     "When unticked, only empty details are filled in and new members are added.": "When unticked, only empty details are filled in and new members are added.",
@@ -959,5 +958,7 @@
     "Map: drag to move the pin": "Map: drag to move the pin",
     "Zoom in": "Zoom in",
     "Zoom out": "Zoom out",
-    "Drag the map to move the pin and set the coordinates.": "Drag the map to move the pin and set the coordinates."
+    "Drag the map to move the pin and set the coordinates.": "Drag the map to move the pin and set the coordinates.",
+    "Your setup group|Your setup groups": "Your setup group|Your setup groups",
+    "Van driver groups": "Van driver groups"
 }

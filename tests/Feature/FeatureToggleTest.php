@@ -63,7 +63,7 @@ test('with setup groups off saving a user or a term keeps their setup groups', f
     config(['app.readererer_setup_groups' => false]);
     $admin = make_user(UserRole::Admin);
     $setupGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     $termDate = make_term_date(Term::factory()->create());
     $termDate->update(['setup_group_id' => $setupGroup->id]);
 
@@ -84,7 +84,7 @@ test('with setup groups off saving a user or a term keeps their setup groups', f
         ]],
     ])->assertSessionHasNoErrors();
 
-    expect($member->fresh()->setup_group_id)->toBe($setupGroup->id)
+    expect($member->fresh()->setup_groups->modelKeys())->toBe([$setupGroup->id])
         ->and($termDate->fresh()->setup_group_id)->toBe($setupGroup->id);
 });
 

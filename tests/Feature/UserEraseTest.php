@@ -31,7 +31,7 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
     $ensemble = Ensemble::factory()->create();
     $setupGroup = SetupGroup::factory()->create();
     $image = UploadedFile::fake()->image('face.png')->store('images/users', 'public');
-    $user = make_user(UserRole::Member, ['image' => $image, 'setup_group_id' => $setupGroup->id, 'must_change_password' => true]);
+    $user = make_user(UserRole::Member, ['image' => $image, 'setup_groups' => [$setupGroup->id], 'must_change_password' => true]);
     $email = $user->email;
     $passwordHash = $user->password;
 
@@ -67,7 +67,7 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
         ->and($user->email_verified_at)->toBeNull()
         ->and($user->must_change_password)->toBeFalse()
         ->and($user->image)->toBeNull()
-        ->and($user->setup_group_id)->toBeNull()
+        ->and($user->setup_groups()->exists())->toBeFalse()
         ->and($user->phone_number)->toBeNull()
         ->and($user->address_line1)->toBeNull()
         ->and($user->address_post_code)->toBeNull()

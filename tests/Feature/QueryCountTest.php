@@ -18,7 +18,7 @@ function populate_ensemble(Ensemble $ensemble, Term $term, int $members): void
     $setupGroup = SetupGroup::factory()->create();
 
     foreach (range(1, $members) as $i) {
-        $user = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+        $user = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
         join_ensemble($user, $ensemble, $families[$i % 4], chr(65 + $i % 5), $i);
 
         foreach ($dates as $date) {

@@ -115,7 +115,7 @@ describe('emails', function () {
 
     test('nothing is sent for a concert whose ensembles are all hidden', function () {
         $setupGroup = SetupGroup::factory()->create();
-        make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+        make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
         $termDate = soon_term_date($this->hidden);
         $termDate->update(['setup_group_id' => $setupGroup->id]);
 

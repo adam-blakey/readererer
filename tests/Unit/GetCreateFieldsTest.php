@@ -50,16 +50,16 @@ test('user options are sorted by full name, which is not a column', function () 
     expect($fields['admins']['options']->pluck('name')->all())->toBe(['Amy Young', 'zoe Adams']);
 });
 
-test('a belongs-to relation follows its foreign key column for optionality', function () {
+test('a belongs-to-many relation is an optional multiple select', function () {
     SetupGroup::factory()->create();
 
     $fields = get_create_fields(new User);
 
-    expect($fields)->toHaveKey('setup_group');
-    expect($fields['setup_group']['type'])->toBe('class');
-    expect($fields['setup_group']['required'])->toBeFalse();
-    expect($fields['setup_group']['select_multiple'])->toBeFalse();
-    expect($fields['setup_group']['options'])->toHaveCount(1);
+    expect($fields)->toHaveKey('setup_groups');
+    expect($fields['setup_groups']['type'])->toBe('class');
+    expect($fields['setup_groups']['required'])->toBeFalse();
+    expect($fields['setup_groups']['select_multiple'])->toBeTrue();
+    expect($fields['setup_groups']['options'])->toHaveCount(1);
 });
 
 test('icons come from the model Icon attributes with a pencil fallback', function () {

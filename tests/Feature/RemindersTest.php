@@ -42,11 +42,11 @@ beforeEach(function () {
 
 test('reminders go out once for dates within the reminder time', function () {
     $ensemble = Ensemble::factory()->create();
-    $admin = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $admin = make_user(UserRole::Member, ['setup_groups' => []]);
     $ensemble->admins()->attach($admin->id);
     $setupGroup = SetupGroup::factory()->create();
-    $setupMember = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
-    $driver = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $setupMember = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => []]);
 
     $soon = make_term_date_in(12, ['setup_group_id' => $setupGroup->id, 'van_driver_id' => $driver->id]);
     make_term_date_in(48);

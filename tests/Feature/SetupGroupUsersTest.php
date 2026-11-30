@@ -10,8 +10,8 @@ function make_setup_group(): SetupGroup
 
 test('the show page lists the users in the group', function () {
     $group = make_setup_group();
-    make_user(UserRole::Member, ['first_name' => 'Zelda', 'setup_group_id' => $group->id]);
-    make_user(UserRole::Member, ['first_name' => 'Outsider', 'setup_group_id' => null]);
+    make_user(UserRole::Member, ['first_name' => 'Zelda', 'setup_groups' => [$group->id]]);
+    make_user(UserRole::Member, ['first_name' => 'Outsider', 'setup_groups' => []]);
 
     $this->actingAs(make_user(UserRole::Moderator))
         ->get(route('setupgroups.show', $group))
@@ -31,9 +31,9 @@ test('the edit form offers a users field', function () {
 
 test('updating adds and removes users', function () {
     $group = make_setup_group();
-    $kept = make_user(UserRole::Member, ['setup_group_id' => $group->id]);
-    $removed = make_user(UserRole::Member, ['setup_group_id' => $group->id]);
-    $added = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $kept = make_user(UserRole::Member, ['setup_groups' => [$group->id]]);
+    $removed = make_user(UserRole::Member, ['setup_groups' => [$group->id]]);
+    $added = make_user(UserRole::Member, ['setup_groups' => []]);
 
     $this->actingAs(make_user(UserRole::Admin))
         ->patch(route('setupgroups.update', $group), [
@@ -41,9 +41,9 @@ test('updating adds and removes users', function () {
             'members' => [$kept->id, $added->id],
         ])->assertRedirect();
 
-    expect($kept->fresh()->setup_group_id)->toBe($group->id)
-        ->and($added->fresh()->setup_group_id)->toBe($group->id)
-        ->and($removed->fresh()->setup_group_id)->toBeNull();
+    expect($kept->fresh()->setup_groups->modelKeys())->toBe([$group->id])
+        ->and($added->fresh()->setup_groups->modelKeys())->toBe([$group->id])
+        ->and($removed->fresh()->setup_groups)->toBeEmpty();
 });
 
 test('unknown user ids are rejected', function () {
@@ -57,12 +57,12 @@ test('unknown user ids are rejected', function () {
 
 test('only admins can change a group users', function () {
     $group = make_setup_group();
-    $user = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $user = make_user(UserRole::Member, ['setup_groups' => []]);
 
     $this->actingAs(make_user(UserRole::Moderator))
         ->patch(route('setupgroups.update', $group), [
             'name' => 'Group A', 'color' => 'blue', 'members' => [$user->id],
         ])->assertForbidden();
 
-    expect($user->fresh()->setup_group_id)->toBeNull();
+    expect($user->fresh()->setup_groups)->toBeEmpty();
 });

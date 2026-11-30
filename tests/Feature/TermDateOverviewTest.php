@@ -20,7 +20,7 @@ test('the overview shows attendance, the setup group, the van driver, seating pl
     join_ensemble($silent, $ensemble);
 
     $setupGroup = SetupGroup::factory()->create();
-    $setupMember = make_user(UserRole::Member, ['first_name' => 'Seth', 'last_name' => 'Setup', 'setup_group_id' => $setupGroup->id]);
+    $setupMember = make_user(UserRole::Member, ['first_name' => 'Seth', 'last_name' => 'Setup', 'setup_groups' => [$setupGroup->id]]);
     $driver = make_user(UserRole::Member, ['first_name' => 'Vera', 'last_name' => 'Van']);
 
     $termDate = make_term_date(null, $ensemble);

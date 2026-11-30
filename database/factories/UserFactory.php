@@ -19,8 +19,6 @@ class UserFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        $setupGroup = SetupGroup::inRandomOrder()->first();
-
         return [
             'first_name' => $this->faker->firstName(),
             'last_name' => $this->faker->lastName(),
@@ -45,7 +43,6 @@ class UserFactory extends Factory
             'has_photo_permission' => $this->faker->boolean(),
             'is_gift_aiding_subs' => $this->faker->boolean(),
             'image' => $this->faker->imageUrl(),
-            'setup_group_id' => fn (array $attributes) => in_array($attributes['role'] ?? null, [UserRole::Ensemble, UserRole::Ensemble->value], true) ? null : $setupGroup?->id,
         ];
     }
 
@@ -71,6 +68,16 @@ class UserFactory extends Factory
         } while (in_array(strtolower($value), $excluded, true) || User::withTrashed()->where($column, $value)->exists());
 
         return $value;
+    }
+
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user) {
+            $setupGroup = $user->role === UserRole::Ensemble ? null : SetupGroup::inRandomOrder()->first();
+            if ($setupGroup !== null) {
+                $user->setup_groups()->attach($setupGroup);
+            }
+        });
     }
 
     public function unverified(): static
