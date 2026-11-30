@@ -4,6 +4,7 @@ import './form-actions';
 import './keyboard-visibility';
 import './image-scaling';
 import './multi-select';
+import './location-map';
 import './theme';
 import './install-app';
 import "@tabler/core/dist/js/tabler.min.js";

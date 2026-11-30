@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\DraggableLocationMap;
 use App\Models\Location;
 use Illuminate\Support\Facades\Http;
+use Laravel\Pennant\Feature;
 
 test('moderators can view locations but only admins can change them', function () {
     $location = Location::factory()->create();
@@ -74,6 +76,28 @@ test('the location pages show an OpenStreetMap map once the coordinates are know
     }
 
     $this->actingAs($admin)->get(route('locations.show', $unpinned))->assertOk()->assertDontSee('tile.openstreetmap.org')->assertSee('No coordinates yet.');
+});
+
+test('the location forms show a draggable map behind the DraggableLocationMap flag', function () {
+    $admin = make_user(UserRole::Admin);
+    $location = Location::factory()->create(['latitude' => 51.5, 'longitude' => -0.1]);
+
+    $this->actingAs($admin)->get(route('locations.create'))->assertOk()->assertDontSee('data-location-map', false);
+    $this->actingAs($admin)->get(route('locations.edit', $location))->assertOk()->assertDontSee('data-location-map', false);
+
+    config(['app.readererer_feature_flags' => [DraggableLocationMap::class => ['enabled' => true]]]);
+    Feature::flushCache();
+
+    $response = $this->actingAs($admin)->get(route('locations.create'))->assertOk()
+        ->assertSee('data-location-map data-latitude="51.5" data-longitude="-0.1" data-zoom="16"', false);
+    expect($response->headers->get('Content-Security-Policy'))->toContain('https://tile.openstreetmap.org');
+
+    $this->actingAs($admin)->get(route('locations.edit', $location))->assertOk()->assertSee('data-location-map', false);
+    $this->actingAs($admin)->get(route('locations.show', $location))->assertOk()->assertDontSee('data-location-map', false);
+
+    Location::query()->update(['latitude' => null, 'longitude' => null]);
+    $this->actingAs($admin)->get(route('locations.create'))->assertOk()
+        ->assertSee('data-location-map data-latitude="0" data-longitude="0" data-zoom="2"', false);
 });
 
 test('a location can be added from the term form and comes back as JSON', function () {
