@@ -105,6 +105,7 @@ test('with van drivers off the reminder is closed and a setup group keeps its dr
 
     $this->actingAs($admin)->patch(route('setupgroups.update', $setupGroup), [
         'name' => $setupGroup->name,
+        'week' => $setupGroup->week,
         'color' => $setupGroup->color->value,
     ])->assertSessionHasNoErrors();
 

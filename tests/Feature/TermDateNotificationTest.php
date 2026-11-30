@@ -598,7 +598,7 @@ test('changing a setup group\'s van drivers sends each affected driver one email
     $dates = collect([1, 2, 3, 4])->map(fn (int $weeks) => make_rota_date($group, $weeks));
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
+        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'week' => $group->week, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
         ->assertSessionHasNoErrors();
 
     Mail::assertSent(VanDriverDatesChangedMail::class, 2);
@@ -618,7 +618,7 @@ test('saving a setup group without changing who drives sends no rota email', fun
     make_rota_date($group, 1);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('setupgroups.update', $group), ['name' => 'Renamed', 'color' => $group->color->value, 'van_drivers' => [$driver->id]])
+        ->patch(route('setupgroups.update', $group), ['name' => 'Renamed', 'week' => $group->week, 'color' => $group->color->value, 'van_drivers' => [$driver->id]])
         ->assertSessionHasNoErrors();
 
     Mail::assertNothingSent();
@@ -632,7 +632,7 @@ test('a date with an assigned driver is left out of rota emails', function () {
     make_rota_date($group, 1, ['van_driver_id' => make_user(UserRole::Member)->id]);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
+        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'week' => $group->week, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
         ->assertSessionHasNoErrors();
 
     Mail::assertNothingSent();

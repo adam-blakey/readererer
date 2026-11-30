@@ -51,7 +51,7 @@ test('unknown user ids are rejected', function () {
 
     $this->actingAs(make_user(UserRole::Admin))
         ->patch(route('setupgroups.update', $group), [
-            'name' => 'Group A', 'color' => 'blue', 'members' => [999999],
+            'name' => 'Group A', 'week' => 1, 'color' => 'blue', 'members' => [999999],
         ])->assertSessionHasErrors('members.0');
 });
 
@@ -61,7 +61,7 @@ test('only admins can change a group users', function () {
 
     $this->actingAs(make_user(UserRole::Moderator))
         ->patch(route('setupgroups.update', $group), [
-            'name' => 'Group A', 'color' => 'blue', 'members' => [$user->id],
+            'name' => 'Group A', 'week' => 1, 'color' => 'blue', 'members' => [$user->id],
         ])->assertForbidden();
 
     expect($user->fresh()->setup_group_id)->toBeNull();

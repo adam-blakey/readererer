@@ -159,7 +159,7 @@ test('a field is required when the FormRequest requires it, whatever the column 
 });
 
 test('a field is optional when the FormRequest allows it to be empty', function () {
-    expect(get_create_fields(new SetupGroup)['week']['required'])->toBeFalse();
+    expect(get_create_fields(new SetupGroup)['mailing_list_email']['required'])->toBeFalse();
 });
 
 test('an attribute the rules say nothing about falls back to the column nullability', function () {
@@ -176,7 +176,7 @@ test('editing an existing record reads the update request rules', function () {
     $setupGroup = SetupGroup::factory()->create(['name' => 'Group A', 'color' => Color::Teal]);
 
     expect(get_validation_rules_for_model($setupGroup))->toEqual((new UpdateSetupGroupRequest)->rules());
-    expect(get_create_fields($setupGroup)['week']['required'])->toBeFalse();
+    expect(get_create_fields($setupGroup)['mailing_list_email']['required'])->toBeFalse();
 });
 
 test('a model with no FormRequest falls back to the column nullability', function () {
