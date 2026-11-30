@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\EmailRecipient;
+use App\Support\SystemChecks;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('reminders:send')->everyMinute()->withoutOverlapping();
@@ -12,3 +14,6 @@ foreach (['backup:run', 'backup:clean'] as $command) {
 Schedule::call(fn () => EmailRecipient::deleteSnapshots(EmailRecipient::where('created_at', '<', now()->subDays(EmailRecipient::SNAPSHOT_DAYS))))
     ->name('delete-email-snapshots')
     ->daily();
+Schedule::call(fn () => Cache::forever(SystemChecks::SCHEDULER_HEARTBEAT, now()->toIso8601String()))
+    ->name('scheduler-heartbeat')
+    ->everyMinute();

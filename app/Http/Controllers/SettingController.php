@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\HealthAndSecurityChecks;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Settings\GeneralSettings;
+use App\Support\SystemChecks;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Pennant\Feature;
 use Spatie\Backup\BackupDestination\BackupDestination;
 
 class SettingController extends Controller
@@ -22,6 +26,7 @@ class SettingController extends Controller
                 ->filter()
                 ->sortByDesc(fn ($backup) => $backup->date())
                 ->first(),
+            'checks' => Gate::allows('edit.settings') && Feature::active(HealthAndSecurityChecks::class) ? SystemChecks::all() : [],
         ]);
     }
 

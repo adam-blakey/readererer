@@ -27,10 +27,11 @@ test('ensemble and member users cannot reply to the poll for an ensemble they do
         ->and($user->can('create', Attendance::class))->toBeFalse();
 })->with([UserRole::Ensemble, UserRole::Member]);
 
-test('guests cannot reply to the poll even for an ensemble they belong to', function () {
+test('guests can reply to the poll of an ensemble they play in', function () {
     $ensemble = Ensemble::factory()->create();
     $user = User::factory()->create(['role' => UserRole::Guest]);
     join_ensemble($user, $ensemble);
 
-    expect($user->can('create', [Attendance::class, $ensemble]))->toBeFalse();
+    expect($user->can('create', [Attendance::class, $ensemble]))->toBeTrue()
+        ->and($user->can('create', [Attendance::class, Ensemble::factory()->create()]))->toBeFalse();
 });
