@@ -866,7 +866,6 @@
     "A 12-hour time, such as 7:30pm": "A 12-hour time, such as 7:30pm",
     "When the members are downloaded each day, in the :timezone time zone.": "When the members are downloaded each day, in the :timezone time zone.",
     "Members can play a different instrument in each ensemble, so choose one ensemble here and add them to any others from their profile afterwards.": "Members can play a different instrument in each ensemble, so choose one ensemble here and add them to any others from their profile afterwards.",
-    "A shared ensemble login keeps its role.": "A shared ensemble login keeps its role.",
     "The shared login has been saved.": "The shared login has been saved.",
     "Shared login": "Shared login",
     "Members can sign in with this login to fill in the poll for anyone in the ensemble.": "Members can sign in with this login to fill in the poll for anyone in the ensemble.",
@@ -953,5 +952,6 @@
     "Install app": "Install app",
     "To install, tap Share then Add to Home Screen.": "To install, tap Share then Add to Home Screen.",
     "First setup group": "First setup group",
-    "Later dates take the next setup group in turn.": "Later dates take the next setup group in turn."
+    "Later dates take the next setup group in turn.": "Later dates take the next setup group in turn.",
+    "The admin address :email for :ensemble belongs to an ensemble login, so it was left out.": "The admin address :email for :ensemble belongs to an ensemble login, so it was left out."
 }

@@ -41,22 +41,15 @@ test('a user cannot be changed to the ensemble role', function () {
     expect($member->fresh()->role)->toBe(UserRole::Member);
 });
 
-test('a shared ensemble login keeps its role and has no email when edited', function () {
+test('a shared ensemble login has no user page to view or edit', function () {
     $login = make_user(UserRole::Ensemble, ['email' => null]);
+    $this->actingAs(make_user(UserRole::Admin));
 
-    $this->actingAs(make_user(UserRole::Admin))
-        ->get(route('users.edit', $login))
-        ->assertOk()
-        ->assertDontSee('name="role"', false)
-        ->assertDontSee('name="email"', false)
-        ->assertSee(__('A shared ensemble login keeps its role.'));
-
-    $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('users.update', $login), new_user_payload(UserRole::Admin))
-        ->assertSessionHasNoErrors();
+    $this->get(route('users.show', $login))->assertNotFound();
+    $this->get(route('users.edit', $login))->assertNotFound();
+    $this->patch(route('users.update', $login), new_user_payload(UserRole::Admin))->assertNotFound();
 
     expect($login->fresh()->role)->toBe(UserRole::Ensemble)
-        ->and($login->fresh()->first_name)->toBe('Ada')
         ->and($login->fresh()->email)->toBeNull();
 });
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\StoreEnsembleRequest;
 use App\Http\Requests\UpdateEnsembleLoginRequest;
 use App\Http\Requests\UpdateEnsembleRequest;
@@ -13,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EnsembleController extends Controller
@@ -137,7 +139,7 @@ class EnsembleController extends Controller
     public function addMember(Ensemble $ensemble)
     {
         $validated = request()->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'instrument_family_id' => 'required|exists:instrument_families,id',
             'seat_row' => 'nullable|string|max:10',
             'seat_column' => 'nullable|string|max:10',
