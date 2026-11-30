@@ -27,14 +27,17 @@ it('sends redirects without a body', function () {
     $this->get('/dashboard')->assertRedirect()->assertContent('');
 });
 
-it('gives inline scripts the policy nonce and renders no inline event handlers', function () {
+it('gives scripts the policy nonce, keeps Cloudflare Rocket Loader off them and renders no inline event handlers', function () {
     $response = $this->actingAs(make_user(UserRole::Admin))->get(route('terms.create'))->assertOk();
 
     preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $nonce);
 
+    preg_match_all('/<script\b[^>]*>/', $response->getContent(), $scripts);
+
     expect($response->getContent())
-        ->toContain('<script nonce="'.$nonce[1].'">')
-        ->not->toMatch('/<[^>]+\son[a-z]+="/');
+        ->toContain('<script data-cfasync="false" nonce="'.$nonce[1].'">')
+        ->not->toMatch('/<[^>]+\son[a-z]+="/')
+        ->and($scripts[0])->not->toBeEmpty()->each->toContain('data-cfasync="false"');
 });
 
 it('allows only the image origins the page renders', function () {

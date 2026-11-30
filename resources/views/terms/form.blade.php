@@ -190,7 +190,7 @@
 		<x-modals.add-location />
 	@endif
 
-	<script nonce="{{ Vite::cspNonce() }}">
+	<script data-cfasync="false" nonce="{{ Vite::cspNonce() }}">
 		document.addEventListener('DOMContentLoaded', function () {
 			const form = document.getElementById('term-edit-form');
 			const list = document.getElementById('term-dates-list');

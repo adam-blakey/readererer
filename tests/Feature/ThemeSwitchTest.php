@@ -10,5 +10,5 @@ test('the header has a light and dark mode switch', function () {
         ->assertSee("localStorage.getItem('theme')", false);
 
     preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $nonce);
-    $response->assertSee('<script nonce="'.$nonce[1].'">', false);
+    $response->assertSee('<script data-cfasync="false" nonce="'.$nonce[1].'">', false);
 });
