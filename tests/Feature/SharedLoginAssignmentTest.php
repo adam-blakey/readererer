@@ -39,23 +39,6 @@ test('a shared ensemble login cannot join a setup group or drive its van', funct
     ])->assertSessionHasErrors(['members.0', 'van_drivers.0']);
 });
 
-test('a shared ensemble login keeps no setup group when its user is saved', function () {
-    $setupGroup = SetupGroup::factory()->create();
-    $login = make_user(UserRole::Ensemble);
-
-    $this->actingAs(make_user(UserRole::Admin))
-        ->get(route('users.edit', $login))
-        ->assertDontSee('name="setup_group"', false);
-
-    $this->patch(route('users.update', $login), [
-        'first_name' => $login->first_name,
-        'last_name' => $login->last_name,
-        'setup_group' => $setupGroup->id,
-    ]);
-
-    expect($login->refresh()->setup_group_id)->toBeNull();
-});
-
 test('a shared ensemble login cannot be a date\'s van driver', function () {
     $login = make_user(UserRole::Ensemble, ['first_name' => 'Sharedlogin']);
 

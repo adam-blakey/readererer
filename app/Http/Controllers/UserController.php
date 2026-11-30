@@ -336,7 +336,7 @@ class UserController extends Controller
 
         Log::notice('User password set', ['user_id' => $user->id, 'must_change_password' => $user->must_change_password]);
 
-        return to_route('users.show', $user)->with('status', __('The password for :name has been set.', ['name' => $user->name]));
+        return ($user->role === UserRole::Ensemble ? back() : to_route('users.show', $user))->with('status', __('The password for :name has been set.', ['name' => $user->name]));
     }
 
     public function disableTwoFactor(User $user): RedirectResponse
