@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -50,7 +51,7 @@ class TermController extends Controller
         $term = new Term;
         $ensembles = Ensemble::shown()->orderBy('name')->get();
         $setup_groups = SetupGroup::orderBy('name')->get();
-        $van_drivers = User::orderBy('first_name')->orderBy('last_name')->get();
+        $van_drivers = User::withoutSharedLogins()->orderBy('first_name')->orderBy('last_name')->get();
 
         return view('terms.form', [
             'term' => $term,
@@ -81,7 +82,7 @@ class TermController extends Controller
             'term_dates.*.ensemble_ids' => 'array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
             'term_dates.*.setup_group_id' => 'nullable|integer|exists:setup_groups,id',
-            'term_dates.*.van_driver_id' => 'nullable|integer|exists:users,id',
+            'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'term_dates.*.time_tbc' => 'sometimes|boolean',
             'term_dates.*.location_id' => 'nullable|integer|exists:locations,id',
             'term_dates.*.description' => 'nullable|string|max:5000',
@@ -118,7 +119,7 @@ class TermController extends Controller
             ->orderBy('name')
             ->get();
         $setup_groups = SetupGroup::orderBy('name')->get();
-        $van_drivers = User::orderBy('first_name')->orderBy('last_name')->get();
+        $van_drivers = User::withoutSharedLogins()->orderBy('first_name')->orderBy('last_name')->get();
 
         return view('terms.form', [
             'term' => $term,

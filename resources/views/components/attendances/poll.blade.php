@@ -1,7 +1,7 @@
 @props(['members', 'term', 'term_dates', 'instrument_families', 'van_driver_ids', 'ensemble', 'sortby', 'sortdir' => 'asc', 'ended' => false, 'next_term' => null])
 
 @push('scripts')
-	<script src="/js/three-state-checkbox.js"></script>
+	<script data-cfasync="false" src="/js/three-state-checkbox.js"></script>
 @endpush
 
 @php

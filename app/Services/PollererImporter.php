@@ -391,7 +391,8 @@ class PollererImporter
                 'deleted_at' => (int) $row['deleted'] ? now() : null,
             ]);
 
-            if ($setupGroup = $this->setupGroup($row['setup_group'])) {
+            $setupGroup = $id < 0 ? null : $this->setupGroup($row['setup_group']);
+            if ($setupGroup !== null) {
                 $user->setup_groups()->attach($setupGroup);
             }
 
@@ -551,6 +552,12 @@ class PollererImporter
                 }
 
                 $user = $this->findUserByEmail($email) ?? $this->createAdminUser($email);
+
+                if ($user->role === UserRole::Ensemble) {
+                    $this->warnings[] = __('The admin address :email for :ensemble belongs to an ensemble login, so it was left out.', ['email' => $email, 'ensemble' => $row['name']]);
+
+                    continue;
+                }
 
                 DB::table('ensemble_admins')->insertOrIgnore(['ensemble_id' => $this->ensembles[(int) $row['ID']], 'admin_id' => $user->id]);
                 $this->counts['Ensemble admins']++;

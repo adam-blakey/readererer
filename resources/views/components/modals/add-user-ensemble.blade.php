@@ -3,7 +3,7 @@
 @props(['ensemble'])
 
 @php
-    $users = User::with('ensembles')->get()->sortBy('name');
+    $users = User::withoutSharedLogins()->with('ensembles')->get()->sortBy('name');
     $instrumentFamilies = App\Models\InstrumentFamily::all()->sortBy('name');
 @endphp
 

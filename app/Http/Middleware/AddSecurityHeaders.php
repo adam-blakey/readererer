@@ -26,6 +26,7 @@ class AddSecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = Vite::useCspNonce();
+        Vite::useScriptTagAttributes(['data-cfasync' => 'false']);
         self::$imageOrigins = [];
 
         $response = $next($request);

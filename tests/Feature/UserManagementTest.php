@@ -455,8 +455,8 @@ test('members can view and edit their own details but not their role, setup grou
 test('ensemble logins cannot view or edit their own details', function () {
     $login = make_user(UserRole::Ensemble);
 
-    $this->actingAs($login)->get(route('users.show', $login))->assertForbidden();
-    $this->actingAs($login)->get(route('users.edit', $login))->assertForbidden();
+    $this->actingAs($login)->get(route('users.show', $login))->assertNotFound();
+    $this->actingAs($login)->get(route('users.edit', $login))->assertNotFound();
 });
 
 test('moderators cannot grant a role above their own or edit an admin', function () {

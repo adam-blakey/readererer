@@ -73,7 +73,8 @@ class UserFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (User $user) {
-            if ($setupGroup = SetupGroup::inRandomOrder()->first()) {
+            $setupGroup = $user->role === UserRole::Ensemble ? null : SetupGroup::inRandomOrder()->first();
+            if ($setupGroup !== null) {
                 $user->setup_groups()->attach($setupGroup);
             }
         });

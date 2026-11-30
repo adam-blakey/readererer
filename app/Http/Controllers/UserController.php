@@ -37,7 +37,7 @@ class UserController extends Controller
 
     public function index()
     {
-        $query = User::query();
+        $query = User::withoutSharedLogins();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
         $ensemble_options = Ensemble::orderBy('name')->pluck('name', 'id')->all() + ['none' => __('No ensemble')];
         $chosen = array_intersect(array_keys($ensemble_options), array_map('strval', Arr::wrap(request('ensembles'))));
@@ -334,7 +334,7 @@ class UserController extends Controller
 
         Log::notice('User password set', ['user_id' => $user->id, 'must_change_password' => $user->must_change_password]);
 
-        return to_route('users.show', $user)->with('status', __('The password for :name has been set.', ['name' => $user->name]));
+        return ($user->role === UserRole::Ensemble ? back() : to_route('users.show', $user))->with('status', __('The password for :name has been set.', ['name' => $user->name]));
     }
 
     public function disableTwoFactor(User $user): RedirectResponse

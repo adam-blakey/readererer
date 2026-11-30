@@ -4,7 +4,7 @@
 @use('App\Enums\RegisterStatus')
 
 @push('scripts')
-	<script src="/js/attendance-register.js"></script>
+	<script data-cfasync="false" src="/js/attendance-register.js"></script>
 @endpush
 
 @php
