@@ -912,7 +912,6 @@
     "The scheduler is running": "The scheduler is running",
     "Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.": "Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.",
     "Health and security checks": "Health and security checks",
-    "Shows admins a list of server health and security checks at the top of the settings page, with how to fix any that fail.": "Shows admins a list of server health and security checks at the top of the settings page, with how to fix any that fail.",
     ":count check failed|:count checks failed": ":count check failed|:count checks failed",
     "All checks passed": "All checks passed",
     "Passed": "Passed",
