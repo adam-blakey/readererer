@@ -167,13 +167,13 @@
 									@if (config('app.readererer_setup_groups'))
 									<div class="mb-2">
 										<x-icon name="users-group" />
-										{{ __('Setup group') }}:
+										{{ __('Setup groups') }}:
 										<strong>
-											@if ($user->setup_group)
-												<x-a :route="'setupgroups.show'" :setupGroup="$user->setup_group">{{ $user->setup_group->name }}</x-a>
-											@else
+											@forelse ($user->setup_groups as $setupGroup)
+												<x-a :route="'setupgroups.show'" :setupGroup="$setupGroup">{{ $setupGroup->label }}</x-a>{{ $loop->last ? '' : ',' }}
+											@empty
 												{{ __('No setup group') }}
-											@endif
+											@endforelse
 										</strong>
 									</div>
 									@if (config('app.readererer_van_drivers'))

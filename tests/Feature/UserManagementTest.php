@@ -22,14 +22,14 @@ test('a user can be created with a generated username', function () {
         'last_name' => 'Lovelace',
         'email' => 'ada@example.com',
         'role' => UserRole::Member->value,
-        'setup_group' => $setupGroup->id,
+        'setup_groups' => [$setupGroup->id],
     ]);
 
     $user = User::where('email', 'ada@example.com')->first();
     expect($user)->not->toBeNull();
     expect($user->username)->toBe('ada.lovelace');
     expect($user->role)->toBe(UserRole::Member);
-    expect($user->setup_group_id)->toBe($setupGroup->id);
+    expect($user->setup_groups->modelKeys())->toBe([$setupGroup->id]);
     expect($user->must_change_password)->toBeTrue();
     $response->assertRedirect(route('users.show', $user));
 });
@@ -40,23 +40,23 @@ test('a user can be created without a setup group', function () {
         'last_name' => 'Lovelace',
         'email' => 'ada@example.com',
         'role' => UserRole::Member->value,
-        'setup_group' => '',
+        'setup_groups' => [],
     ]);
 
     $response->assertSessionHasNoErrors();
 
     $user = User::where('email', 'ada@example.com')->first();
     expect($user)->not->toBeNull();
-    expect($user->setup_group_id)->toBeNull();
+    expect($user->setup_groups)->toBeEmpty();
 });
 
 test('creating a user requires names and rejects an unknown setup group', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('users.store'), [
             'email' => 'ada@example.com',
-            'setup_group' => 999999,
+            'setup_groups' => [999999],
         ])
-        ->assertSessionHasErrors(['first_name', 'last_name', 'role', 'setup_group']);
+        ->assertSessionHasErrors(['first_name', 'last_name', 'role', 'setup_groups.0']);
 });
 
 test('creating a user rejects a duplicate email address', function () {
@@ -69,7 +69,7 @@ test('creating a user rejects a duplicate email address', function () {
             'last_name' => 'Lovelace',
             'email' => 'ada@example.com',
             'role' => UserRole::Member->value,
-            'setup_group' => $setupGroup->id,
+            'setup_groups' => [$setupGroup->id],
         ])
         ->assertSessionHasErrors('email');
 
@@ -84,7 +84,7 @@ test('creating a user rejects a malformed email address but does not require one
         'first_name' => 'Ada',
         'last_name' => 'Lovelace',
         'role' => UserRole::Member->value,
-        'setup_group' => $setupGroup->id,
+        'setup_groups' => [$setupGroup->id],
     ];
 
     $this->actingAs($admin)
@@ -110,7 +110,7 @@ test('two users with the same name get distinct usernames', function () {
             'last_name' => 'Lovelace',
             'email' => $email,
             'role' => UserRole::Member->value,
-            'setup_group' => $setupGroup->id,
+            'setup_groups' => [$setupGroup->id],
         ]);
     }
 
@@ -126,7 +126,7 @@ test('creating a user rejects an invalid role', function () {
             'first_name' => 'Ada',
             'last_name' => 'Lovelace',
             'role' => 99,
-            'setup_group' => $setupGroup->id,
+            'setup_groups' => [$setupGroup->id],
         ])
         ->assertSessionHasErrors('role');
 });
@@ -140,7 +140,7 @@ test('a user can be updated including their setup group', function () {
         'last_name' => 'Hopper',
         'email' => 'grace@example.com',
         'role' => UserRole::Moderator->value,
-        'setup_group' => $setupGroup->id,
+        'setup_groups' => [$setupGroup->id],
     ]);
 
     $response->assertRedirect(route('users.show', $user));
@@ -150,12 +150,12 @@ test('a user can be updated including their setup group', function () {
     expect($user->last_name)->toBe('Hopper');
     expect($user->email)->toBe('grace@example.com');
     expect($user->role)->toBe(UserRole::Moderator);
-    expect($user->setup_group_id)->toBe($setupGroup->id);
+    expect($user->setup_groups->modelKeys())->toBe([$setupGroup->id]);
 });
 
 test('a user\'s setup group can be cleared', function () {
     $setupGroup = SetupGroup::factory()->create();
-    $user = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $user = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
 
     $this->actingAs(make_user(UserRole::Admin))
         ->patch(route('users.update', $user), [
@@ -163,12 +163,12 @@ test('a user\'s setup group can be cleared', function () {
             'last_name' => $user->last_name,
             'email' => $user->email,
             'role' => $user->role->value,
-            'setup_group' => '',
+            'setup_groups' => [],
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('users.show', $user));
 
-    expect($user->fresh()->setup_group_id)->toBeNull();
+    expect($user->fresh()->setup_groups)->toBeEmpty();
 });
 
 test('updating a user rejects another user\'s email address', function () {
@@ -182,7 +182,7 @@ test('updating a user rejects another user\'s email address', function () {
             'last_name' => $user->last_name,
             'email' => 'taken@example.com',
             'role' => UserRole::Member->value,
-            'setup_group' => $setupGroup->id,
+            'setup_groups' => [$setupGroup->id],
         ])
         ->assertSessionHasErrors('email');
 
@@ -199,7 +199,7 @@ test('a user may keep their own email address when updated', function () {
             'last_name' => 'Lovelace',
             'email' => 'ada@example.com',
             'role' => UserRole::Member->value,
-            'setup_group' => $setupGroup->id,
+            'setup_groups' => [$setupGroup->id],
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('users.show', $user));
@@ -214,9 +214,9 @@ test('an invalid update leaves the user untouched', function () {
             'last_name' => 'Hopper',
             'email' => 'not-an-email',
             'role' => 99,
-            'setup_group' => 999999,
+            'setup_groups' => [999999],
         ])
-        ->assertSessionHasErrors(['email', 'role', 'setup_group']);
+        ->assertSessionHasErrors(['email', 'role', 'setup_groups.0']);
 
     expect($user->fresh()->first_name)->toBe('Ada');
     expect($user->fresh()->email)->toBe('ada@example.com');
@@ -254,7 +254,7 @@ test('the user edit form renders', function () {
 
 test('the user edit page renders for a user with a setup group and ensembles', function () {
     $setupGroup = SetupGroup::factory()->create();
-    $user = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $user = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     $ensemble = Ensemble::factory()->create();
     join_ensemble($user, $ensemble, make_instrument_family('Strings'), 'A', '1');
 
@@ -289,17 +289,33 @@ test('the user edit page has one divider when no additional fields are shown', f
     'all additional fields' => [array_keys(User::OPTIONAL_FIELDS), 2],
 ]);
 
-test('the user edit page offers an empty setup group option', function () {
-    $setupGroup = SetupGroup::factory()->create();
-    $user = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+test('the user edit page offers every setup group in an optional multiple select', function () {
+    [$chosen, $other] = SetupGroup::factory(2)->create();
+    $user = make_user(UserRole::Member, ['setup_groups' => [$chosen->id]]);
 
     $html = $this->actingAs(make_user(UserRole::Admin))
         ->get(route('users.edit', $user))
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('No setup group')
-        ->toMatch('/<select name="setup_group"(?![^>]*\brequired\b)[^>]*>/');
+    expect($html)->toMatch('/<select[^>]*name="setup_groups\[\]"[^>]*\bmultiple\b(?![^>]*\brequired\b)[^>]*>/')
+        ->toMatch('/<option value="'.$chosen->id.'"\s+selected/')
+        ->toMatch('/<option value="'.$other->id.'"\s*>/');
+});
+
+test('a user can be put in several setup groups and taken out of all of them', function () {
+    $groups = SetupGroup::factory(2)->create();
+    $user = make_user(UserRole::Member, ['setup_groups' => []]);
+    $admin = make_user(UserRole::Admin);
+    $update = fn (array $attributes) => $this->actingAs($admin)
+        ->patch(route('users.update', $user), ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email, 'role' => $user->role->value] + $attributes)
+        ->assertSessionHasNoErrors();
+
+    $update(['setup_groups' => $groups->modelKeys()]);
+    expect($user->fresh()->setup_groups->modelKeys())->toEqualCanonicalizing($groups->modelKeys());
+
+    $update([]);
+    expect($user->fresh()->setup_groups)->toBeEmpty();
 });
 
 test('a user can be added to an ensemble from the edit page', function () {
@@ -412,7 +428,7 @@ test('members can view and edit their own details but not their role, setup grou
     $this->actingAs($member)->get(route('users.edit', $member))
         ->assertOk()
         ->assertDontSee('name="role"', false)
-        ->assertDontSee('name="setup_group"', false)
+        ->assertDontSee('name="setup_groups[]"', false)
         ->assertDontSee(__('Add to ensemble'));
     $this->actingAs($member)->get(route('users.show', $other))->assertForbidden();
     $this->actingAs($member)->get(route('users.edit', $other))->assertForbidden();
@@ -422,14 +438,14 @@ test('members can view and edit their own details but not their role, setup grou
         'last_name' => 'Name',
         'email' => 'new@example.com',
         'role' => UserRole::Admin->value,
-        'setup_group' => $group->id,
+        'setup_groups' => [$group->id],
     ])->assertRedirect(route('users.show', $member));
 
     $member->refresh();
     expect($member->first_name)->toBe('New')
         ->and($member->email)->toBe('new@example.com')
         ->and($member->role)->toBe(UserRole::Member)
-        ->and($member->setup_group_id)->toBeNull();
+        ->and($member->setup_groups)->toBeEmpty();
 
     $this->actingAs($member)->delete(route('users.ensembles.destroy', [$member, $ensemble]))->assertForbidden();
     $this->actingAs($member)->post(route('users.ensembles.store', $member), ['ensemble_id' => $ensemble->id])->assertForbidden();
@@ -500,7 +516,7 @@ test('creating a user retries with a fresh username if the generated one is take
 test('the user show page displays the setup group, van driver groups and personal details', function () {
     $setupGroup = SetupGroup::factory()->create(['name' => 'Group Alpha']);
     $driverGroup = SetupGroup::factory()->create(['name' => 'Group Beta']);
-    $user = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id, 'date_of_birth' => '1990-03-04']);
+    $user = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id], 'date_of_birth' => '1990-03-04']);
     $driverGroup->van_drivers()->attach($user);
 
     $this->actingAs(make_user(UserRole::Moderator))
@@ -526,7 +542,7 @@ test('the user edit form saves contact details, date of birth and permissions', 
         'last_name' => $user->last_name,
         'email' => $user->email,
         'role' => $user->role->value,
-        'setup_group' => $setupGroup->id,
+        'setup_groups' => [$setupGroup->id],
         'phone_number' => '07700 900123',
         'address_city' => 'Leeds',
         'emergency_contact_name' => 'Pat Doe',
@@ -536,7 +552,7 @@ test('the user edit form saves contact details, date of birth and permissions', 
     ])->assertSessionHasNoErrors()->assertRedirect(route('users.show', $user));
 
     $user->refresh();
-    expect($user->setup_group_id)->toBe($setupGroup->id);
+    expect($user->setup_groups->modelKeys())->toBe([$setupGroup->id]);
     expect($user->phone_number)->toBe('07700 900123');
     expect($user->address_city)->toBe('Leeds');
     expect($user->emergency_contact_name)->toBe('Pat Doe');
@@ -576,6 +592,21 @@ test('the users index lists ensembles and filters by ensemble', function () {
 
     $this->get(route('users.index', ['ensembles' => ['junk']]))
         ->assertSee(['Violist1', 'Oboist1', 'Loner1']);
+});
+
+test('the users index lists each user\'s setup groups and the groups they drive the van for', function () {
+    config(['app.readererer_setup_groups' => true, 'app.readererer_van_drivers' => true]);
+    [$first, $second, $driven] = SetupGroup::factory(3)->sequence(['name' => 'Group North'], ['name' => 'Group South'], ['name' => 'Group West'])->create();
+    $member = make_user(UserRole::Member, ['setup_groups' => [$first->id, $second->id]]);
+    $driven->van_drivers()->attach($member->id, ['sort' => 0]);
+
+    $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))->get(route('users.index'))
+        ->assertOk()
+        ->assertSee([__('Setup groups'), __('Van driver groups'), 'Group North', 'Group South', 'Group West']);
+
+    config(['app.readererer_van_drivers' => false]);
+
+    $this->get(route('users.index'))->assertSee('Group North')->assertDontSee([__('Van driver groups'), 'Group West']);
 });
 
 test('a new user can be added to an ensemble with a seat', function () {

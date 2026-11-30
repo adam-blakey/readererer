@@ -62,7 +62,7 @@ class SetupGroupController extends Controller
         $van_drivers = Arr::pull($attributes, 'van_drivers') ?? [];
         $members = Arr::pull($attributes, 'members') ?? [];
         $setup_group = SetupGroup::create($attributes);
-        $this->syncMembers($setup_group, $members);
+        $setup_group->members()->sync($members);
 
         $setup_group->van_drivers()->sync($van_drivers);
 
@@ -97,7 +97,7 @@ class SetupGroupController extends Controller
         $van_drivers = Arr::pull($attributes, 'van_drivers') ?? [];
         $members = Arr::pull($attributes, 'members') ?? [];
         $setupGroup->update($attributes);
-        $this->syncMembers($setupGroup, $members);
+        $setupGroup->members()->sync($members);
 
         if (config('app.readererer_van_drivers')) {
             $rota->notifyingChanges(fn () => $setupGroup->van_drivers()->sync($van_drivers));
@@ -145,11 +145,5 @@ class SetupGroupController extends Controller
             'select_multiple' => true,
             'width' => 12,
         ];
-    }
-
-    private function syncMembers(SetupGroup $setupGroup, array $members): void
-    {
-        User::where('setup_group_id', $setupGroup->id)->whereNotIn('id', $members)->update(['setup_group_id' => null]);
-        User::whereIn('id', $members)->update(['setup_group_id' => $setupGroup->id]);
     }
 }

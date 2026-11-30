@@ -47,7 +47,7 @@ class UserController extends Controller
                 ->when($ensemble_ids, fn ($query) => $query->whereHas('ensembles', fn ($query) => $query->whereKey($ensemble_ids)))
                 ->when(in_array('none', $chosen), fn ($query) => $query->orWhereDoesntHave('ensembles')));
         }
-        $users = $query->with(['ensembles', 'setup_group'])->autosort()->paginate(per_page())->withQueryString();
+        $users = $query->with(['ensembles', 'setup_groups', 'van_driver_groups'])->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [
             'entities' => $users,
@@ -70,7 +70,7 @@ class UserController extends Controller
         $fields['role']['options'] = array_intersect_key($fields['role']['options'], array_flip(array_column(UserRole::assignableBy(auth()->user()), 'value')));
 
         if (! config('app.readererer_setup_groups')) {
-            unset($fields['setup_group']);
+            unset($fields['setup_groups']);
         }
 
         $choose_ensemble = ! single_ensemble();
@@ -135,7 +135,7 @@ class UserController extends Controller
     {
         $attributes = $request->validated();
         $attributes['password'] = Str::password(16);
-        $setup_group_id = Arr::pull($attributes, 'setup_group');
+        $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
         $instrument_family_id = Arr::pull($attributes, 'instrument_family');
         $ensemble = single_ensemble() ?? Ensemble::find(Arr::pull($attributes, 'ensemble'));
         $seat = Arr::only($attributes, ['seat_row', 'seat_column']);
@@ -145,7 +145,7 @@ class UserController extends Controller
         $user = retry(3, fn () => User::create($attributes + [
             'username' => User::generateUniqueUsername($attributes['first_name'], $attributes['last_name']),
         ]), when: fn (Throwable $exception) => $exception instanceof UniqueConstraintViolationException);
-        $user->setup_group()->associate($setup_group_id ? SetupGroup::find($setup_group_id) : null);
+        $user->setup_groups()->sync($setup_group_ids);
         $user->must_change_password = true;
         $user->save();
 
@@ -158,7 +158,7 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        $user->load(['ensembles', 'setup_group']);
+        $user->load(['ensembles', 'setup_groups']);
 
         $instrumentFamilies = InstrumentFamily::whereIn(
             'id', $user->ensembles->pluck('pivot.instrument_family_id')->unique()
@@ -179,13 +179,13 @@ class UserController extends Controller
     {
         $attributes = $request->validated();
         $role = $user->role;
-        $changes_setup_group = array_key_exists('setup_group', $attributes);
-        $setup_group_id = Arr::pull($attributes, 'setup_group');
+        $changes_setup_groups = $request->user()->can('manage', $user);
+        $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
 
         $user->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $user->update(Arr::except($attributes, ['image', 'remove_image']));
-        if (config('app.readererer_setup_groups') && $changes_setup_group) {
-            $user->setup_group()->associate($setup_group_id ? SetupGroup::find($setup_group_id) : null);
+        if (config('app.readererer_setup_groups') && $changes_setup_groups) {
+            $user->setup_groups()->sync($setup_group_ids);
         }
 
         $user->save();
@@ -201,7 +201,7 @@ class UserController extends Controller
     {
         abort_if($user->trashed() && ! request()->boolean('with_trashed'), 404);
 
-        $user->load(['ensembles', 'setup_group', 'van_driver_groups']);
+        $user->load(['ensembles', 'setup_groups', 'van_driver_groups']);
 
         $instrumentFamilies = InstrumentFamily::whereIn(
             'id', $user->ensembles->pluck('pivot.instrument_family_id')->unique()
@@ -247,7 +247,6 @@ class UserController extends Controller
                 'email_verified_at' => null,
                 'must_change_password' => false,
                 'image' => null,
-                'setup_group_id' => null,
                 'phone_number' => null,
                 'address_line1' => null,
                 'address_line2' => null,
@@ -269,6 +268,7 @@ class UserController extends Controller
             ])->save();
 
             $user->ensembles()->detach();
+            $user->setup_groups()->detach();
             DB::table('ensemble_admins')->where('admin_id', $user->id)->delete();
             DB::table('setup_group_van_driver')->where('user_id', $user->id)->delete();
             DB::table('term_dates')->where('van_driver_id', $user->id)->update(['van_driver_id' => null]);

@@ -53,7 +53,7 @@ test('active members become users with their details, ensemble, instrument and s
     $report = import_membermojo();
 
     $user = membermojo_user(788240);
-    expect($user->only(['first_name', 'last_name', 'email', 'phone_number', 'address_line1', 'address_line2', 'address_city', 'address_post_code', 'emergency_contact_name', 'emergency_contact_number', 'setup_group_id']))->toBe([
+    expect($user->only(['first_name', 'last_name', 'email', 'phone_number', 'address_line1', 'address_line2', 'address_city', 'address_post_code', 'emergency_contact_name', 'emergency_contact_number']))->toBe([
         'first_name' => 'Person',
         'last_name' => 'Surname',
         'email' => 'email@example.com',
@@ -64,8 +64,8 @@ test('active members become users with their details, ensemble, instrument and s
         'address_post_code' => 'NG1 1AA',
         'emergency_contact_name' => 'Emergency Person',
         'emergency_contact_number' => '07123456789',
-        'setup_group_id' => $group->id,
     ])
+        ->and($user->setup_groups->modelKeys())->toBe([$group->id])
         ->and($user->role)->toBe(UserRole::Member)
         ->and($user->must_change_password)->toBeTrue()
         ->and($user->is_gift_aiding_subs)->toBeTrue()
@@ -114,6 +114,20 @@ test('with overwrite off only empty details are filled in', function () {
         ->and($existing->phone_number)->toBe('0123456789')
         ->and($existing->address_line1)->toBe('123 Some Street')
         ->and($existing->membermojo_id)->toBe(788240);
+});
+
+test('the Membermojo setup group replaces a user\'s setup groups only when overwriting', function () {
+    $group = SetupGroup::factory()->create(['name' => 'Setup group 3']);
+    $others = SetupGroup::factory(2)->create();
+    $kept = make_user(UserRole::Member, ['email' => 'email@example.com', 'setup_groups' => $others->modelKeys()]);
+
+    import_membermojo(overwrite: false);
+
+    expect($kept->refresh()->setup_groups->modelKeys())->toEqualCanonicalizing($others->modelKeys());
+
+    import_membermojo();
+
+    expect($kept->refresh()->setup_groups->modelKeys())->toBe([$group->id]);
 });
 
 test('an empty Membermojo value does not wipe what Readererer holds', function () {

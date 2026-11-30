@@ -27,7 +27,7 @@
 	        $sort_attribute = 'instrument_family';
 	        break;
 	    case 'setup_group':
-	        $members = $members->sortBy(fn ($member) => [$member->setup_group?->week ?? PHP_INT_MAX, $member->first_name]);
+	        $members = $members->sortBy(fn ($member) => [$member->setup_groups->first()?->week ?? PHP_INT_MAX, $member->setup_groups->pluck('label')->join(', '), $member->first_name]);
 	        $sort_attribute = 'setup_group';
 	        break;
 	    default:
@@ -162,7 +162,7 @@
 			<tbody>
 				@foreach ($term_dates as $term_date)
 					@php
-						$setup_group = ($term_date->setup_group && $self->setup_group && $term_date->setup_group->id == $self->setup_group->id) ? $self->setup_group : null;
+						$setup_group = $term_date->setup_group ? $self->setup_groups->find($term_date->setup_group->id) : null;
 						$is_van_driver = $van_driver_ids->get($term_date->id) === $self->id;
 						$attendance = $self->latestAttendanceFor($term_date, $ensemble);
 					@endphp
@@ -205,7 +205,7 @@
 					@php
 						$sort_value = match ($sort_attribute) {
 						    'instrument_family' => $instrument_families->get($member->pivot->instrument_family_id)?->name,
-						    'setup_group' => $member->setup_group?->label ?? __('No setup group'),
+						    'setup_group' => $member->setup_groups->pluck('label')->join(', ') ?: __('No setup group'),
 						    default => $member->$sort_attribute,
 						};
 					@endphp
@@ -242,13 +242,12 @@
 						</td>
 						@php
 							$member_id = $member->id;
-							$member_setup_group = $member->setup_group;
 						@endphp
 						@foreach ($date_cells as $cell)
                             <td class="w-1 {{ $cell['class'] }}">
 								@php
 									$attendance = $member->latestAttendanceFor($cell['term_date'], $ensemble);
-									$setup_group = $member_setup_group != null && $cell['setup_group_id'] === $member_setup_group->id ? $member_setup_group : null;
+									$setup_group = $cell['setup_group_id'] === null ? null : $member->setup_groups->find($cell['setup_group_id']);
 								@endphp
 								<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :$member_id :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$cell['id']" :$setup_group :is_van_driver="$cell['van_driver_id'] === $member_id" :locked="$cell['locked']" />
 							</td>

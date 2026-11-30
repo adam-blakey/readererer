@@ -7,6 +7,7 @@ use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
@@ -30,7 +31,14 @@ expect()->extend('toBeOne', function () {
 
 function make_user(UserRole $role = UserRole::Member, array $attributes = []): User
 {
-    return User::factory()->create(array_merge(['role' => $role], $attributes));
+    $setupGroups = Arr::pull($attributes, 'setup_groups');
+    $user = User::factory()->create(array_merge(['role' => $role], $attributes));
+
+    if ($setupGroups !== null) {
+        $user->setup_groups()->sync($setupGroups);
+    }
+
+    return $user;
 }
 
 function make_instrument_family(string $name = 'Test Family'): InstrumentFamily

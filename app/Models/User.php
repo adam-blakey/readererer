@@ -46,7 +46,8 @@ class User extends Authenticatable
         'username',
         'email',
         'role',
-        'setup_group',
+        'setup_groups',
+        'van_driver_groups',
         'ensembles',
         'created_at',
         'updated_at',
@@ -79,7 +80,12 @@ class User extends Authenticatable
     {
         $visible = array_merge($this->visible, self::shownFields());
 
-        return config('app.readererer_setup_groups') ? $visible : array_values(array_diff($visible, ['setup_group']));
+        $hidden = [
+            ...(config('app.readererer_setup_groups') ? [] : ['setup_groups', 'van_driver_groups']),
+            ...(config('app.readererer_van_drivers') ? [] : ['van_driver_groups']),
+        ];
+
+        return array_values(array_diff($visible, $hidden));
     }
 
     public function attendances()
@@ -133,9 +139,9 @@ class User extends Authenticatable
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');
     }
 
-    public function setup_group()
+    public function setup_groups()
     {
-        return $this->belongsTo(SetupGroup::class);
+        return $this->belongsToMany(SetupGroup::class)->withTimestamps()->orderBy('week')->orderBy('name');
     }
 
     /** @var array<int, string> */
@@ -147,7 +153,7 @@ class User extends Authenticatable
         'password',
         'image',
         'role',
-        'setup_group',
+        'setup_groups',
         'phone_number',
         'address_line1',
         'address_line2',

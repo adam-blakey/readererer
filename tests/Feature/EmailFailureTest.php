@@ -75,13 +75,13 @@ test('a transport failure is recorded on the log and every recipient', function 
 test('a malformed recipient address fails without stopping the rest of the batch', function () {
     // The array mailer still builds the full message, so an invalid address throws.
     $setupGroup = SetupGroup::factory()->create();
-    $badMember = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id, 'email' => 'not-a-valid-address']);
-    $goodDriver = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $badMember = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id], 'email' => 'not-a-valid-address']);
+    $goodDriver = make_user(UserRole::Member, ['setup_groups' => []]);
     $setupGroup->van_drivers()->attach($goodDriver->id);
 
     $termDate = make_failure_term_date(['setup_group_id' => $setupGroup->id]);
 
-    $this->actingAs(make_user(UserRole::Admin, ['setup_group_id' => null]))
+    $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))
         ->post(route('term-dates.send-setup-reminder', $termDate))
         ->assertRedirect();
 

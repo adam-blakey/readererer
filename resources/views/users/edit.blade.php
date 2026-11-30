@@ -26,7 +26,7 @@
 				<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 			@endif
 
-			<x-forms.error-summary :fields="['first_name', 'last_name', 'email', 'role', 'setup_group', 'phone_number', 'address_*', 'emergency_contact_*', 'date_of_birth', 'has_photo_permission', 'is_gift_aiding_subs']" />
+			<x-forms.error-summary :fields="['first_name', 'last_name', 'email', 'role', 'setup_groups', 'setup_groups.*', 'phone_number', 'address_*', 'emergency_contact_*', 'date_of_birth', 'has_photo_permission', 'is_gift_aiding_subs']" />
 
 			<div class="row g-3">
 				<div class="col-lg-6">
@@ -85,16 +85,18 @@
 								</div>
 								@if (config('app.readererer_setup_groups'))
 								<div class="mb-3">
-									<label class="form-label">{{ __('Setup group') }}</label>
-									<select name="setup_group" class="form-select @error('setup_group') is-invalid @enderror">
-										<option value="" @selected(! old('setup_group', $user->setup_group_id))>{{ __('No setup group') }}</option>
+									<label class="form-label" for="field-setup_groups">{{ __('Setup groups') }}</label>
+									@php
+										$selected_setup_groups = array_map('intval', old('setup_groups', $user->setup_groups->modelKeys()));
+									@endphp
+									<select id="field-setup_groups" name="setup_groups[]" multiple size="{{ max(min($setupGroups->count(), 8), 3) }}" @class(['form-select', 'is-invalid' => $errors->has('setup_groups') || $errors->has('setup_groups.*')])>
 										@foreach ($setupGroups as $setupGroup)
-											<option value="{{ $setupGroup->id }}" {{ (int) old('setup_group', $user->setup_group_id) === $setupGroup->id ? 'selected' : '' }}>{{ $setupGroup->name }}</option>
+											<option value="{{ $setupGroup->id }}" @selected(in_array($setupGroup->id, $selected_setup_groups, true))>{{ $setupGroup->label }}</option>
 										@endforeach
 									</select>
-									@error('setup_group')
+									@if ($message = $errors->first('setup_groups') ?: $errors->first('setup_groups.*'))
 										<div class="invalid-feedback">{{ $message }}</div>
-									@enderror
+									@endif
 								</div>
 								@endif
 								@endcan

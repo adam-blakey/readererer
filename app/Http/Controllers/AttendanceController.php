@@ -40,7 +40,7 @@ class AttendanceController extends Controller
             ->load(['setup_group.van_drivers', 'van_driver', 'location', 'term.location']);
 
         $members = $this->pollMembers($ensemble, $request->user())
-            ->with(['setup_group', 'attendances' => fn ($query) => $query->whereIn('term_date_id', $term_dates->pluck('id'))])
+            ->with(['setup_groups', 'attendances' => fn ($query) => $query->whereIn('term_date_id', $term_dates->pluck('id'))])
             ->get();
 
         $ended = $term_dates->isNotEmpty() && $term_dates->every(fn (TermDate $term_date) => $term_date->end_datetime->isPast());

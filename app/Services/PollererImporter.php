@@ -387,10 +387,13 @@ class PollererImporter
                 'email' => $email,
                 'password' => $this->unusablePassword,
                 'role' => $this->role($row),
-                'setup_group_id' => $this->setupGroup($row['setup_group']),
                 'must_change_password' => false,
                 'deleted_at' => (int) $row['deleted'] ? now() : null,
             ]);
+
+            if ($setupGroup = $this->setupGroup($row['setup_group'])) {
+                $user->setup_groups()->attach($setupGroup);
+            }
 
             if ($login && password_get_info((string) $login['password'])['algoName'] === 'bcrypt') {
                 // Written directly: the hashed cast refuses a bcrypt hash whose cost differs from the configured rounds.
