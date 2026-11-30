@@ -7,6 +7,7 @@ use App\Features\LoadingButtons;
 use App\Features\TableSize;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Models\Ensemble;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -260,7 +261,7 @@ function get_create_fields(object $dummy): array
             $default_option = null;
             $icon = call_or_default($dummy, 'getIconForAttribute', $name, 'pencil');
             // Sorted in PHP because `name` can be an accessor (User), not a column.
-            $options = $relatedClass::all()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+            $options = ($relatedClass instanceof User ? User::withoutSharedLogins()->get() : $relatedClass::all())->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
         } else {
             $column = $columns->firstWhere('name', $fillable_entry) ?? null;
             if (! $column) {

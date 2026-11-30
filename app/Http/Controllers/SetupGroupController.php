@@ -140,7 +140,7 @@ class SetupGroupController extends Controller
             'required' => false,
             'icon' => $setupGroup->getIconForAttribute('members'),
             'value' => $setupGroup->members,
-            'options' => User::all()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            'options' => User::withoutSharedLogins()->get()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'default_option' => null,
             'select_multiple' => true,
             'width' => 12,

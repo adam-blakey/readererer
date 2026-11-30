@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\UserRole;
 use App\Models\Ensemble;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -28,7 +29,7 @@ class StoreEnsembleRequest extends FormRequest
             }, Rule::unique('ensembles', 'short_name')],
             'short_name' => ['nullable', 'string', 'max:20', Rule::unique('ensembles', 'short_name'), Rule::unique('ensembles', 'name')],
             'admins' => ['nullable', 'array'],
-            'admins.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at')],
+            'admins.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at')->whereNot('role', UserRole::Ensemble->value)],
         ];
     }
 

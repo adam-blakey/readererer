@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Traits\HasImage;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -131,6 +133,12 @@ class User extends Authenticatable
     public function van_driver_groups()
     {
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');
+    }
+
+    #[Scope]
+    protected function withoutSharedLogins(Builder $query): void
+    {
+        $query->where('role', '!=', UserRole::Ensemble);
     }
 
     public function setup_group()

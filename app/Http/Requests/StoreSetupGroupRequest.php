@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Enums\Color;
+use App\Enums\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreSetupGroupRequest extends FormRequest
@@ -23,9 +25,9 @@ class StoreSetupGroupRequest extends FormRequest
             'color' => ['required', new Enum(Color::class)],
             'mailing_list_email' => ['nullable', 'email', 'max:255'],
             'van_drivers' => ['nullable', 'array'],
-            'van_drivers.*' => ['exists:users,id'],
+            'van_drivers.*' => [Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'members' => ['nullable', 'array'],
-            'members.*' => ['exists:users,id'],
+            'members.*' => [Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
         ];
     }
 }
