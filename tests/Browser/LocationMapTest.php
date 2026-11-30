@@ -13,7 +13,7 @@ test('dragging the map on the location form moves the pin and saves the new coor
     $this->actingAs(make_user(UserRole::Admin));
 
     visit(route('locations.edit', $location))
-        ->drag('[data-location-map] .text-red', 'button[type=submit]')
+        ->drag('[data-location-map] .text-red', '#field-latitude')
         ->assertScript('parseFloat(document.getElementById("field-latitude").value) < 51.5')
         ->assertScript('document.querySelectorAll("[data-location-map-tiles] img").length > 0')
         ->click('Update')
