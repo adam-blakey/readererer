@@ -82,6 +82,10 @@
                         @if (Auth::user()->can('useTwoFactor', App\Models\User::class) && (Auth::user()->hasTwoFactor() || Laravel\Pennant\Feature::active(App\Features\TwoFactorAuthentication::class)))
                             <x-a class="dropdown-item" :route="'two-factor.edit'">{{ __('Two-factor authentication') }}</x-a>
                         @endif
+                        @feature(\App\Features\InstallApp::class)
+                            <button class="dropdown-item" data-install-app hidden type="button">{{ __('Install app') }}</button>
+                            <span class="dropdown-item-text text-secondary" data-install-app-ios hidden>{{ __('To install, tap Share then Add to Home Screen.') }}</span>
+                        @endfeature
 						<form action="{{ route('logout') }}" method="POST">
 							@csrf
 							<button class="dropdown-item" type="submit">{{ __('Logout') }}</button>
