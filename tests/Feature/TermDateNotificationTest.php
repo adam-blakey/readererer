@@ -179,7 +179,7 @@ test('the upcoming rehearsals page lists sent emails in the history', function (
     $log->recipients()->create(['name' => 'Jane', 'email' => 'jane@example.com', 'status' => EmailStatus::Sent]);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->get(route('attendance.register.index'))
+        ->get(route('attendance.register.index', ['past' => 1]))
         ->assertOk()
         ->assertSee('Attendance list — a rehearsal')
         ->assertSee('Resend attendance list (1 previous)')
@@ -190,7 +190,7 @@ test('the registers page says send until that type of email has reached someone,
     config(['app.readererer_setup_groups' => true, 'app.readererer_van_drivers' => true]);
     $setupGroup = SetupGroup::factory()->create();
     $setupGroup->van_drivers()->attach(make_user(UserRole::Member)->id);
-    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
+    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
     $admin = make_user(UserRole::Admin);
     $log = fn (string $mailable, EmailStatus ...$statuses) => tap(
         EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => $mailable, 'subject' => 's', 'status' => EmailStatus::Pending]),
@@ -276,7 +276,7 @@ test('a van driver reminder goes to the driver inferred from the setup group rot
     $driver = make_user(UserRole::Member);
     $setupGroup->van_drivers()->attach($driver->id);
 
-    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
+    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
 
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-van-driver-reminder', $termDate))

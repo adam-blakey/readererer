@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
-use App\Features\FairVanDriverRota;
 use App\Observers\TermDateObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Laravel\Pennant\Feature;
 
 #[ObservedBy(TermDateObserver::class)]
 class TermDate extends Model
@@ -84,14 +82,6 @@ class TermDate extends Model
 
         if ($drivers->isEmpty()) {
             return null;
-        }
-
-        if (! Feature::for(null)->active(FairVanDriverRota::class)) {
-            $previousCount = TermDate::where('setup_group_id', $this->setup_group_id)
-                ->where('start_datetime', '<', $this->start_datetime)
-                ->count();
-
-            return $drivers->get($previousCount % $drivers->count());
         }
 
         $drives = [];

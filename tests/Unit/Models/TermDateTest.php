@@ -1,13 +1,11 @@
 <?php
 
-use App\Features\FairVanDriverRota;
 use App\Models\Ensemble;
 use App\Models\Location;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
-use Laravel\Pennant\Feature;
 
 function term_date_at(string $start, string $end, array $attributes = []): TermDate
 {
@@ -185,16 +183,15 @@ test('van drivers rotate across a setup group\'s term dates in start order', fun
     $setupGroup->van_drivers()->attach($driverTwo->id, ['sort' => 1]);
 
     $term = Term::factory()->create();
-    $dates = collect(['2026-01-05', '2026-01-12', '2026-01-19'])->map(
-        fn (string $day) => TermDate::forceCreate([
+    $dates = collect([1, 2, 3])->map(
+        fn (int $week) => TermDate::forceCreate([
             'term_id' => $term->id,
-            'start_datetime' => "$day 19:00:00",
-            'end_datetime' => "$day 21:00:00",
+            'start_datetime' => now()->addWeeks($week),
+            'end_datetime' => now()->addWeeks($week)->addHours(2),
             'setup_group_id' => $setupGroup->id,
         ])
     );
 
-    // The rotation is based on how many of the group's dates precede each one.
     expect($dates[0]->inferred_van_driver->is($driverOne))->toBeTrue();
     expect($dates[1]->inferred_van_driver->is($driverTwo))->toBeTrue();
     expect($dates[2]->inferred_van_driver->is($driverOne))->toBeTrue();
@@ -207,9 +204,6 @@ test('van drivers rotate across a setup group\'s term dates in start order', fun
  */
 function fair_rota(array $groupDrivers, array $overrides, array $joinWeeks = []): array
 {
-    config(['app.readererer_feature_flags' => [FairVanDriverRota::class => ['enabled' => true]]]);
-    Feature::flushCache();
-
     $setupGroup = SetupGroup::factory()->create();
     $week = fn (int $week) => now()->addWeeks($week + 1)->setTime(19, 0);
     $users = collect([...$groupDrivers, ...$overrides])->filter()->unique()

@@ -1,6 +1,5 @@
 <?php
 
-use App\Features\TwoFactorAuthentication;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -14,7 +13,6 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
-use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
@@ -94,7 +92,7 @@ Route::middleware('auth')->group(function () {
             ->name('two-factor.edit');
 
         Route::post('two-factor', [TwoFactorController::class, 'store'])
-            ->middleware(['throttle:6,1,two-factor.store', EnsureFeaturesAreActive::using(TwoFactorAuthentication::class)])
+            ->middleware('throttle:6,1,two-factor.store')
             ->name('two-factor.store');
 
         Route::delete('two-factor', [TwoFactorController::class, 'destroy'])

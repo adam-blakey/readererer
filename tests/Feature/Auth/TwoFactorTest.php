@@ -1,16 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\TwoFactorAuthentication;
 use App\Models\User;
-use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
-
-function enable_two_factor_flag(): void
-{
-    config(['app.readererer_feature_flags' => [TwoFactorAuthentication::class => ['enabled' => true]]]);
-    Feature::flushCache();
-}
 
 function current_code(string $secret): string
 {
@@ -25,15 +17,7 @@ function make_two_factor_user(UserRole $role = UserRole::Member): User
     ]);
 }
 
-test('the setup page is off until the flag is on', function () {
-    $user = make_user();
-
-    $this->actingAs($user)->get(route('two-factor.edit'))->assertNotFound();
-    $this->actingAs($user)->post(route('two-factor.store'), ['code' => '123456'])->assertBadRequest();
-});
-
 test('a member turns on two-factor authentication with a code from their app', function () {
-    enable_two_factor_flag();
     $user = make_user();
 
     $this->actingAs($user)->get(route('two-factor.edit'))->assertOk()->assertSee('<svg', false);
@@ -54,8 +38,6 @@ test('a member turns on two-factor authentication with a code from their app', f
 });
 
 test('shared ensemble logins cannot use two-factor authentication', function () {
-    enable_two_factor_flag();
-
     $this->actingAs(make_user(UserRole::Ensemble))->get(route('two-factor.edit'))->assertForbidden();
 });
 
@@ -97,7 +79,7 @@ test('users without two-factor authentication are not asked for a code', functio
     $this->get(route('dashboard'))->assertOk();
 });
 
-test('turning it off needs a code, even once the flag is off', function () {
+test('turning it off needs a code', function () {
     $user = make_two_factor_user();
 
     $this->actingAs($user)->get(route('two-factor.edit'))->assertOk();
