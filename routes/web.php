@@ -65,7 +65,7 @@ Route::get('/attendance', [AttendanceController::class, 'index'])
 Route::get('/attendance/poll/{ensemble:slug}/{term:slug}', [AttendanceController::class, 'poll'])
     ->withoutScopedBindings()
     ->name('attendance.poll.show')
-    ->can('view', 'ensemble');
+    ->can('viewPoll', 'ensemble');
 Route::post('/attendance/poll/{ensemble:slug}/{term:slug}', [AttendanceController::class, 'poll_store'])
     ->withoutScopedBindings()
     ->name('attendance.poll.store')
@@ -180,6 +180,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/users/{user}/password-reset-link', [UserController::class, 'sendPasswordResetLink'])->name('users.password-reset-link')->middleware('throttle:10,1,send-emails')->can('resetPassword', 'user');
     Route::get('/users/{user}/password', [UserController::class, 'editPassword'])->name('users.password.edit')->can('resetPassword', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/users/{user}/password', [UserController::class, 'setPassword'])->name('users.password')->can('resetPassword', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);
+    Route::delete('/users/{user}/two-factor', [UserController::class, 'disableTwoFactor'])->name('users.two-factor.destroy')->can('resetPassword', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::post('/users/{user}/ensembles', [UserController::class, 'attachEnsemble'])->name('users.ensembles.store')->can('manage', 'user');
     Route::delete('/users/{user}/ensembles/{ensemble}', [UserController::class, 'detachEnsemble'])->name('users.ensembles.destroy')->can('manage', 'user');
 });

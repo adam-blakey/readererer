@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\UserRole;
+
 test('the manifest describes the site', function () {
     config(['app.name' => 'Test Orchestra', 'app.readererer_primary_color' => 'blue']);
 
@@ -17,7 +19,7 @@ test('the manifest describes the site', function () {
 test('the layout links the manifest and registers the worker', function () {
 
     $response = $this->get('/login')->assertOk()
-        ->assertSee('rel="manifest"', false)
+        ->assertSee('rel="manifest" crossorigin="use-credentials"', false)
         ->assertSee("register('/sw.js')", false);
 
     expect($response->headers->get('Content-Security-Policy'))
@@ -27,4 +29,8 @@ test('the layout links the manifest and registers the worker', function () {
 
 test('the service worker never caches', function () {
     expect(file_get_contents(public_path('sw.js')))->not->toContain('caches');
+});
+
+test('the user menu offers to install the app', function () {
+    $this->actingAs(make_user(UserRole::Member))->get('/dashboard')->assertOk()->assertSee('data-install-app', false);
 });

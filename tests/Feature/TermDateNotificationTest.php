@@ -190,14 +190,14 @@ test('the registers page says send until that type of email has reached someone,
     config(['app.readererer_setup_groups' => true, 'app.readererer_van_drivers' => true]);
     $setupGroup = SetupGroup::factory()->create();
     $setupGroup->van_drivers()->attach(make_user(UserRole::Member)->id);
-    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
+    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
     $admin = make_user(UserRole::Admin);
     $log = fn (string $mailable, EmailStatus ...$statuses) => tap(
         EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => $mailable, 'subject' => 's', 'status' => EmailStatus::Pending]),
         fn (EmailLog $log) => collect($statuses)->each(fn ($status) => $log->recipients()->create(['name' => 'R', 'email' => 'r@example.com', 'status' => $status])),
     );
 
-    $this->actingAs($admin)->get(route('attendance.register.index', ['past' => 1]))
+    $this->actingAs($admin)->get(route('attendance.register.index'))
         ->assertSee('Send attendance list')
         ->assertSee('Send setup reminder')
         ->assertSee('Send van driver reminder');
@@ -207,7 +207,7 @@ test('the registers page says send until that type of email has reached someone,
     $log(VanDriverReminderMail::class, EmailStatus::Sent, EmailStatus::Failed);
     $log(VanDriverReminderMail::class, EmailStatus::Sent);
 
-    $this->get(route('attendance.register.index', ['past' => 1]))
+    $this->get(route('attendance.register.index'))
         ->assertSee('Send attendance list')
         ->assertSee('Send setup reminder')
         ->assertDontSee('Send van driver reminder')
@@ -276,7 +276,7 @@ test('a van driver reminder goes to the driver inferred from the setup group rot
     $driver = make_user(UserRole::Member);
     $setupGroup->van_drivers()->attach($driver->id);
 
-    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
+    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
 
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-van-driver-reminder', $termDate))
