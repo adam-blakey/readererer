@@ -953,5 +953,11 @@
     "To install, tap Share then Add to Home Screen.": "To install, tap Share then Add to Home Screen.",
     "First setup group": "First setup group",
     "Later dates take the next setup group in turn.": "Later dates take the next setup group in turn.",
-    "The admin address :email for :ensemble belongs to an ensemble login, so it was left out.": "The admin address :email for :ensemble belongs to an ensemble login, so it was left out."
+    "The admin address :email for :ensemble belongs to an ensemble login, so it was left out.": "The admin address :email for :ensemble belongs to an ensemble login, so it was left out.",
+    "Draggable location map": "Draggable location map",
+    "Lets the map on the edit location form, and a new one on the create form, be dragged to move the pin and set the coordinates.": "Lets the map on the edit location form, and a new one on the create form, be dragged to move the pin and set the coordinates.",
+    "Map: drag to move the pin": "Map: drag to move the pin",
+    "Zoom in": "Zoom in",
+    "Zoom out": "Zoom out",
+    "Drag the map to move the pin and set the coordinates.": "Drag the map to move the pin and set the coordinates."
 }
