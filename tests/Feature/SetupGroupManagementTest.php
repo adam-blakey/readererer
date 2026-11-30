@@ -27,6 +27,7 @@ test('a setup group can be created with van drivers', function () {
 test('a setup group can be created without van drivers', function () {
     $this->actingAs(make_user(UserRole::Admin))->post(route('setupgroups.store'), [
         'name' => 'Group B',
+        'week' => 0,
         'color' => 'red',
     ])->assertRedirect();
 
@@ -38,12 +39,14 @@ test('a setup group can be created without van drivers', function () {
 test('a setup group can have a mailing list email', function () {
     $this->actingAs(make_user(UserRole::Admin))->post(route('setupgroups.store'), [
         'name' => 'Group C',
+        'week' => 0,
         'color' => 'red',
         'mailing_list_email' => 'not an address',
     ])->assertSessionHasErrors('mailing_list_email');
 
     $this->post(route('setupgroups.store'), [
         'name' => 'Group C',
+        'week' => 0,
         'color' => 'red',
         'mailing_list_email' => 'setup-c@example.org',
     ])->assertRedirect();
@@ -54,10 +57,10 @@ test('a setup group can have a mailing list email', function () {
     $this->get(route('setupgroups.edit', $setupGroup))->assertSee('type="email"', false)->assertSee('setup-c@example.org');
 });
 
-test('creating a setup group requires a name and colour', function () {
+test('creating a setup group requires a name, week and colour', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('setupgroups.store'), [])
-        ->assertSessionHasErrors(['name', 'color']);
+        ->assertSessionHasErrors(['name', 'week', 'color']);
 
     expect(SetupGroup::count())->toBe(0);
 });
