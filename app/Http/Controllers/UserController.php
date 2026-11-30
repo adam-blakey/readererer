@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
-use App\Features\AddUsersToEnsembles;
 use App\Http\Requests\EraseUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -27,7 +26,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
-use Laravel\Pennant\Feature;
 use Throwable;
 
 class UserController extends Controller
@@ -39,7 +37,7 @@ class UserController extends Controller
 
     public function index()
     {
-        $query = User::query();
+        $query = User::withoutSharedLogins();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
         $ensemble_options = Ensemble::orderBy('name')->pluck('name', 'id')->all() + ['none' => __('No ensemble')];
         $chosen = array_intersect(array_keys($ensemble_options), array_map('strval', Arr::wrap(request('ensembles'))));
@@ -75,7 +73,7 @@ class UserController extends Controller
             unset($fields['setup_group']);
         }
 
-        $choose_ensemble = ! single_ensemble() && Feature::active(AddUsersToEnsembles::class);
+        $choose_ensemble = ! single_ensemble();
 
         if ($choose_ensemble) {
             $fields['ensemble'] = [
@@ -336,7 +334,7 @@ class UserController extends Controller
 
         Log::notice('User password set', ['user_id' => $user->id, 'must_change_password' => $user->must_change_password]);
 
-        return to_route('users.show', $user)->with('status', __('The password for :name has been set.', ['name' => $user->name]));
+        return ($user->role === UserRole::Ensemble ? back() : to_route('users.show', $user))->with('status', __('The password for :name has been set.', ['name' => $user->name]));
     }
 
     public function disableTwoFactor(User $user): RedirectResponse

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Features\TwoFactorAuthentication;
 use App\Http\Controllers\Controller;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -14,7 +13,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
 
 class TwoFactorController extends Controller
@@ -22,8 +20,6 @@ class TwoFactorController extends Controller
     public function edit(Request $request, Google2FA $google2fa): View
     {
         $user = $request->user();
-        // Members who turned it on can still turn it off once the flag is off.
-        abort_unless($user->hasTwoFactor() || Feature::active(TwoFactorAuthentication::class), 404);
         $secret = null;
         $qr_code = null;
 

@@ -1,20 +1,11 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\HealthAndSecurityChecks;
 use App\Support\SystemChecks;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Laravel\Pennant\Feature;
 
-function health_checks_flag(bool $on): void
-{
-    config(['app.readererer_feature_flags' => $on ? [HealthAndSecurityChecks::class => ['enabled' => true]] : []]);
-    Feature::flushCache();
-}
-
-test('admins see the health and security checks on the settings page while the flag is on', function () {
-    health_checks_flag(true);
+test('admins see the health and security checks on the settings page', function () {
     config(['app.debug' => true]);
 
     $this->actingAs(make_user(UserRole::Admin))
@@ -27,7 +18,6 @@ test('admins see the health and security checks on the settings page while the f
 });
 
 test('a passing check hides its fix', function () {
-    health_checks_flag(true);
     config(['app.debug' => false]);
 
     $this->actingAs(make_user(UserRole::Admin))
@@ -36,17 +26,12 @@ test('a passing check hides its fix', function () {
         ->assertDontSee('Set APP_DEBUG=false');
 });
 
-test('moderators and admins without the flag do not see the checks', function (UserRole $role, bool $flag) {
-    health_checks_flag($flag);
-
-    $this->actingAs(make_user($role))
+test('moderators do not see the checks', function () {
+    $this->actingAs(make_user(UserRole::Moderator))
         ->get(route('settings.edit'))
         ->assertOk()
         ->assertDontSee('Health and security checks');
-})->with([
-    'moderator' => [UserRole::Moderator, true],
-    'admin without the flag' => [UserRole::Admin, false],
-]);
+});
 
 test('the scheduler check passes only after the scheduler has run recently', function () {
     $scheduler = fn () => collect(SystemChecks::all())->firstWhere(0, 'The scheduler is running')[1];

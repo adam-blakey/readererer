@@ -45,7 +45,7 @@ class UserFactory extends Factory
             'has_photo_permission' => $this->faker->boolean(),
             'is_gift_aiding_subs' => $this->faker->boolean(),
             'image' => $this->faker->imageUrl(),
-            'setup_group_id' => $setupGroup ? $setupGroup->id : null,
+            'setup_group_id' => fn (array $attributes) => in_array($attributes['role'] ?? null, [UserRole::Ensemble, UserRole::Ensemble->value], true) ? null : $setupGroup?->id,
         ];
     }
 
