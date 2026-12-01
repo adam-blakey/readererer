@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\UserRole;
 use App\Traits\HasImage;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -194,7 +195,19 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
-            'date_of_birth' => 'date',
+            'phone_number' => Encrypted::class,
+            'address_line1' => Encrypted::class,
+            'address_line2' => Encrypted::class,
+            'address_city' => Encrypted::class,
+            'address_post_code' => Encrypted::class,
+            'emergency_contact_name' => Encrypted::class,
+            'emergency_contact_number' => Encrypted::class,
+            'emergency_contact_relationship' => Encrypted::class,
+            'emergency_contact_address_line1' => Encrypted::class,
+            'emergency_contact_address_line2' => Encrypted::class,
+            'emergency_contact_address_city' => Encrypted::class,
+            'emergency_contact_address_post_code' => Encrypted::class,
+            'date_of_birth' => Encrypted::class.':date',
             'member_since' => 'date',
             'membership_expires_on' => 'date',
             'created_at' => 'datetime',

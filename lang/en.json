@@ -960,5 +960,7 @@
     "Zoom out": "Zoom out",
     "Drag the map to move the pin and set the coordinates.": "Drag the map to move the pin and set the coordinates.",
     "Your setup group|Your setup groups": "Your setup group|Your setup groups",
-    "Van driver groups": "Van driver groups"
+    "Van driver groups": "Van driver groups",
+    "Encrypt personal data": "Encrypt personal data",
+    "Encrypt members' addresses, phone numbers, dates of birth and emergency contacts, register notes, deps' names, email recipients and sessions in the database. It applies to everyone whatever roles or ensembles are chosen; stored data is converted within the hour, and turning it on or off signs everyone out once.": "Encrypt members' addresses, phone numbers, dates of birth and emergency contacts, register notes, deps' names, email recipients and sessions in the database. It applies to everyone whatever roles or ensembles are chosen; stored data is converted within the hour, and turning it on or off signs everyone out once."
 }

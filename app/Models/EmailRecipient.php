@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\EmailStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,8 @@ class EmailRecipient extends Model
 
     protected $casts = [
         'status' => EmailStatus::class,
+        'name' => Encrypted::class,
+        'email' => Encrypted::class,
     ];
 
     public static function snapshotPath(string $uuid): string

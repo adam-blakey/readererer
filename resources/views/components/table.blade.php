@@ -55,7 +55,7 @@
 										@break
 
 										@default
-                                            @if (class_exists($casts[$attribute]))
+                                            @if (enum_exists($casts[$attribute]))
                                                 {{ $entity->$attribute->name ? : $entity->$attribute }}
                                             @else
                                                 {{ $entity->$attribute }}

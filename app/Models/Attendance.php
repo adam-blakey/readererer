@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\AttendanceStatus;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,6 +67,7 @@ class Attendance extends Model
     {
         return [
             'status' => AttendanceStatus::class,
+            'dep_name' => Encrypted::class,
         ];
     }
 
