@@ -19,6 +19,10 @@ class UserPolicy
 
     public function view(User $user, User $user_)
     {
+        if ($user_->role === UserRole::Ensemble) {
+            return Response::denyAsNotFound();
+        }
+
         if ($user->role->value >= UserRole::Moderator->value || $this->isOwnMemberAccount($user, $user_)) {
             return Response::allow();
         }
@@ -37,6 +41,10 @@ class UserPolicy
 
     public function update(User $user, User $user_)
     {
+        if ($user_->role === UserRole::Ensemble) {
+            return Response::denyAsNotFound();
+        }
+
         if ($this->isOwnMemberAccount($user, $user_)) {
             return Response::allow();
         }
@@ -87,6 +95,11 @@ class UserPolicy
         }
 
         return Response::deny();
+    }
+
+    public function useTwoFactor(User $user)
+    {
+        return $user->role === UserRole::Ensemble ? Response::deny() : Response::allow();
     }
 
     public function resetPassword(User $user, User $user_)

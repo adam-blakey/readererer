@@ -3,9 +3,6 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\RegisterStatus;
 use App\Enums\UserRole;
-use App\Features\ClaimAccounts;
-use App\Features\CompactTermForm;
-use App\Features\EnsembleLoginCredentials;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
@@ -34,7 +31,6 @@ $settings->setup_groups = true;
 $settings->van_drivers = true;
 $settings->depping = true;
 $settings->single_ensemble = false;
-$settings->feature_flags = [ClaimAccounts::class => ['enabled' => true], CompactTermForm::class => ['enabled' => true], EnsembleLoginCredentials::class => ['enabled' => true]];
 $settings->save();
 
 $rehearsalVenue = Location::create(['name' => 'Rehearsal Hall', 'address' => 'Riverside']);
@@ -60,16 +56,14 @@ $jamie = $account('Jamie', 'Member', UserRole::Member);
 
 $families = InstrumentFamily::where('name', '!=', 'Conductor')->get();
 $groups = SetupGroup::all();
-$members = collect(range(1, 28))->map(fn ($i) => User::factory()->create([
+$members = collect(range(1, 28))->map(fn ($i) => tap(User::factory()->create([
     'role' => UserRole::Member,
     'image' => null,
-    'setup_group_id' => $groups[$i % $groups->count()]->id,
     'must_change_password' => false,
     'last_login_at' => $i % 5 ? now()->subDays($i) : null,
-]));
+]), fn (User $member) => $member->setup_groups()->sync([$groups[$i % $groups->count()]->id])));
 $members->push($moderator);
-$jamie->setup_group_id = $groups[1]->id;
-$jamie->save();
+$jamie->setup_groups()->sync([$groups[1]->id]);
 $members->push($jamie);
 
 foreach ($members as $i => $member) {

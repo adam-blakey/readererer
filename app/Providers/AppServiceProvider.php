@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\EmailSenders\LogEmailSender;
 use App\Services\EmailSenders\SmtpEmailSender;
 use App\Settings\GeneralSettings;
+use App\Support\SqliteBackupDumper;
 use App\Translation\TerminologyLoader;
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Auth\Events\Failed;
@@ -31,6 +32,7 @@ use Laravel\Nightwatch\Core as Nightwatch;
 use Laravel\Nightwatch\Facades\Nightwatch as NightwatchFacade;
 use Laravel\Pennant\Feature;
 use Laravel\Pulse\Facades\Pulse;
+use Spatie\Backup\Tasks\Backup\DbDumperFactory;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         GeneralSettings::applyToConfig();
+        DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
 
         if (EncryptPersonalData::released()) {
             config(['session.encrypt' => true]);
@@ -80,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event) {
             User::withoutTimestamps(fn () => $event->user->forceFill(['last_login_at' => now()])->save());
             Log::info('User logged in', ['user_id' => $event->user->getAuthIdentifier(), 'remember' => $event->remember]);
+
+            if ($event->user->hasTwoFactor()) {
+                session()->put('two_factor.pending', true);
+            }
         });
         Event::listen(Failed::class, fn (Failed $event) => Log::warning('Login failed', ['user_id' => $event->user?->getAuthIdentifier()]));
         Event::listen(Lockout::class, fn () => Log::warning('Login locked out after too many attempts'));

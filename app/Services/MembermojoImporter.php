@@ -206,9 +206,9 @@ class MembermojoImporter
 
         $attributes = array_filter($this->attributes($row) + ['email' => $email], fn ($value) => $value !== null);
 
-        if ($this->hasColumn($row, 'Setup group') && config('app.readererer_setup_groups')) {
-            $attributes += $this->setupGroup($row['Setup group']);
-        }
+        $setupGroupIds = $this->hasColumn($row, 'Setup group') && config('app.readererer_setup_groups')
+            ? $this->setupGroup($row['Setup group'])
+            : null;
 
         if (! $user) {
             $user = User::forceCreate($attributes + [
@@ -218,6 +218,7 @@ class MembermojoImporter
                 'role' => UserRole::Member,
                 'must_change_password' => true,
             ]);
+            $this->syncSetupGroups($user, $setupGroupIds);
             $this->counts['Users created']++;
         } else {
             if (! $this->overwrite) {
@@ -225,8 +226,10 @@ class MembermojoImporter
             }
 
             $user->forceFill($attributes + ['membermojo_id' => $id]);
-            $this->counts[$user->isDirty() ? 'Users updated' : 'Users unchanged']++;
+            $changed = $user->isDirty();
             $user->save();
+            $changed = $this->syncSetupGroups($user, $setupGroupIds) || $changed;
+            $this->counts[$changed ? 'Users updated' : 'Users unchanged']++;
         }
 
         $this->importMembership($user, $row);
@@ -271,11 +274,21 @@ class MembermojoImporter
         return trim(preg_replace('/^t:/i', '', $value)) ?: null;
     }
 
-    /** @return array{setup_group_id?: ?int} */
-    private function setupGroup(string $value): array
+    /** Membermojo holds one setup group, which replaces the user's groups, or fills them while they have none when not overwriting. */
+    private function syncSetupGroups(User $user, ?array $ids): bool
+    {
+        if ($ids === null || (! $this->overwrite && $user->setup_groups()->exists())) {
+            return false;
+        }
+
+        return array_filter($user->setup_groups()->sync($ids)) !== [];
+    }
+
+    /** @return ?array<int, int> the groups to give the user, or null to leave theirs alone */
+    private function setupGroup(string $value): ?array
     {
         if ($value === '' || strtolower($value) === 'none') {
-            return ['setup_group_id' => null];
+            return [];
         }
 
         $number = fn (string $name) => preg_match('/(\d+)\s*$/', $name, $match) ? (int) $match[1] : null;
@@ -286,10 +299,10 @@ class MembermojoImporter
         if (! $group) {
             $this->warnings[] = __('No setup group matches :group, so members in it kept the setup group they had.', ['group' => $value]);
 
-            return [];
+            return null;
         }
 
-        return ['setup_group_id' => $group->id];
+        return [$group->id];
     }
 
     private function importMembership(User $user, array $row): void

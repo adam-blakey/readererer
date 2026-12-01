@@ -62,7 +62,7 @@ class SetupGroupController extends Controller
         $van_drivers = Arr::pull($attributes, 'van_drivers') ?? [];
         $members = Arr::pull($attributes, 'members') ?? [];
         $setup_group = SetupGroup::create($attributes);
-        $this->syncMembers($setup_group, $members);
+        $setup_group->members()->sync($members);
 
         $setup_group->van_drivers()->sync($van_drivers);
 
@@ -97,15 +97,10 @@ class SetupGroupController extends Controller
         $van_drivers = Arr::pull($attributes, 'van_drivers') ?? [];
         $members = Arr::pull($attributes, 'members') ?? [];
         $setupGroup->update($attributes);
-        $this->syncMembers($setupGroup, $members);
+        $setupGroup->members()->sync($members);
 
         if (config('app.readererer_van_drivers')) {
-            $rota->notifyingChanges(function () use ($setupGroup, $van_drivers) {
-                $setupGroup->van_drivers()->detach();
-                foreach ($van_drivers as $van_driver) {
-                    $setupGroup->van_drivers()->attach($van_driver);
-                }
-            });
+            $rota->notifyingChanges(fn () => $setupGroup->van_drivers()->sync($van_drivers));
         }
 
         return to_route('setupgroups.show', $setupGroup);
@@ -145,16 +140,10 @@ class SetupGroupController extends Controller
             'required' => false,
             'icon' => $setupGroup->getIconForAttribute('members'),
             'value' => $setupGroup->members,
-            'options' => User::all()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            'options' => User::withoutSharedLogins()->get()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'default_option' => null,
             'select_multiple' => true,
             'width' => 12,
         ];
-    }
-
-    private function syncMembers(SetupGroup $setupGroup, array $members): void
-    {
-        User::where('setup_group_id', $setupGroup->id)->whereNotIn('id', $members)->update(['setup_group_id' => null]);
-        User::whereIn('id', $members)->update(['setup_group_id' => $setupGroup->id]);
     }
 }

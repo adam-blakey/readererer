@@ -45,7 +45,8 @@ class DashboardController extends Controller
             return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards'));
         }
 
-        $setupGroup = config('app.readererer_setup_groups') ? $user->setup_group : null;
+        $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
+        $vanDriverGroupIds = config('app.readererer_setup_groups') ? $user->van_driver_groups->modelKeys() : [];
 
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
             ->where('start_datetime', '>', Carbon::now())
@@ -59,8 +60,8 @@ class DashboardController extends Controller
             ->limit(3)
             ->get();
 
-        $nextSetup = $setupGroup
-            ? TermDate::where('setup_group_id', $setupGroup->id)
+        $nextSetup = $setupGroups->isNotEmpty()
+            ? TermDate::whereIn('setup_group_id', $setupGroups->modelKeys())
                 ->where('start_datetime', '>', Carbon::now())
                 ->orderBy('start_datetime')
                 ->first()
@@ -69,19 +70,19 @@ class DashboardController extends Controller
         $nextVanDrive = TermDate::where('start_datetime', '>', Carbon::now())
             ->where(fn ($query) => $query
                 ->where('van_driver_id', $user->id)
-                ->when($setupGroup, fn ($query) => $query->orWhere('setup_group_id', $setupGroup->id)))
+                ->orWhereIn('setup_group_id', $vanDriverGroupIds))
             ->orderBy('start_datetime')
             ->get()
             ->first(fn (TermDate $termDate) => $termDate->inferred_van_driver?->id === $user->id);
 
         $drivesTheVan = config('app.readererer_van_drivers')
-            && ($nextVanDrive !== null || (bool) $setupGroup?->van_drivers->contains($user));
+            && ($nextVanDrive !== null || $vanDriverGroupIds !== []);
 
         return view('dashboard.index', compact(
             'page_name',
             'ensembles',
             'instrumentFamilies',
-            'setupGroup',
+            'setupGroups',
             'nextRehearsal',
             'nextConcerts',
             'nextSetup',

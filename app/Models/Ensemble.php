@@ -147,7 +147,7 @@ class Ensemble extends Model
     /** Loads the members with their setup groups and every membership's instrument family, for the pages that list them. */
     public function loadMembers(): static
     {
-        $this->load(['users.setup_group', 'users.ensembles']);
+        $this->load(['users.setup_groups', 'users.ensembles']);
 
         Collection::make($this->users->pluck('pivot')->concat($this->users->flatMap->ensembles->pluck('pivot')))->load('instrumentFamily');
 

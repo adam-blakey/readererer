@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
 use App\Traits\HasImage;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,6 +16,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon as SupportCarbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
 
 class User extends Authenticatable
@@ -46,7 +49,8 @@ class User extends Authenticatable
         'username',
         'email',
         'role',
-        'setup_group',
+        'setup_groups',
+        'van_driver_groups',
         'ensembles',
         'created_at',
         'updated_at',
@@ -79,7 +83,12 @@ class User extends Authenticatable
     {
         $visible = array_merge($this->visible, self::shownFields());
 
-        return config('app.readererer_setup_groups') ? $visible : array_values(array_diff($visible, ['setup_group']));
+        $hidden = [
+            ...(config('app.readererer_setup_groups') ? [] : ['setup_groups', 'van_driver_groups']),
+            ...(config('app.readererer_van_drivers') ? [] : ['van_driver_groups']),
+        ];
+
+        return array_values(array_diff($visible, $hidden));
     }
 
     public function attendances()
@@ -133,9 +142,15 @@ class User extends Authenticatable
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');
     }
 
-    public function setup_group()
+    #[Scope]
+    protected function withoutSharedLogins(Builder $query): void
     {
-        return $this->belongsTo(SetupGroup::class);
+        $query->where('role', '!=', UserRole::Ensemble);
+    }
+
+    public function setup_groups()
+    {
+        return $this->belongsToMany(SetupGroup::class)->withTimestamps()->orderBy('week')->orderBy('name');
     }
 
     /** @var array<int, string> */
@@ -147,7 +162,7 @@ class User extends Authenticatable
         'password',
         'image',
         'role',
-        'setup_group',
+        'setup_groups',
         'phone_number',
         'address_line1',
         'address_line2',
@@ -169,6 +184,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /** @return array<string, string> */
@@ -201,7 +218,36 @@ class User extends Authenticatable
             'has_photo_permission' => 'boolean',
             'is_gift_aiding_subs' => 'boolean',
             'settings' => 'array',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
         ];
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_secret !== null;
+    }
+
+    /** A current code from the authenticator app, or an unused recovery code, which is then used up. */
+    public function verifyTwoFactorCode(string $code): bool
+    {
+        $code = preg_replace('/\s+/', '', $code);
+
+        if (preg_match('/^\d{6}$/', $code)) {
+            return (bool) app(Google2FA::class)->verifyKey($this->two_factor_secret, $code);
+        }
+
+        $recovery_codes = $this->two_factor_recovery_codes ?? [];
+        $index = array_search(Str::lower($code), $recovery_codes, true);
+
+        if ($index === false) {
+            return false;
+        }
+
+        unset($recovery_codes[$index]);
+        $this->forceFill(['two_factor_recovery_codes' => array_values($recovery_codes)])->save();
+
+        return true;
     }
 
     public function setting(string $key, mixed $default = null): mixed

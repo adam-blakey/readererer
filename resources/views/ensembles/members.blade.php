@@ -61,11 +61,11 @@
 										<td>{{ $member->pivot->seat ?: '-' }}</td>
 										@if (config('app.readererer_setup_groups'))
 											<td>
-												@if ($member->setup_group != null)
-													<x-setup-group-badge :setup_group="$member->setup_group" />
-												@else
+												@forelse ($member->setup_groups as $setup_group)
+													<x-setup-group-badge :$setup_group />
+												@empty
 													-
-												@endif
+												@endforelse
 											</td>
 										@endif
 										@can('update', $ensemble)

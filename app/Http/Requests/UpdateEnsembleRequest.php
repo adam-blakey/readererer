@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,7 +39,7 @@ class UpdateEnsembleRequest extends FormRequest
             'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_image' => ['sometimes', 'boolean'],
             'admins' => ['nullable', 'array'],
-            'admins.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at')],
+            'admins.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at')->whereNot('role', UserRole::Ensemble->value)],
         ];
     }
 

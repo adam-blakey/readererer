@@ -39,15 +39,14 @@ class UpdateUserRequest extends FormRequest
             'remove_image' => ['sometimes', 'boolean'],
         ];
 
-        if ($this->route('user')->role !== UserRole::Ensemble) {
-            $rules['email'] = ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))];
-        }
+        $rules['email'] = ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))];
 
         if ($this->user()->can('manage', $this->route('user'))) {
-            if ($this->user()->isNot($this->route('user')) && $this->route('user')->role !== UserRole::Ensemble) {
+            if ($this->user()->isNot($this->route('user'))) {
                 $rules['role'] = ['required', Rule::enum(UserRole::class)->only(UserRole::assignableBy($this->user()))];
             }
-            $rules['setup_group'] = ['nullable', 'exists:setup_groups,id'];
+            $rules['setup_groups'] = ['nullable', 'array'];
+            $rules['setup_groups.*'] = ['exists:setup_groups,id'];
         }
 
         return $rules;

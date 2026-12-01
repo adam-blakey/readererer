@@ -99,11 +99,17 @@ test('is_over_18 is true for someone 18 or older', function () {
     expect($user->is_over_18)->toBeTrue();
 });
 
-test('users belong to a setup group', function () {
-    $setupGroup = SetupGroup::factory()->create(['name' => 'Group A']);
-    $user = User::factory()->create(['setup_group_id' => $setupGroup->id]);
+test('users can belong to several setup groups and drive the van for others', function () {
+    $first = SetupGroup::factory()->create(['name' => 'Group A', 'week' => 1]);
+    $second = SetupGroup::factory()->create(['name' => 'Group B', 'week' => 2]);
+    $driven = SetupGroup::factory()->create(['name' => 'Group C', 'week' => 3]);
+    $user = User::factory()->create();
+    $user->setup_groups()->sync([$second->id, $first->id]);
+    $driven->van_drivers()->attach($user);
 
-    expect($user->setup_group->name)->toBe('Group A');
+    expect($user->setup_groups->pluck('name')->all())->toBe(['Group A', 'Group B'])
+        ->and($user->van_driver_groups->pluck('name')->all())->toBe(['Group C'])
+        ->and($first->members->modelKeys())->toBe([$user->id]);
 });
 
 test('users are soft deleted and can be restored', function () {

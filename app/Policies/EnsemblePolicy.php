@@ -30,6 +30,16 @@ class EnsemblePolicy
         return Response::deny();
     }
 
+    public function viewPoll(User $user, Ensemble $ensemble)
+    {
+        if ($user->role === UserRole::Guest
+            && $user->ensembles->firstWhere('id', $ensemble->id)?->pivot->instrument_family_id !== null) {
+            return Response::allow();
+        }
+
+        return $this->view($user, $ensemble);
+    }
+
     public function create(User $user)
     {
         if (config('app.readererer_single_ensemble') && Ensemble::exists()) {
