@@ -9,7 +9,6 @@ use App\Models\EmailRecipient;
 use App\Models\RegisterEntry;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -31,14 +30,14 @@ class EncryptData extends Command
             $model = new $class;
             $columns = array_keys(array_filter($model->getCasts(), fn ($cast) => Str::startsWith($cast, Encrypted::class)));
 
-            DB::table($model->getTable())->select(['id', ...$columns])->lazyById()->each(function ($row) use ($model, $columns, $encrypt, &$converted) {
+            DB::table($model->getTable())->select(['id', ...$columns])->lazyById()->each(function ($row) use ($model, $columns, &$converted) {
                 $changes = [];
 
                 foreach ($columns as $column) {
                     $value = $row->{$column};
 
-                    if ($value !== null && Encrypted::isEncrypted($value) !== $encrypt) {
-                        $changes[$column] = $encrypt ? Crypt::encryptString($value) : Encrypted::decrypt($value);
+                    if ($value !== null && Encrypted::isEncrypted($value) !== Encrypted::shouldEncrypt($plain = Encrypted::decrypt($value))) {
+                        $changes[$column] = Encrypted::encode($plain);
                     }
                 }
 

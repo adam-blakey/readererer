@@ -4,7 +4,6 @@ namespace App\Casts;
 
 use App\Features\EncryptPersonalData;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
@@ -15,6 +14,8 @@ use Illuminate\Support\Facades\Date;
  */
 class Encrypted implements CastsAttributes
 {
+    public const PREFIX = 'encrypted:';
+
     public function __construct(private ?string $type = null) {}
 
     public function get(Model $model, string $key, mixed $value, array $attributes): mixed
@@ -38,7 +39,7 @@ class Encrypted implements CastsAttributes
         $current = $attributes[$key] ?? null;
 
         // Encrypting again gives new ciphertext, so keep the stored value to leave an unchanged attribute clean.
-        if ($current !== null && self::decrypt($current) === $plain && self::isEncrypted($current) === EncryptPersonalData::released()) {
+        if ($current !== null && self::decrypt($current) === $plain && self::isEncrypted($current) === self::shouldEncrypt($plain)) {
             return $current;
         }
 
@@ -47,26 +48,22 @@ class Encrypted implements CastsAttributes
 
     public static function encode(string $plain): string
     {
-        return EncryptPersonalData::released() ? Crypt::encryptString($plain) : $plain;
+        return self::shouldEncrypt($plain) ? self::PREFIX.Crypt::encryptString($plain) : $plain;
     }
 
     public static function decrypt(string $value): string
     {
-        try {
-            return Crypt::decryptString($value);
-        } catch (DecryptException $exception) {
-            if (self::isEncrypted($value)) {
-                throw $exception;
-            }
-
-            return $value;
-        }
+        return self::isEncrypted($value) ? Crypt::decryptString(substr($value, strlen(self::PREFIX))) : $value;
     }
 
     public static function isEncrypted(string $value): bool
     {
-        $payload = json_decode(base64_decode($value, true) ?: '', true);
+        return str_starts_with($value, self::PREFIX);
+    }
 
-        return is_array($payload) && isset($payload['iv'], $payload['value'], $payload['mac']);
+    // Typed text that starts with the prefix is encrypted too, so it is never decrypted as if this cast had written it.
+    public static function shouldEncrypt(string $plain): bool
+    {
+        return EncryptPersonalData::released() || self::isEncrypted($plain);
     }
 }

@@ -34,7 +34,7 @@ test('personal data is encrypted while the flag is on and reads back unchanged',
     $user = make_user(attributes: ['emergency_contact_name' => 'Pat Jones', 'date_of_birth' => '2001-02-03']);
 
     expect(Encrypted::isEncrypted(stored($user, 'emergency_contact_name')))->toBeTrue()
-        ->and(Crypt::decryptString(stored($user, 'date_of_birth')))->toBe('2001-02-03');
+        ->and(Encrypted::decrypt(stored($user, 'date_of_birth')))->toBe('2001-02-03');
 
     $user = $user->fresh();
     expect($user->emergency_contact_name)->toBe('Pat Jones')
@@ -61,10 +61,23 @@ test('plain values stored before the flag was turned on still read', function ()
 test('a value encrypted with another key fails loudly rather than showing ciphertext', function () {
     $user = make_user();
     $foreign = (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString('secret');
-    DB::table('users')->where('id', $user->id)->update(['phone_number' => $foreign]);
+    DB::table('users')->where('id', $user->id)->update(['phone_number' => Encrypted::PREFIX.$foreign]);
 
     $user->fresh()->phone_number;
 })->throws(DecryptException::class);
+
+test('ciphertext typed into a field reads back as typed instead of being decrypted', function (bool $enabled) {
+    set_encryption($enabled);
+    $secret = Crypt::encryptString('secret');
+    $user = make_user(attributes: ['phone_number' => $secret, 'address_line1' => Encrypted::PREFIX.$secret]);
+
+    $this->artisan('data:encrypt')->assertSuccessful();
+    set_encryption(! $enabled);
+    $this->artisan('data:encrypt')->assertSuccessful();
+
+    expect($user->fresh()->phone_number)->toBe($secret)
+        ->and($user->fresh()->address_line1)->toBe(Encrypted::PREFIX.$secret);
+})->with([true, false]);
 
 test('the command converts stored data to match the flag', function () {
     $user = make_user(attributes: ['phone_number' => '07700 900123']);
