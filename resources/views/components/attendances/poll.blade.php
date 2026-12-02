@@ -168,7 +168,7 @@
 					@endphp
 					<tr>
 						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
-							{{ $term_date->schedule_label }}
+							<span @class(['text-secondary text-decoration-line-through' => $term_date->isPassedFor(auth()->user())])>{{ $term_date->schedule_label }}</span>
 							@if ($symbol = $location_symbols[$term_date->inferred_location?->id] ?? null)
 								<strong title="{{ $term_date->location_label }}">{{ $symbol }}</strong>
 							@endif
