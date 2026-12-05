@@ -14,10 +14,13 @@ requests show no skipped release jobs.
 | `prod`           | Push to `main`, after `qa`                        | `migrate`                        |
 | `nsw-beta`       | Push to `main`, after `qa`, alongside `prod`      | `migrate`                        |
 | `blackwood-beta` | Push to `main`, after `qa`, alongside `prod`      | `migrate`                        |
+| `nsw`            | Push to `main`, after both beta sites             | `migrate`                        |
+| `blackwood`      | Push to `main`, after both beta sites             | `migrate`                        |
 | `docs`           | Push to `main`, after every production site       | None (static files from `site/`) |
 
-`prod`, `nsw-beta` and `blackwood-beta` are production sites (`readererer-prod.blakey.family`,
-`attendance-beta.nsw.org.uk` and the domain in `blackwood-beta`'s `APP_DOMAIN`); the docs site is
+`prod`, `nsw-beta`, `blackwood-beta`, `nsw` and `blackwood` are production sites
+(`readererer-prod.blakey.family`, `attendance-beta.nsw.org.uk` and the domains in the other
+environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites. The docs site is
 `readererer.blakey.family`.
 
 ## How it works
@@ -39,7 +42,7 @@ requests show no skipped release jobs.
      `event:cache` and `queue:restart`, and brings it back up;
    - checks the site answers (below).
 
-   The production sites (`prod`, `nsw-beta`, `blackwood-beta`) have no SSH, so they are
+   The production sites (`prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `blackwood`) have no SSH, so they are
    deployed by cPanel's **Git™ Version Control**,
    driven from the runner through the cPanel API (`:2083/execute`) by
    `.github/actions/deploy-cpanel`:
@@ -97,7 +100,7 @@ requests show no skipped release jobs.
    deployment failed but does not roll it back: on `main` it stops the
    environments after it, and for a production site it holds back the GitHub
    release.
-3. **Production releases** run as four jobs on `main`:
+3. **Production releases** run as five jobs on `main`:
    - **`release_tag`** runs in the `release` environment, whose wait timer
      batches merges. It cancels the run if a newer `main` run is in
      progress, then works out the next version from the Conventional Commits
@@ -106,6 +109,9 @@ requests show no skipped release jobs.
    - **`deploy_prod`** deploys `prod`.
    - **`deploy_beta`** deploys `nsw-beta` and `blackwood-beta` (a matrix; one
      failing does not stop the other) once `prod` has deployed.
+   - **`deploy_live`** deploys the live sites `nsw` and `blackwood` (a matrix
+     likewise) once both beta sites have deployed, so a failing beta holds
+     back both live sites.
    - **`release`** publishes a GitHub release for the tag with generated
      notes once qa and every site have deployed. If a site fails, the tag exists
      without a release until its job is re-run.
@@ -136,8 +142,8 @@ hand. They are what the pipeline relies on, matching the website repo's setup.
 
 ### Environments (Settings → Environments)
 
-Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta` and `docs` (names must
-match exactly), with:
+Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `blackwood` and
+`docs` (names must match exactly), with:
 
 - **`dev`** — no protection.
 - **`qa`** — Deployment branches: `main` only.
@@ -145,13 +151,16 @@ match exactly), with:
   (the batching window: runs that find a newer one in progress when the timer
   ends cancel themselves). Optionally add Required reviewers. It gates every
   production site, so the wait timer formerly on `prod` moves here.
-- **`prod`**, **`nsw-beta`**, **`blackwood-beta`** — Deployment branches: `main` only, and no wait
-  timer (`prod` deploys as soon as `release_tag` finishes, the others once `prod` has).
+- **`prod`**, **`nsw-beta`**, **`blackwood-beta`**, **`nsw`**, **`blackwood`** — Deployment
+  branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` finishes, the
+  beta sites once `prod` has, the live sites once both beta sites have). Add Required reviewers
+  to `nsw` and `blackwood` to approve each live release by hand.
 - **`docs`** — Deployment branches: `main` only.
 
 To add another production site, create its environment with the variables
 below, set it up in cPanel as in "cPanel Git deployment, once per production
-site", and add its name to the `deploy_beta` matrix in `main.yml`.
+site", and add its name to the `deploy_beta` matrix (a beta site) or the `deploy_live` matrix (a
+live site) in `main.yml`.
 
 ### Variables and secret
 
@@ -206,8 +215,8 @@ then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
 ### cPanel Git deployment, once per production site
 
 The production accounts have no SSH or Terminal, so each site is set up in
-cPanel (shown for `prod`; for `nsw-beta` use `attendance-beta.nsw.org.uk`, for `blackwood-beta` its
-`APP_DOMAIN`):
+cPanel (shown for `prod`; for `nsw-beta` use `attendance-beta.nsw.org.uk`, for the other sites
+their environment's `APP_DOMAIN`):
 
 1. **PHP.** In **Select PHP Version** choose 8.5 with `pdo_sqlite`,
    `mbstring`, `openssl`, `fileinfo` and `zip` ticked. Deploy tasks run plain
