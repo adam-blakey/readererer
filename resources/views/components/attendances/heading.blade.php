@@ -5,6 +5,7 @@
 	@foreach ($term_dates as $term_date)
 		@php
 			$highlight = $ensemble ? $term_date->concert_ensembles->contains($ensemble) : $term_date->is_concert;
+			$passed = $term_date->isPassedFor(auth()->user());
 
 			$heading_tooltip = ($term_date->is_concert ? $term_date->concert_label : __('Rehearsal')) . ': ' . $term_date->schedule_label;
 
@@ -14,8 +15,8 @@
 			    $heading_tooltip .= ' — ' . __(':name sets up', ['name' => $term_date->setup_group->label]);
 			}
 		@endphp
-		<th class="text-center poll-date align-text-top {{ $highlight ? 'bg-primary text-bg-primary' : '' }}" data-bs-toggle="tooltip" title="{{ $heading_tooltip }}">
-			<a class="d-block text-reset" href="{{ route('term-dates.show', $term_date) }}">
+		<th class="text-center poll-date align-text-top {{ $highlight ? ($passed ? 'bg-primary-subtle' : 'bg-primary text-bg-primary') : '' }}" data-bs-toggle="tooltip" title="{{ $heading_tooltip }}">
+			<a class="d-block {{ $passed ? 'text-secondary text-decoration-line-through' : 'text-reset' }}" href="{{ route('term-dates.show', $term_date) }}">
 			{{ $term_date->start_datetime->format('M') }}<br />
 			<span class="poll-date-date">{{ $term_date->start_datetime->format('j') }}</span><br />
 			@if ($show_year)

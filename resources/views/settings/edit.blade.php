@@ -372,13 +372,13 @@
 				</div>
 			</fieldset>
 			@if ($can_edit)
-				<div class="card-footer d-flex justify-content-between">
+				<div class="card-footer d-flex justify-content-between align-items-start gap-3">
 					<div class="btn-list">
 						<a class="btn" href="{{ route('settings.import') }}">{{ __('Import from Pollererer') }}</a>
 						<a class="btn" href="{{ route('settings.membermojo') }}">{{ __('Import from Membermojo') }}</a>
 						<a class="btn" href="{{ route('settings.monitoring') }}">{{ __('Monitoring') }}</a>
 					</div>
-					<button class="btn btn-primary" type="submit">{{ __('Save settings') }}</button>
+					<button class="btn btn-primary text-wrap" type="submit">{{ __('Save settings') }}</button>
 				</div>
 			@endif
 		</form>

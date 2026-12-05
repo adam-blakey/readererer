@@ -2,6 +2,7 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
+use App\Features\LockPassedDates;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\Location;
@@ -9,6 +10,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 
 test('the poll lists ensemble members who have an instrument family', function () {
     $ensemble = Ensemble::factory()->create();
@@ -580,6 +582,40 @@ test('replies to dates that have started are closed to members but not moderator
 
     expect(Attendance::where('term_date_id', $past->id)->count())->toBe(1);
 });
+
+test('with the lock passed dates flag, admins can no longer change replies to dates that have started', function (bool $flag) {
+    config(['app.readererer_feature_flags' => [LockPassedDates::class => ['enabled' => $flag]]]);
+    Feature::flushCache();
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $past = poll_date($term, '-1 hour');
+    $future = poll_date($term, '+1 week');
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), [
+        "status-t{$past->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
+        "status-t{$future->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
+    ]);
+
+    expect(Attendance::where('term_date_id', $past->id)->exists())->toBe(! $flag)
+        ->and(Attendance::where('term_date_id', $future->id)->exists())->toBeTrue();
+})->with(['flag on' => [true], 'flag off' => [false]]);
+
+test('with the lock passed dates flag, the poll strikes out a date that has started and disables its replies', function (bool $flag) {
+    config(['app.readererer_feature_flags' => [LockPassedDates::class => ['enabled' => $flag]]]);
+    Feature::flushCache();
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $past = poll_date($term, '-1 hour');
+    poll_date($term, '+1 week');
+    join_ensemble(make_user(UserRole::Member), $ensemble);
+
+    $html = $this->actingAs(make_user(UserRole::Admin))->get(poll_url($ensemble, $term))->assertOk()->getContent();
+
+    expect(substr_count($html, 'text-secondary text-decoration-line-through'))->toBe($flag ? 1 : 0)
+        ->and(preg_match_all('/data-input-id="status-t'.$past->id.'m\d+"[^>]*disabled/', $html))->toBe($flag ? 1 : 0);
+})->with(['flag on' => [true], 'flag off' => [false]]);
 
 test('past dates can be left out of the poll', function () {
     $ensemble = Ensemble::factory()->create();

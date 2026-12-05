@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Features\LockPassedDates;
 use App\Observers\TermDateObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Laravel\Pennant\Feature;
 
 #[ObservedBy(TermDateObserver::class)]
 class TermDate extends Model
@@ -189,8 +191,15 @@ class TermDate extends Model
     /** Polls lock for everyone below moderator once the date has started, or once reminders are due when the site is set to lock them. */
     public function isLockedFor(User $user): bool
     {
-        return $user->role->value < UserRole::Moderator->value
-            && ($this->start_datetime->isPast() || $this->isLockedByReminders());
+        return $this->isPassedFor($user)
+            || ($user->role->value < UserRole::Moderator->value
+                && ($this->start_datetime->isPast() || $this->isLockedByReminders()));
+    }
+
+    /** With the LockPassedDates flag on, a date that has started is over for everyone, moderators and admins included. */
+    public function isPassedFor(?User $user): bool
+    {
+        return $this->start_datetime->isPast() && Feature::for($user)->active(LockPassedDates::class);
     }
 
     public function isLockedByReminders(): bool
