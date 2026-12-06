@@ -132,7 +132,9 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      `public/build`, `bootstrap/cache`, `VERSION`, and `releases`, `shared`,
      `current` and `.dep` for a site on releases) is git-ignored, so the
      clone stays free of local changes, which cPanel requires before it
-     deploys.
+     deploys. So is an `.htaccess` in the site's folder, which cPanel can
+     write there (for the PHP version) when the document root changes; keep
+     it, as Apache applies it to `current/public` too.
 
    Deployed in place, the pull updates the site's tracked files straight away, so until `down`
    the live site runs the new code with the previous `vendor`, assets, caches
