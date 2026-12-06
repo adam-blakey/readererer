@@ -2,15 +2,21 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\UserRole;
 use App\Traits\HasImage;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon as SupportCarbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
 
 class User extends Authenticatable
@@ -43,7 +49,8 @@ class User extends Authenticatable
         'username',
         'email',
         'role',
-        'setup_group',
+        'setup_groups',
+        'van_driver_groups',
         'ensembles',
         'created_at',
         'updated_at',
@@ -76,7 +83,12 @@ class User extends Authenticatable
     {
         $visible = array_merge($this->visible, self::shownFields());
 
-        return config('app.readererer_setup_groups') ? $visible : array_values(array_diff($visible, ['setup_group']));
+        $hidden = [
+            ...(config('app.readererer_setup_groups') ? [] : ['setup_groups', 'van_driver_groups']),
+            ...(config('app.readererer_van_drivers') ? [] : ['van_driver_groups']),
+        ];
+
+        return array_values(array_diff($visible, $hidden));
     }
 
     public function attendances()
@@ -86,11 +98,34 @@ class User extends Authenticatable
 
     public function latestAttendanceFor(TermDate $termDate, ?Ensemble $ensemble = null): ?Attendance
     {
-        return $this->attendances
-            ->where('term_date_id', $termDate->id)
-            ->when($ensemble, fn ($attendances) => $attendances->where('ensemble_id', $ensemble->id))
-            ->sortBy([['created_at', 'desc'], ['id', 'desc']])
-            ->first();
+        return self::latestAttendances($this->attendances)['dates'][$termDate->id][$ensemble?->id ?? 'any'] ?? null;
+    }
+
+    /** When the loaded attendances last changed for the ensemble. */
+    public function lastAttendanceUpdateIn(Ensemble $ensemble): ?SupportCarbon
+    {
+        return (self::latestAttendances($this->attendances)['ensembles'][$ensemble->id] ?? null)?->created_at;
+    }
+
+    /** The latest of the loaded attendances by date and ensemble, built once per collection because a poll asks for every cell. */
+    private static function latestAttendances(EloquentCollection $attendances): array
+    {
+        static $cache = new \WeakMap;
+
+        if (($cache[$attendances]['count'] ?? null) !== $attendances->count()) {
+            $latest = ['dates' => [], 'ensembles' => []];
+
+            // Sorting on the stored Y-m-d H:i:s strings skips a Carbon cast per comparison.
+            foreach ($attendances->sortByDesc(fn (Attendance $attendance) => [$attendance->getAttributes()['created_at'] ?? null, $attendance->id]) as $attendance) {
+                $latest['dates'][$attendance->term_date_id][$attendance->ensemble_id] ??= $attendance;
+                $latest['dates'][$attendance->term_date_id]['any'] ??= $attendance;
+                $latest['ensembles'][$attendance->ensemble_id] ??= $attendance;
+            }
+
+            $cache[$attendances] = ['count' => $attendances->count(), 'latest' => $latest];
+        }
+
+        return $cache[$attendances]['latest'];
     }
 
     public function ensembles()
@@ -107,9 +142,15 @@ class User extends Authenticatable
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');
     }
 
-    public function setup_group()
+    #[Scope]
+    protected function withoutSharedLogins(Builder $query): void
     {
-        return $this->belongsTo(SetupGroup::class);
+        $query->where('role', '!=', UserRole::Ensemble);
+    }
+
+    public function setup_groups()
+    {
+        return $this->belongsToMany(SetupGroup::class)->withTimestamps()->orderBy('week')->orderBy('name');
     }
 
     /** @var array<int, string> */
@@ -121,7 +162,7 @@ class User extends Authenticatable
         'password',
         'image',
         'role',
-        'setup_group',
+        'setup_groups',
         'phone_number',
         'address_line1',
         'address_line2',
@@ -143,6 +184,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /** @return array<string, string> */
@@ -152,7 +195,19 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
-            'date_of_birth' => 'date',
+            'phone_number' => Encrypted::class,
+            'address_line1' => Encrypted::class,
+            'address_line2' => Encrypted::class,
+            'address_city' => Encrypted::class,
+            'address_post_code' => Encrypted::class,
+            'emergency_contact_name' => Encrypted::class,
+            'emergency_contact_number' => Encrypted::class,
+            'emergency_contact_relationship' => Encrypted::class,
+            'emergency_contact_address_line1' => Encrypted::class,
+            'emergency_contact_address_line2' => Encrypted::class,
+            'emergency_contact_address_city' => Encrypted::class,
+            'emergency_contact_address_post_code' => Encrypted::class,
+            'date_of_birth' => Encrypted::class.':date',
             'member_since' => 'date',
             'membership_expires_on' => 'date',
             'created_at' => 'datetime',
@@ -163,7 +218,36 @@ class User extends Authenticatable
             'has_photo_permission' => 'boolean',
             'is_gift_aiding_subs' => 'boolean',
             'settings' => 'array',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
         ];
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_secret !== null;
+    }
+
+    /** A current code from the authenticator app, or an unused recovery code, which is then used up. */
+    public function verifyTwoFactorCode(string $code): bool
+    {
+        $code = preg_replace('/\s+/', '', $code);
+
+        if (preg_match('/^\d{6}$/', $code)) {
+            return (bool) app(Google2FA::class)->verifyKey($this->two_factor_secret, $code);
+        }
+
+        $recovery_codes = $this->two_factor_recovery_codes ?? [];
+        $index = array_search(Str::lower($code), $recovery_codes, true);
+
+        if ($index === false) {
+            return false;
+        }
+
+        unset($recovery_codes[$index]);
+        $this->forceFill(['two_factor_recovery_codes' => array_values($recovery_codes)])->save();
+
+        return true;
     }
 
     public function setting(string $key, mixed $default = null): mixed
@@ -182,6 +266,14 @@ class User extends Authenticatable
      * A unique dotted-slug username: "john.smith", then "john.smith.2", ...
      * Soft-deleted users count too, as their rows still hold the unique value.
      */
+    public function endSessions(): void
+    {
+        // shortcut: only database sessions are ended, switch to the auth.session middleware if another driver is used.
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $this->id)->delete();
+        }
+    }
+
     public static function generateUniqueUsername(string $firstName, string $lastName): string
     {
         $base = Str::slug($firstName.' '.$lastName, '.');
@@ -296,12 +388,13 @@ class User extends Authenticatable
 
     public function membership($ensemble): string
     {
-        $membership = $this->ensembles->firstWhere('id', $ensemble->id);
-        if (! $membership) {
+        $pivot = $this->relationLoaded('pivot') && $this->pivot->ensemble_id == $ensemble->id
+            ? $this->pivot
+            : $this->ensembles->firstWhere('id', $ensemble->id)?->pivot;
+        if (! $pivot) {
             return __('Not a member');
         }
 
-        $pivot = $membership->pivot;
         $instrument_name = $pivot->instrumentFamily?->name ?? '';
         $seat_name = $pivot->seat_row.$pivot->seat_column;
 

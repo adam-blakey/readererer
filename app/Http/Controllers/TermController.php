@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\UpdateTermRequest;
+use App\Models\DressCode;
 use App\Models\Ensemble;
 use App\Models\Location;
 use App\Models\SetupGroup;
@@ -30,7 +32,7 @@ class TermController extends Controller
         if (! request('with_past')) {
             $query = $query->current();
         }
-        $terms = $query->with(['term_dates.concert_ensembles'])->withCount('term_dates')->autosort()->paginate(10)->appends(request()->only('with_trashed', 'with_past'));
+        $terms = $query->with(['term_dates.concert_ensembles'])->withCount('term_dates')->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [
             'entities' => $terms,
@@ -49,7 +51,7 @@ class TermController extends Controller
         $term = new Term;
         $ensembles = Ensemble::shown()->orderBy('name')->get();
         $setup_groups = SetupGroup::orderBy('name')->get();
-        $van_drivers = User::orderBy('first_name')->orderBy('last_name')->get();
+        $van_drivers = User::withoutSharedLogins()->orderBy('first_name')->orderBy('last_name')->get();
 
         return view('terms.form', [
             'term' => $term,
@@ -58,6 +60,7 @@ class TermController extends Controller
             'setup_groups' => $setup_groups,
             'van_drivers' => $van_drivers,
             'locations' => $this->locationOptions($term),
+            'dress_codes' => $this->dressCodeOptions($term),
             'form_route' => route('terms.store'),
             'form_method' => 'POST',
         ]);
@@ -79,9 +82,12 @@ class TermController extends Controller
             'term_dates.*.ensemble_ids' => 'array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
             'term_dates.*.setup_group_id' => 'nullable|integer|exists:setup_groups,id',
-            'term_dates.*.van_driver_id' => 'nullable|integer|exists:users,id',
+            'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'term_dates.*.time_tbc' => 'sometimes|boolean',
             'term_dates.*.location_id' => 'nullable|integer|exists:locations,id',
+            'term_dates.*.description' => 'nullable|string|max:5000',
+            'term_dates.*.concert_order' => 'nullable|string|max:5000',
+            'term_dates.*.dress_code_id' => 'nullable|integer|exists:dress_codes,id',
         ]);
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
@@ -96,7 +102,7 @@ class TermController extends Controller
 
     public function show(Term $term)
     {
-        $term->load('location', 'term_dates.concert_ensembles', 'term_dates.location')->with('van_driver');
+        $term->load('location', 'term_dates.concert_ensembles', 'term_dates.location', 'term_dates.van_driver', 'term_dates.setup_group.van_drivers');
 
         return view('terms.show', [
             'term' => $term,
@@ -113,7 +119,7 @@ class TermController extends Controller
             ->orderBy('name')
             ->get();
         $setup_groups = SetupGroup::orderBy('name')->get();
-        $van_drivers = User::orderBy('first_name')->orderBy('last_name')->get();
+        $van_drivers = User::withoutSharedLogins()->orderBy('first_name')->orderBy('last_name')->get();
 
         return view('terms.form', [
             'term' => $term,
@@ -122,6 +128,7 @@ class TermController extends Controller
             'setup_groups' => $setup_groups,
             'van_drivers' => $van_drivers,
             'locations' => $this->locationOptions($term),
+            'dress_codes' => $this->dressCodeOptions($term),
             'form_route' => route('terms.update', $term),
             'form_method' => 'PATCH',
         ]);
@@ -137,16 +144,16 @@ class TermController extends Controller
         return redirect()->route('terms.show', $term);
     }
 
-    public function destroy(Term $term)
+    public function destroy(Term $term, VanDriverRota $rota)
     {
-        $term->delete();
+        $rota->notifyingChanges(fn () => DB::transaction(fn () => $term->delete()));
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(Term $term)
+    public function restore(Term $term, VanDriverRota $rota)
     {
-        $term->restore();
+        $rota->notifyingChanges(fn () => DB::transaction(fn () => $term->restore()));
 
         return redirect()->back()->with('status', __('Restored.'));
     }
@@ -156,6 +163,14 @@ class TermController extends Controller
     {
         return Location::withTrashed()
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $term->term_dates->pluck('location_id')->push($term->location_id)->filter()))
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function dressCodeOptions(Term $term)
+    {
+        return DressCode::withTrashed()
+            ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $term->term_dates->pluck('dress_code_id')->filter()))
             ->orderBy('name')
             ->get();
     }
@@ -174,6 +189,9 @@ class TermController extends Controller
                 'van_driver_id' => $row['van_driver_id'] ?? null,
                 'time_tbc' => ! empty($row['time_tbc']),
                 'location_id' => $row['location_id'] ?? null,
+                'description' => $row['description'] ?? null,
+                'concert_order' => $row['concert_order'] ?? null,
+                'dress_code_id' => $row['dress_code_id'] ?? null,
             ], fn (string $key) => match ($key) {
                 'setup_group_id' => config('app.readererer_setup_groups'),
                 'van_driver_id' => config('app.readererer_van_drivers'),

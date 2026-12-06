@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\AttendanceStatus;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,7 +50,7 @@ class Attendance extends Model
     #[Scope]
     protected function latestUpdates(Builder $query): void
     {
-        $query->with(['user', 'edit_user', 'term_date'])
+        $query->with(['user', 'edit_user', 'term_date.term', 'ensemble'])
             ->whereRelation('user', 'deleted_at', null)
             ->whereRelation('edit_user', 'deleted_at', null)
             ->whereRelation('term_date', 'deleted_at', null)
@@ -66,6 +67,7 @@ class Attendance extends Model
     {
         return [
             'status' => AttendanceStatus::class,
+            'dep_name' => Encrypted::class,
         ];
     }
 

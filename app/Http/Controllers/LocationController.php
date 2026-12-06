@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\DraggableLocationMap;
 use App\Http\Requests\StoreLocationRequest;
 use App\Models\Location;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 
 class LocationController extends Controller
 {
@@ -19,7 +21,7 @@ class LocationController extends Controller
     {
         $query = Location::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
-        $locations = $query->autosort()->paginate(10)->appends(request()->only('with_trashed'));
+        $locations = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [
             'entities' => $locations,
@@ -40,6 +42,9 @@ class LocationController extends Controller
             'update' => false,
             'fields' => get_create_fields(new Location),
             'form_route' => route('locations.store'),
+            'below' => Feature::active(DraggableLocationMap::class) ? 'locations.map' : null,
+            'location' => new Location,
+            'draggable' => true,
         ]);
     }
 
@@ -80,6 +85,7 @@ class LocationController extends Controller
             'form_route' => route('locations.update', $location),
             'below' => 'locations.map',
             'location' => $location,
+            'draggable' => true,
         ]);
     }
 

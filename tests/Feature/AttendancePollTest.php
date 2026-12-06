@@ -2,6 +2,7 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
+use App\Features\LockPassedDates;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\Location;
@@ -9,6 +10,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 
 test('the poll lists ensemble members who have an instrument family', function () {
     $ensemble = Ensemble::factory()->create();
@@ -256,7 +258,7 @@ test('the poll runs the same number of queries however many members there are', 
     [$fewMembers] = $countQueries();
 
     foreach (range(1, 10) as $ignored) {
-        $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+        $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
         join_ensemble($member, $ensemble);
         Attendance::create([
             'user_id' => $member->id,
@@ -351,7 +353,7 @@ test('the own-dates view marks the dates the member sets up and drives the van',
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $setupGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id, 'settings' => ['poll_own_view' => true]]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id], 'settings' => ['poll_own_view' => true]]);
     join_ensemble($member, $ensemble);
     $setupGroup->van_drivers()->attach($member->id, ['sort' => 0]);
     TermDate::forceCreate([
@@ -369,6 +371,29 @@ test('the own-dates view marks the dates the member sets up and drives the van',
     config(['app.readererer_setup_groups' => false, 'app.readererer_van_drivers' => false]);
 
     expect($pills())->toBe(0);
+});
+
+test('the poll marks setup duty on the dates of each of a member\'s setup groups', function () {
+    config(['app.readererer_setup_groups' => true]);
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    [$first, $second, $other] = SetupGroup::factory(3)->sequence(['week' => 1], ['week' => 2], ['week' => 3])->create();
+    $member = make_user(UserRole::Member, ['setup_groups' => [$first->id, $second->id], 'settings' => ['poll_own_view' => true]]);
+    join_ensemble($member, $ensemble);
+    foreach ([$first, $second, $other] as $week => $group) {
+        TermDate::forceCreate([
+            'term_id' => $term->id,
+            'setup_group_id' => $group->id,
+            'start_datetime' => now()->addWeeks($week + 1),
+            'end_datetime' => now()->addWeeks($week + 1)->addHours(2),
+        ]);
+    }
+
+    $this->actingAs($member)->get(route('attendance.poll.show', ['ensemble' => $ensemble->slug, 'term' => $term->slug]))
+        ->assertOk()
+        ->assertSee(__('Setup group :week', ['week' => 1]))
+        ->assertSee(__('Setup group :week', ['week' => 2]))
+        ->assertDontSee(__('Setup group :week', ['week' => 3]));
 });
 
 test('the poll names the term\'s location and marks dates held elsewhere with a symbol', function () {
@@ -500,9 +525,9 @@ test('the poll sorts members by setup group in either direction', function () {
     poll_date($term, '+1 week');
     $first = SetupGroup::factory()->create(['name' => 'Early crew', 'week' => 1]);
     $second = SetupGroup::factory()->create(['name' => 'Late crew', 'week' => 2]);
-    $zoe = make_user(UserRole::Member, ['first_name' => 'Zoe', 'setup_group_id' => $first->id]);
-    $amy = make_user(UserRole::Member, ['first_name' => 'Amy', 'setup_group_id' => $second->id]);
-    $bob = make_user(UserRole::Member, ['first_name' => 'Bob', 'setup_group_id' => null]);
+    $zoe = make_user(UserRole::Member, ['first_name' => 'Zoe', 'setup_groups' => [$first->id]]);
+    $amy = make_user(UserRole::Member, ['first_name' => 'Amy', 'setup_groups' => [$second->id]]);
+    $bob = make_user(UserRole::Member, ['first_name' => 'Bob', 'setup_groups' => []]);
     foreach ([$zoe, $amy, $bob] as $member) {
         join_ensemble($member, $ensemble);
     }
@@ -557,6 +582,40 @@ test('replies to dates that have started are closed to members but not moderator
 
     expect(Attendance::where('term_date_id', $past->id)->count())->toBe(1);
 });
+
+test('with the lock passed dates flag, admins can no longer change replies to dates that have started', function (bool $flag) {
+    config(['app.readererer_feature_flags' => [LockPassedDates::class => ['enabled' => $flag]]]);
+    Feature::flushCache();
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $past = poll_date($term, '-1 hour');
+    $future = poll_date($term, '+1 week');
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), [
+        "status-t{$past->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
+        "status-t{$future->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
+    ]);
+
+    expect(Attendance::where('term_date_id', $past->id)->exists())->toBe(! $flag)
+        ->and(Attendance::where('term_date_id', $future->id)->exists())->toBeTrue();
+})->with(['flag on' => [true], 'flag off' => [false]]);
+
+test('with the lock passed dates flag, the poll strikes out a date that has started and disables its replies', function (bool $flag) {
+    config(['app.readererer_feature_flags' => [LockPassedDates::class => ['enabled' => $flag]]]);
+    Feature::flushCache();
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $past = poll_date($term, '-1 hour');
+    poll_date($term, '+1 week');
+    join_ensemble(make_user(UserRole::Member), $ensemble);
+
+    $html = $this->actingAs(make_user(UserRole::Admin))->get(poll_url($ensemble, $term))->assertOk()->getContent();
+
+    expect(substr_count($html, 'text-secondary text-decoration-line-through'))->toBe($flag ? 1 : 0)
+        ->and(preg_match_all('/data-input-id="status-t'.$past->id.'m\d+"[^>]*disabled/', $html))->toBe($flag ? 1 : 0);
+})->with(['flag on' => [true], 'flag off' => [false]]);
 
 test('past dates can be left out of the poll', function () {
     $ensemble = Ensemble::factory()->create();

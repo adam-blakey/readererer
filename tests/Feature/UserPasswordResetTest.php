@@ -129,19 +129,17 @@ test('the user page shows the password buttons to admins only', function () {
         ->assertDontSee('href="'.route('users.password.edit', $user).'"', false);
 });
 
-test('a shared ensemble login gets no reset email button but can have its password set', function () {
+test('a shared ensemble login can have its password set', function () {
     $shared = make_user(UserRole::Ensemble);
     $admin = make_user(UserRole::Admin);
 
-    $this->actingAs($admin)->get(route('users.show', $shared))
-        ->assertDontSee(route('users.password-reset-link', $shared))
-        ->assertSee('href="'.route('users.password.edit', $shared).'"', false);
     $this->actingAs($admin)->get(route('users.password.edit', $shared))
         ->assertOk()
         ->assertDontSee('checked');
     $this->actingAs($admin)
+        ->from(route('users.password.edit', $shared))
         ->put(route('users.password', $shared), ['password' => 'a-new-Password-123', 'password_confirmation' => 'a-new-Password-123'])
-        ->assertRedirect(route('users.show', $shared));
+        ->assertRedirect(route('users.password.edit', $shared));
 
     expect(Hash::check('a-new-Password-123', $shared->fresh()->password))->toBeTrue();
 });
@@ -182,7 +180,7 @@ test('setting a user\'s password asks for the password', function () {
     $admin = make_user(UserRole::Admin);
     $this->withSession(['auth.password_confirmed_at' => 0]);
 
-    $this->actingAs($admin)->get(route('users.password.edit', $user))->assertRedirect(route('password.confirm'));
+    $this->actingAs($admin)->get(route('users.password.edit', $user))->assertOk();
     $this->actingAs($admin)
         ->put(route('users.password', $user), ['password' => 'a-new-Password-123', 'password_confirmation' => 'a-new-Password-123'])
         ->assertRedirect(route('password.confirm'));

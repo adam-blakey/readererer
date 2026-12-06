@@ -20,9 +20,12 @@ class AttendanceRegisterController extends Controller
 {
     public function index(Request $request)
     {
+        $past = $request->boolean('past');
+
         $term_dates = TermDate::with(['term', 'concert_ensembles', 'register_entries', 'email_logs.recipients', 'setup_group', 'van_driver'])
-            ->orderByDesc('start_datetime')
-            ->paginate(15);
+            ->where('end_datetime', $past ? '<' : '>=', now())
+            ->orderBy('start_datetime', $past ? 'desc' : 'asc')
+            ->paginate(per_page(15))->withQueryString();
 
         $ensembles = Ensemble::shown()->orderBy('name')
             ->get()
@@ -32,6 +35,7 @@ class AttendanceRegisterController extends Controller
         return view('attendances.registers', [
             'term_dates' => $term_dates,
             'ensembles' => $ensembles,
+            'past' => $past,
             'page_name' => __('Upcoming rehearsals'),
         ]);
     }
@@ -41,6 +45,7 @@ class AttendanceRegisterController extends Controller
         abort_unless($termDate->appliesToEnsemble($ensemble), 404);
 
         $sortby = $request->query('sortby') ?? 'first_name';
+        $ensemble->load('users.setup_groups');
         $members = $this->sorted_members($ensemble, $sortby);
         $polled = $this->polled_attendances($ensemble, $termDate);
 

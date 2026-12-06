@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\RegisterStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +46,7 @@ class RegisterEntry extends Model
     {
         return [
             'status' => RegisterStatus::class,
+            'notes' => Encrypted::class,
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

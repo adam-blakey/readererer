@@ -93,12 +93,12 @@ test('an admin can send a setup reminder to the setup group van drivers', functi
 
     $setupGroup = SetupGroup::factory()->create();
     // The factory assigns new users to a random setup group, so opt out explicitly.
-    $driver = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => []]);
     $setupGroup->van_drivers()->attach($driver->id);
 
     $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
 
-    $this->actingAs(make_user(UserRole::Admin, ['setup_group_id' => null]))
+    $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))
         ->post(route('term-dates.send-setup-reminder', $termDate))
         ->assertRedirect();
 
@@ -114,11 +114,11 @@ test('a setup reminder also goes to the setup group mailing list', function () {
     Mail::fake();
 
     $setupGroup = SetupGroup::factory()->create(['name' => 'Blue group', 'mailing_list_email' => 'Setup@example.org']);
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id, 'email' => 'setup@example.org']);
-    $other = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id], 'email' => 'setup@example.org']);
+    $other = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
 
-    $this->actingAs(make_user(UserRole::Admin, ['setup_group_id' => null]))
+    $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))
         ->post(route('term-dates.send-setup-reminder', $termDate));
 
     Mail::assertSentCount(2);
@@ -179,7 +179,7 @@ test('the upcoming rehearsals page lists sent emails in the history', function (
     $log->recipients()->create(['name' => 'Jane', 'email' => 'jane@example.com', 'status' => EmailStatus::Sent]);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->get(route('attendance.register.index'))
+        ->get(route('attendance.register.index', ['past' => 1]))
         ->assertOk()
         ->assertSee('Attendance list — a rehearsal')
         ->assertSee('Resend attendance list (1 previous)')
@@ -190,7 +190,7 @@ test('the registers page says send until that type of email has reached someone,
     config(['app.readererer_setup_groups' => true, 'app.readererer_van_drivers' => true]);
     $setupGroup = SetupGroup::factory()->create();
     $setupGroup->van_drivers()->attach(make_user(UserRole::Member)->id);
-    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
+    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
     $admin = make_user(UserRole::Admin);
     $log = fn (string $mailable, EmailStatus ...$statuses) => tap(
         EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => $mailable, 'subject' => 's', 'status' => EmailStatus::Pending]),
@@ -276,7 +276,7 @@ test('a van driver reminder goes to the driver inferred from the setup group rot
     $driver = make_user(UserRole::Member);
     $setupGroup->van_drivers()->attach($driver->id);
 
-    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
+    $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
 
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-van-driver-reminder', $termDate))
@@ -303,13 +303,13 @@ test('a setup reminder also goes to the members of the setup group', function ()
     Mail::fake();
 
     $setupGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
-    $driver = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => []]);
     $setupGroup->van_drivers()->attach($driver->id);
 
     $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
 
-    $this->actingAs(make_user(UserRole::Admin, ['setup_group_id' => null]))
+    $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))
         ->post(route('term-dates.send-setup-reminder', $termDate))
         ->assertRedirect();
 
@@ -324,8 +324,8 @@ test('changing the setup group of an upcoming date alerts the old and new groups
 
     $oldGroup = SetupGroup::factory()->create();
     $newGroup = SetupGroup::factory()->create();
-    $oldMember = make_user(UserRole::Member, ['setup_group_id' => $oldGroup->id]);
-    $newMember = make_user(UserRole::Member, ['setup_group_id' => $newGroup->id]);
+    $oldMember = make_user(UserRole::Member, ['setup_groups' => [$oldGroup->id]]);
+    $newMember = make_user(UserRole::Member, ['setup_groups' => [$newGroup->id]]);
 
     $termDate = make_notification_term_date([
         'start_datetime' => now()->addWeek(),
@@ -391,7 +391,7 @@ test('editing a term through the form sends roster change alerts', function () {
     Mail::fake();
 
     $setupGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
 
     $termDate = make_notification_term_date([
         'start_datetime' => now()->addWeek(),
@@ -469,7 +469,7 @@ test('a term edit that fails part way saves nothing and sends no alerts', functi
     Mail::fake();
 
     $setupGroup = SetupGroup::factory()->create();
-    make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     $kept = make_notification_term_date([
         'start_datetime' => now()->addWeek(),
         'end_datetime' => now()->addWeek()->addHours(2),
@@ -513,7 +513,7 @@ test('a roster change alert names the previous setup group', function () {
 
     $oldGroup = SetupGroup::factory()->create(['name' => 'Old group']);
     $newGroup = SetupGroup::factory()->create(['name' => 'New group']);
-    make_user(UserRole::Member, ['setup_group_id' => $oldGroup->id]);
+    make_user(UserRole::Member, ['setup_groups' => [$oldGroup->id]]);
     $termDate = make_notification_term_date([
         'start_datetime' => now()->addWeek(),
         'end_datetime' => now()->addWeek()->addHours(2),
@@ -598,7 +598,7 @@ test('changing a setup group\'s van drivers sends each affected driver one email
     $dates = collect([1, 2, 3, 4])->map(fn (int $weeks) => make_rota_date($group, $weeks));
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
+        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'week' => $group->week, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
         ->assertSessionHasNoErrors();
 
     Mail::assertSent(VanDriverDatesChangedMail::class, 2);
@@ -618,7 +618,7 @@ test('saving a setup group without changing who drives sends no rota email', fun
     make_rota_date($group, 1);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('setupgroups.update', $group), ['name' => 'Renamed', 'color' => $group->color->value, 'van_drivers' => [$driver->id]])
+        ->patch(route('setupgroups.update', $group), ['name' => 'Renamed', 'week' => $group->week, 'color' => $group->color->value, 'van_drivers' => [$driver->id]])
         ->assertSessionHasNoErrors();
 
     Mail::assertNothingSent();
@@ -632,7 +632,7 @@ test('a date with an assigned driver is left out of rota emails', function () {
     make_rota_date($group, 1, ['van_driver_id' => make_user(UserRole::Member)->id]);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
+        ->patch(route('setupgroups.update', $group), ['name' => $group->name, 'week' => $group->week, 'color' => $group->color->value, 'van_drivers' => [$newDriver->id]])
         ->assertSessionHasNoErrors();
 
     Mail::assertNothingSent();
@@ -643,7 +643,7 @@ test('changing the setup group of a date does not alert its assigned driver', fu
 
     $driver = make_user(UserRole::Member);
     $newGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $newGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$newGroup->id]]);
     $termDate = make_rota_date(SetupGroup::factory()->create(), 1, ['van_driver_id' => $driver->id]);
 
     $termDate->update(['setup_group_id' => $newGroup->id]);

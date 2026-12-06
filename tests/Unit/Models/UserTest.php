@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
+use App\Models\Attendance;
+use App\Models\Ensemble;
 use App\Models\SetupGroup;
 use App\Models\User;
 
@@ -96,11 +99,17 @@ test('is_over_18 is true for someone 18 or older', function () {
     expect($user->is_over_18)->toBeTrue();
 });
 
-test('users belong to a setup group', function () {
-    $setupGroup = SetupGroup::factory()->create(['name' => 'Group A']);
-    $user = User::factory()->create(['setup_group_id' => $setupGroup->id]);
+test('users can belong to several setup groups and drive the van for others', function () {
+    $first = SetupGroup::factory()->create(['name' => 'Group A', 'week' => 1]);
+    $second = SetupGroup::factory()->create(['name' => 'Group B', 'week' => 2]);
+    $driven = SetupGroup::factory()->create(['name' => 'Group C', 'week' => 3]);
+    $user = User::factory()->create();
+    $user->setup_groups()->sync([$second->id, $first->id]);
+    $driven->van_drivers()->attach($user);
 
-    expect($user->setup_group->name)->toBe('Group A');
+    expect($user->setup_groups->pluck('name')->all())->toBe(['Group A', 'Group B'])
+        ->and($user->van_driver_groups->pluck('name')->all())->toBe(['Group C'])
+        ->and($first->members->modelKeys())->toBe([$user->id]);
 });
 
 test('users are soft deleted and can be restored', function () {
@@ -112,4 +121,30 @@ test('users are soft deleted and can be restored', function () {
 
     $user->restore();
     expect(User::find($user->id))->not->toBeNull();
+});
+
+test('the latest attendance is found per date and ensemble, and follows newly loaded replies', function () {
+    $user = User::factory()->create();
+    $termDate = make_term_date();
+    [$band, $choir] = Ensemble::factory()->count(2)->create();
+    $reply = fn (Ensemble $ensemble, AttendanceStatus $status, string $at) => Attendance::factory()->create([
+        'user_id' => $user->id,
+        'term_date_id' => $termDate->id,
+        'ensemble_id' => $ensemble->id,
+        'status' => $status,
+        'dep_name' => null,
+        'created_at' => $at,
+    ]);
+    $reply($band, AttendanceStatus::Attending, '2026-01-01 10:00:00');
+    $reply($band, AttendanceStatus::NotAttending, '2026-01-02 10:00:00');
+    $reply($choir, AttendanceStatus::Attending, '2026-01-03 10:00:00');
+
+    expect($user->latestAttendanceFor($termDate, $band)->status)->toBe(AttendanceStatus::NotAttending)
+        ->and($user->latestAttendanceFor($termDate)->ensemble_id)->toBe($choir->id)
+        ->and($user->lastAttendanceUpdateIn($band)->toDateTimeString())->toBe('2026-01-02 10:00:00');
+
+    $reply($band, AttendanceStatus::Attending, '2026-01-04 10:00:00');
+    $user->load('attendances');
+
+    expect($user->latestAttendanceFor($termDate, $band)->status)->toBe(AttendanceStatus::Attending);
 });

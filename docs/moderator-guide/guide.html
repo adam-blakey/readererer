@@ -6,98 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=block" rel="stylesheet">
-<style>
-/* Readererer: the default featured colour (Tabler green) and Inter; sizes on the golden ratio from a 10.5pt body. */
-:root {
-    --accent: #2fb344;
-    --accent-dark: #1d7a2c;
-    --accent-tint: #eaf7ec;
-    --black: #000;
-    --text: #1b1b1b;
-    --muted: #5c5c5c;
-    --rule: #e2e2e2;
-    --body: 10.5pt;
-    --h3: 17pt;
-    --h2: 27.5pt;
-    --h1: 44.5pt;
-}
-@page {
-    size: A4;
-    margin: 20mm 18mm 22mm;
-    @bottom-left { content: "Readererer moderator guide"; font: 400 8.5pt Inter, sans-serif; color: #5c5c5c; }
-    @bottom-right { content: counter(page); font: 700 8.5pt Inter, sans-serif; color: #1d7a2c; }
-}
-@page cover {
-    margin: 0;
-    @bottom-left { content: none; }
-    @bottom-right { content: none; }
-}
-* { box-sizing: border-box; }
-html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font: 400 var(--body)/1.5 Inter, sans-serif; color: var(--text); background: #fff; }
-
-.cover { page: cover; width: 210mm; height: 297mm; background: var(--accent); color: #fff; position: relative; padding: 24mm 22mm; break-after: page; }
-.cover .logo { width: 130mm; }
-.cover .title { position: absolute; left: 22mm; right: 22mm; bottom: 46mm; }
-.cover .kicker { font: 700 var(--h3)/1.2 Inter, sans-serif; letter-spacing: .02em; text-transform: uppercase; margin: 0 0 4mm; }
-.cover h1 { font: 800 var(--h1)/1.05 Inter, sans-serif; margin: 0 0 6mm; color: #fff; }
-.cover .sub { font: 300 var(--h3)/1.35 Inter, sans-serif; margin: 0; max-width: 140mm; }
-.cover .meta { position: absolute; left: 22mm; bottom: 20mm; font: 400 var(--body) Inter, sans-serif; }
-
-h1, h2, h3, h4 { color: var(--accent-dark); break-after: avoid; }
-h1 { font: 800 var(--h1)/1.1 Inter, sans-serif; margin: 0 0 8mm; }
-h2 { font: 800 var(--h2)/1.1 Inter, sans-serif; margin: 0 0 4mm; }
-h3 { font: 700 var(--h3)/1.2 Inter, sans-serif; margin: 8mm 0 3mm; }
-h4 { font: 700 var(--body)/1.3 Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--black); margin: 5mm 0 2mm; }
-section.chapter { break-before: page; }
-.chapter-no { font: 700 var(--h3)/1 Inter, sans-serif; color: var(--black); margin: 0 0 2mm; }
-.lead { font-size: 12.5pt; font-weight: 300; margin: 0 0 6mm; }
-p { margin: 0 0 3mm; }
-a { color: var(--accent-dark); }
-strong { font-weight: 700; }
-.ui { font-weight: 700; white-space: nowrap; }
-
-ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 4mm; }
-ol.steps > li { counter-increment: step; position: relative; padding: 0 0 0 11mm; margin: 0 0 3mm; break-inside: avoid; }
-ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: -.3mm; width: 7mm; height: 7mm; border-radius: 1.5mm; background: var(--black); color: #fff; font: 700 10pt/7mm Inter, sans-serif; text-align: center; }
-ul { margin: 0 0 3mm; padding-left: 5mm; }
-ol.steps ul { list-style: none; padding-left: 0; margin: 1.5mm 0 0; }
-li { margin: 0 0 1.5mm; }
-
-.n { display: inline-block; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--accent-dark); color: #fff; font: 700 .8em/1.45em Inter, sans-serif; text-align: center; vertical-align: .1em; }
-
-figure { margin: 3mm 0 5mm; break-inside: avoid; }
-figure img { display: block; max-width: 100%; max-height: 92mm; margin: 0 auto; border: .3mm solid var(--rule); border-radius: 2mm; }
-figure.narrow img { max-width: 75%; }
-figure.half img { max-width: 55%; }
-figcaption { font: 400 9pt/1.4 Inter, sans-serif; color: var(--muted); margin-top: 1.5mm; text-align: center; }
-
-.note, .admin { border-left: 1.5mm solid var(--accent); background: var(--accent-tint); padding: 3mm 4mm; margin: 4mm 0; border-radius: 0 2mm 2mm 0; break-inside: avoid; }
-.note > :last-child, .admin > :last-child { margin-bottom: 0; }
-.note-title { font: 700 var(--body) Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-dark); display: block; margin-bottom: 1mm; }
-.admin { background: #f1f1f1; border-color: var(--black); }
-.admin .note-title { color: var(--black); }
-.tag { display: inline-block; font: 700 8pt/1 Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em; padding: 1.2mm 2mm; border-radius: 1mm; background: var(--black); color: #fff; vertical-align: .25em; margin-left: 2mm; }
-
-table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; line-height: 1.35; break-inside: avoid; }
-th { text-align: left; font: 700 8.5pt Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--black); padding: 1.6mm 3mm; }
-td { padding: 1.4mm 3mm; border-bottom: .3mm solid var(--rule); vertical-align: top; }
-tr:nth-child(even) td { background: #fafafa; }
-td.yes { color: #1f7a37; font-weight: 700; }
-td.no { color: var(--muted); }
-
-.legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2mm 6mm; margin: 2mm 0 5mm; }
-.legend div { display: flex; align-items: center; gap: 3mm; }
-.box { width: 7mm; height: 7mm; border-radius: 1.2mm; color: #fff; font: 700 11pt/7mm Inter, sans-serif; text-align: center; flex: none; }
-
-.toc { list-style: none; padding: 0; margin: 0; columns: 1; }
-.toc li { display: flex; align-items: baseline; gap: 3mm; padding: 2.2mm 0; border-bottom: .3mm solid var(--rule); margin: 0; }
-.toc .num { font: 700 var(--h3)/1 Inter, sans-serif; color: var(--accent-dark); width: 10mm; }
-.toc .what { font-weight: 500; }
-.toc .desc { color: var(--muted); font-size: 9.5pt; margin-left: auto; text-align: right; }
-.keep { break-inside: avoid; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
-</style>
+<link href="../guide.css" rel="stylesheet">
+<style>@page { @bottom-left { content: "Readererer moderator guide"; } }</style>
 </head>
 <body>
 
@@ -122,7 +32,7 @@ td.no { color: var(--muted); }
         <li><span class="num">7</span><span class="what">Taking the register</span><span class="desc">Record who came on the night</span></li>
         <li><span class="num">8</span><span class="what">Rehearsals and concerts</span><span class="desc">A date's page, setup groups, van drivers</span></li>
         <li><span class="num">9</span><span class="what">Emails and notifications</span><span class="desc">Check what was sent</span></li>
-        <li><span class="num">10</span><span class="what">Adding a term and its dates</span><span class="desc">Admin accounts only</span></li>
+        <li><span class="num">10</span><span class="what">Adding a term and its dates</span><span class="desc">Rehearsals, concerts and repeating dates</span></li>
         <li><span class="num">11</span><span class="what">Your own account and quick reference</span><span class="desc">Profile, password, where to find things</span></li>
     </ol>
 </section>
@@ -149,7 +59,8 @@ td.no { color: var(--muted); }
             <tr><td>Change any member's replies on a poll, even after replies close</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
             <tr><td>Take the register</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
             <tr><td>See terms, dates, setup groups, van drivers and sent emails</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
-            <tr><td>Add or change terms and their dates</td><td class="no">No</td><td class="yes">Yes</td></tr>
+            <tr><td>Add or change terms and their dates</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+            <tr><td>Archive a term</td><td class="no">No</td><td class="yes">Yes</td></tr>
             <tr><td>Send reminder emails by hand, or resend a failed email</td><td class="no">No</td><td class="yes">Yes</td></tr>
             <tr><td>Bring back an archived member</td><td class="no">No</td><td class="yes">Yes</td></tr>
             <tr><td>Set another member's password</td><td class="no">No</td><td class="yes">Yes</td></tr>
@@ -164,7 +75,7 @@ td.no { color: var(--muted); }
             <tr><td><strong>Member</strong></td><td>Players. They reply to their own ensembles' polls and keep their own details up to date.</td></tr>
             <tr><td><strong>Moderator</strong></td><td>Committee members who look after members, polls and registers.</td></tr>
             <tr><td><strong>Admin</strong></td><td>The people who set up terms, ensembles and the site itself.</td></tr>
-            <tr><td><strong>Ensemble</strong></td><td>A shared login for an ensemble, for example on a tablet at rehearsals. It can only fill in that ensemble's poll.</td></tr>
+            <tr><td><strong>Ensemble</strong></td><td>A shared login for an ensemble, for example on a tablet at rehearsals. It can only fill in that ensemble's poll. Each ensemble gets one when it is created, and no other account can be given this role.</td></tr>
             <tr><td><strong>Guest</strong></td><td>An account that can log in but see nothing until it is given another role.</td></tr>
         </tbody>
     </table>
@@ -193,7 +104,7 @@ td.no { color: var(--muted); }
     </div>
     <div class="note">
         <span class="note-title">You may be asked for your password again</span>
-        <p>Before you edit another member's details, the site asks you to type your password again. You only need to do this once every three hours.</p>
+        <p>When you save changes to another member's details, the site asks you to type your password again and then saves your changes. You only need to do this once every three hours.</p>
     </div>
     <figure class="half"><img src="screenshots/confirm-password.png" alt="The Confirm password page"><figcaption>Type your password <span class="n">1</span> and click Confirm to carry on.</figcaption></figure>
 </section>
@@ -244,7 +155,7 @@ td.no { color: var(--muted); }
     <p>When the account is created, its page opens. The <strong>Ensembles</strong> card is empty, because the new member is not in an ensemble yet.</p>
     <figure class="narrow"><img src="screenshots/user-created.png" alt="The new member's page"><figcaption>The new member's page. Click Edit <span class="n">1</span>.</figcaption></figure>
     <ol class="steps">
-        <li>Click <span class="ui">Edit</span>. Type your password again if the site asks for it.</li>
+        <li>Click <span class="ui">Edit</span>.</li>
         <li>On the right, click <span class="ui">Add to ensemble</span>.</li>
         <li>Choose the <strong>Ensemble</strong> and their <strong>Instrument family</strong>. The seat row and column are for the seating plan and can be left empty.</li>
         <li>Click <span class="ui">Add to ensemble</span>. Repeat for any other ensemble they play in.</li>
@@ -267,12 +178,12 @@ td.no { color: var(--muted); }
 
     <h3>Change a member's details</h3>
     <ol class="steps">
-        <li>Open the member's page and click <span class="ui">Edit</span>. Type your password again if the site asks for it.</li>
+        <li>Open the member's page and click <span class="ui">Edit</span>.</li>
         <li>Change what you need: name, email, role, setup group or any other detail.</li>
         <li>To move them to another ensemble or change their instrument, use the <strong>Ensembles</strong> card on the right: remove the old ensemble and add the new one.</li>
-        <li>Click <span class="ui">Save</span>.</li>
+        <li>Click <span class="ui">Save details</span>. Type your password again if the site asks for it.</li>
     </ol>
-    <p>Members can update their own details too, from <span class="ui">My profile</span> in their own menu. They cannot change their own role, setup group or ensembles.</p>
+    <p>Members can update their own details too, from <span class="ui">My profile</span> in their own menu. They cannot change their own role, setup groups or ensembles.</p>
 
     <h3>Remove a member who has left</h3>
     <p>Members are never deleted outright: they are <strong>archived</strong>. An archived member disappears from the lists, polls and registers, but their past replies are kept.</p>
@@ -305,7 +216,7 @@ td.no { color: var(--muted); }
         <li>Each column heading shows the date and time. If your site uses setup groups, the coloured number underneath is the setup group on duty that day.</li>
         <li>A highlighted column is a concert; a star marks a date at the concert venue rather than the usual rehearsal venue.</li>
         <li>The <strong>Attending (no reply)</strong> row counts the members coming to each date, with the number who have not replied in brackets.</li>
-        <li>A small coloured dot on a reply means that member's setup group is on duty that day; a van means they are driving the van.</li>
+        <li>A small coloured dot on a reply means one of that member's setup groups is on duty that day; a van means they are driving the van.</li>
     </ul>
     <table>
         <thead><tr><th style="width:12mm"></th><th>What it does</th></tr></thead>
@@ -338,6 +249,18 @@ td.no { color: var(--muted); }
     <h3>See who changed a reply</h3>
     <p>Click the time next to a member's name <span class="n">4</span> to see every reply they have given this term, who made each change and when.</p>
     <figure class="narrow"><img src="screenshots/poll-history.png" alt="A member's reply history"><figcaption>A member's reply history.</figcaption></figure>
+
+    <div class="keep">
+    <h3>The ensemble's shared login <span class="tag">Admin only</span></h3>
+    <p>Each ensemble has a shared login, for example for a tablet passed round at rehearsals. It can only fill in that ensemble's poll. The site creates it when the ensemble is created, and no other account can be given the <em>Ensemble</em> role. Admins set its username and password on the ensemble's page:</p>
+    <ol class="steps">
+        <li>Open the ensemble's page: <span class="ui">Settings</span>, then <span class="ui">Ensembles</span>, then the ensemble's name.</li>
+        <li>In the <strong>Shared login</strong> card, change the <strong>Username</strong> <span class="n">1</span> if you need to.</li>
+        <li>Type a <strong>New password</strong> <span class="n">2</span> and type it again to confirm it. Leave both empty to keep the current password. Setting a new one logs the shared login out on every device, so tell the ensemble the new password.</li>
+        <li>Click <span class="ui">Save shared login</span> <span class="n">3</span>, and type your own password again if the site asks for it.</li>
+    </ol>
+    </div>
+    <figure class="narrow"><img src="screenshots/ensemble-shared-login.png" alt="The Shared login card on an ensemble's page"><figcaption>The Shared login card on an ensemble's page.</figcaption></figure>
 </section>
 
 <section class="chapter">
@@ -392,11 +315,7 @@ td.no { color: var(--muted); }
 
 <section class="chapter">
     <p class="chapter-no">10</p>
-    <h2>Adding a term and its dates <span class="tag">Admin only</span></h2>
-    <div class="admin">
-        <span class="note-title">You need an Admin account for this</span>
-        <p>Moderators can see terms and dates but cannot add or change them. If you are a moderator, send the dates to an admin, or ask an admin to make your account an Admin.</p>
-    </div>
+    <h2>Adding a term and its dates</h2>
     <p class="lead">A term (for example <em>Spring 2027</em>) holds its rehearsals and concerts. Each ensemble gets one poll per term.</p>
 
     <h3>Add a new term</h3>
@@ -410,19 +329,34 @@ td.no { color: var(--muted); }
     </ol>
     <figure><img src="screenshots/terms.png" alt="The Terms list"><figcaption>The Terms list. <span class="n">1</span> adds a term; <span class="n">2</span> edits one.</figcaption></figure>
 
-    <h3>Add dates to a term</h3>
+    <h3>Find your way around the dates</h3>
+    <p>On the term's form (a new term, or <span class="ui">Edit</span> <span class="n">2</span> on an existing one), each date in the <strong>Term dates</strong> list is one line: its day and time, then whether it is a rehearsal or a concert, its location, setup group and van driver. Click the line to open the date and change its details, and click it again to close it. <span class="ui">Expand all</span> and <span class="ui">Collapse all</span> open or close every date at once. A date you have added is marked <strong>New</strong>, and one you have changed is marked <strong>Changed</strong>, until you save.</p>
+    <p><span class="ui">Save</span> <span class="n">1</span> stays at the top of the page as you scroll, and there is another at the bottom of the list. Nothing is saved until you click one of them.</p>
+    <figure><img src="screenshots/term-edit-top.png" alt="The top of the Edit term page"><figcaption>The Edit term page, with Save <span class="n">1</span> and Add repeating dates <span class="n">2</span>.</figcaption></figure>
+
+    <h3>Add a run of repeating dates</h3>
+    <p>Use this for a term of weekly rehearsals, rather than adding each date by hand.</p>
     <ol class="steps">
-        <li>On the term's form (a new term, or <span class="ui">Edit</span> <span class="n">2</span> on an existing one), click <span class="ui">Add date</span> at the bottom of the <strong>Term dates</strong> list.</li>
+        <li>Click <span class="ui">Add repeating dates</span> <span class="n">2</span> above the list.</li>
+        <li>Choose the <strong>First date</strong> and the <strong>Last date</strong>. Every date falls on the same day of the week as the first one.</li>
+        <li>Under <strong>Repeat</strong>, choose how often: every week, or every 2, 3 or 4 weeks.</li>
+        <li>Fill in the <strong>Start time</strong> and <strong>End time</strong>, then click <span class="ui">Add dates</span>.</li>
+        <li>The new dates appear in the list in date order, marked <strong>New</strong>. Open any of them to choose its setup group or change it. To skip a week, such as half term, click <span class="ui">Remove</span> on that date.</li>
+        <li>Click <span class="ui">Save</span> <span class="n">1</span>.</li>
+    </ol>
+    <figure><img src="screenshots/term-repeat-dates.png" alt="Adding repeating dates"><figcaption>Adding a rehearsal every Wednesday evening.</figcaption></figure>
+
+    <h3>Add or change a single date</h3>
+    <ol class="steps">
+        <li>Click <span class="ui">Add date</span> at the bottom of the list, or <span class="ui">Duplicate</span> on a similar date to copy it. To change a date, click its line to open it.</li>
         <li>Set the <strong>Start</strong> and <strong>End</strong> date and time. Tick <strong>Time TBC</strong> if the time is not confirmed yet.</li>
         <li>Leave <strong>Location</strong> on the default for a normal rehearsal, or choose the venue.</li>
-        <li><strong>Concert ensembles</strong>: leave this empty for a rehearsal, which is for every ensemble. For a concert, select the ensembles playing in it.</li>
+        <li><strong>Concert ensembles</strong>: leave every ensemble unticked for a rehearsal, which is for every ensemble. For a concert, tick the ensembles playing in it.</li>
         <li>Choose the <strong>Setup group</strong> on duty. Leave <strong>Van driver override</strong> on <em>Infer van driver</em> to use the group's rota, or choose a driver for this date only.</li>
-        <li>For a run of weekly rehearsals, click <span class="ui">Duplicate</span> on a date to copy it, then change the copy's date and setup group.</li>
-        <li>Click <span class="ui">Save</span> <span class="n">1</span> at the top of the page.</li>
+        <li>Click <span class="ui">Save</span> <span class="n">1</span>.</li>
     </ol>
     <figure><img src="screenshots/term-add-date.png" alt="A new date on the term form"><figcaption>A new date on the term form.</figcaption></figure>
-    <figure class="narrow"><img src="screenshots/term-edit-top.png" alt="The top of the Edit term page"><figcaption>Save <span class="n">1</span> is at the top of the Edit term page.</figcaption></figure>
-    <p>To remove a date, click <span class="ui">Remove</span> on it and save. Members are emailed if a date's setup group or van driver changes.</p>
+    <p>To remove a date, click <span class="ui">Remove</span> on it. It stays in the list, crossed out, until you save, so click <span class="ui">Undo</span> if you change your mind. Members are emailed if a date's setup group or van driver changes. Only an admin can archive a whole term.</p>
 </section>
 
 <section class="chapter">
@@ -442,14 +376,15 @@ td.no { color: var(--muted); }
         <thead><tr><th>I want to…</th><th>Go to</th></tr></thead>
         <tbody>
             <tr><td>Add a new member</td><td>Users › Add user, then Edit › Add to ensemble</td></tr>
-            <tr><td>Change a member's email, setup group or ensemble</td><td>Users › the member › Edit</td></tr>
+            <tr><td>Change a member's email, setup groups or ensemble</td><td>Users › the member › Edit</td></tr>
             <tr><td>Remove a member who has left</td><td>Users › Archive on their row</td></tr>
             <tr><td>Put in a reply for a member</td><td>Upcoming rehearsals › Poll › click their box › Save</td></tr>
             <tr><td>See who changed a reply</td><td>The poll › the time next to their name</td></tr>
             <tr><td>Take tonight's register</td><td>Upcoming rehearsals › Register › Fill from poll › Save register</td></tr>
             <tr><td>See who is setting up or driving the van</td><td>Upcoming rehearsals › click the date</td></tr>
             <tr><td>Check an email went out</td><td>Notifications</td></tr>
-            <tr><td>Add a term or a date</td><td>Ask an admin (Terms › Add term, or Edit › Add date)</td></tr>
+            <tr><td>Add a term or a date</td><td>Terms › Add term, or Edit › Add date</td></tr>
+            <tr><td>Add a term's weekly rehearsals</td><td>Terms › Edit › Add repeating dates › Add dates › Save</td></tr>
             <tr><td>Reset your password</td><td>Login page › I forgot password</td></tr>
         </tbody>
     </table>

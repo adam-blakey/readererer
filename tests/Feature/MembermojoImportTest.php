@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\MembermojoImport;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\SetupGroup;
@@ -15,13 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Storage::fake('local');
     Http::preventStrayRequests();
-    config(['app.readererer_feature_flags' => [MembermojoImport::class => ['enabled' => true]]]);
-    Feature::flushCache();
 });
 
 function membermojo_csv(): string
@@ -57,7 +53,7 @@ test('active members become users with their details, ensemble, instrument and s
     $report = import_membermojo();
 
     $user = membermojo_user(788240);
-    expect($user->only(['first_name', 'last_name', 'email', 'phone_number', 'address_line1', 'address_line2', 'address_city', 'address_post_code', 'emergency_contact_name', 'emergency_contact_number', 'setup_group_id']))->toBe([
+    expect($user->only(['first_name', 'last_name', 'email', 'phone_number', 'address_line1', 'address_line2', 'address_city', 'address_post_code', 'emergency_contact_name', 'emergency_contact_number']))->toBe([
         'first_name' => 'Person',
         'last_name' => 'Surname',
         'email' => 'email@example.com',
@@ -68,8 +64,8 @@ test('active members become users with their details, ensemble, instrument and s
         'address_post_code' => 'NG1 1AA',
         'emergency_contact_name' => 'Emergency Person',
         'emergency_contact_number' => '07123456789',
-        'setup_group_id' => $group->id,
     ])
+        ->and($user->setup_groups->modelKeys())->toBe([$group->id])
         ->and($user->role)->toBe(UserRole::Member)
         ->and($user->must_change_password)->toBeTrue()
         ->and($user->is_gift_aiding_subs)->toBeTrue()
@@ -118,6 +114,20 @@ test('with overwrite off only empty details are filled in', function () {
         ->and($existing->phone_number)->toBe('0123456789')
         ->and($existing->address_line1)->toBe('123 Some Street')
         ->and($existing->membermojo_id)->toBe(788240);
+});
+
+test('the Membermojo setup group replaces a user\'s setup groups only when overwriting', function () {
+    $group = SetupGroup::factory()->create(['name' => 'Setup group 3']);
+    $others = SetupGroup::factory(2)->create();
+    $kept = make_user(UserRole::Member, ['email' => 'email@example.com', 'setup_groups' => $others->modelKeys()]);
+
+    import_membermojo(overwrite: false);
+
+    expect($kept->refresh()->setup_groups->modelKeys())->toEqualCanonicalizing($others->modelKeys());
+
+    import_membermojo();
+
+    expect($kept->refresh()->setup_groups->modelKeys())->toBe([$group->id]);
 });
 
 test('an empty Membermojo value does not wipe what Readererer holds', function () {
@@ -182,16 +192,11 @@ test('a file that is not a members download, or has no active members, is refuse
     'no active members' => "\"First name\",\"Last name\",Email,\"Membership state\",\"membermojo ID\"\nA,B,a@example.com,Expired,1\n",
 ]);
 
-test('the page needs the feature flag and an admin', function () {
+test('the page needs an admin', function () {
     $this->actingAs(make_user(UserRole::Moderator))->get('/settings/membermojo')->assertForbidden();
     $this->actingAs(make_user(UserRole::Admin))->get('/settings/membermojo')->assertOk()->assertSee('Scheduled download');
     $this->actingAs(make_user(UserRole::Admin))->get('/settings')->assertSee(route('settings.membermojo'));
 
-    config(['app.readererer_feature_flags' => []]);
-    Feature::flushCache();
-
-    $this->actingAs(make_user(UserRole::Admin))->get('/settings/membermojo')->assertStatus(400);
-    $this->actingAs(make_user(UserRole::Admin))->get('/settings')->assertDontSee(route('settings.membermojo'));
 });
 
 test('an upload is previewed, then imported on confirmation and deleted', function () {

@@ -134,8 +134,31 @@ jobs:
           token: ${{ secrets.CPANEL_TOKEN }}
           domain: ${{ vars.APP_DOMAIN }}
 
+  deploy_live:
+    needs: [release_tag, deploy_beta]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [nsw, blackwood]
+    concurrency: deploy-${{ matrix.environment }}
+    environment:
+      name: ${{ matrix.environment }}
+      url: https://${{ vars.APP_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/deploy-cpanel
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        with:
+          host: ${{ vars.CPANEL_HOST }}
+          user: ${{ vars.CPANEL_USER }}
+          token: ${{ secrets.CPANEL_TOKEN }}
+          domain: ${{ vars.APP_DOMAIN }}
+
   release:
-    needs: [release_tag, deploy_qa, deploy_prod, deploy_beta]
+    needs: [release_tag, deploy_qa, deploy_prod, deploy_beta, deploy_live]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -147,7 +170,7 @@ jobs:
           generate_release_notes: true
 
   docs:
-    needs: [deploy_prod, deploy_beta]
+    needs: [deploy_prod, deploy_beta, deploy_live]
     runs-on: ubuntu-24.04
     concurrency: deploy-docs
     environment:

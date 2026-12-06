@@ -9,11 +9,6 @@ use App\Models\EmailLog;
 use App\Models\Ensemble;
 use App\Models\SetupGroup;
 
-test('members cannot see the overview', function () {
-
-    $this->actingAs(make_user(UserRole::Member))->get(route('term-dates.show', make_term_date()))->assertForbidden();
-});
-
 test('the overview shows attendance, the setup group, the van driver, seating plans and emails', function () {
     config(['app.readererer_setup_groups' => true, 'app.readererer_van_drivers' => true, 'app.readererer_assume_attending' => false]);
 
@@ -25,7 +20,7 @@ test('the overview shows attendance, the setup group, the van driver, seating pl
     join_ensemble($silent, $ensemble);
 
     $setupGroup = SetupGroup::factory()->create();
-    $setupMember = make_user(UserRole::Member, ['first_name' => 'Seth', 'last_name' => 'Setup', 'setup_group_id' => $setupGroup->id]);
+    $setupMember = make_user(UserRole::Member, ['first_name' => 'Seth', 'last_name' => 'Setup', 'setup_groups' => [$setupGroup->id]]);
     $driver = make_user(UserRole::Member, ['first_name' => 'Vera', 'last_name' => 'Van']);
 
     $termDate = make_term_date(null, $ensemble);

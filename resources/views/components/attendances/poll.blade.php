@@ -1,7 +1,7 @@
 @props(['members', 'term', 'term_dates', 'instrument_families', 'van_driver_ids', 'ensemble', 'sortby', 'sortdir' => 'asc', 'ended' => false, 'next_term' => null])
 
 @push('scripts')
-	<script src="/js/three-state-checkbox.js"></script>
+	<script data-cfasync="false" src="/js/three-state-checkbox.js"></script>
 @endpush
 
 @php
@@ -27,7 +27,7 @@
 	        $sort_attribute = 'instrument_family';
 	        break;
 	    case 'setup_group':
-	        $members = $members->sortBy(fn ($member) => [$member->setup_group?->week ?? PHP_INT_MAX, $member->first_name]);
+	        $members = $members->sortBy(fn ($member) => [$member->setup_groups->first()?->week ?? PHP_INT_MAX, $member->setup_groups->pluck('label')->join(', '), $member->first_name]);
 	        $sort_attribute = 'setup_group';
 	        break;
 	    default:
@@ -47,7 +47,8 @@
 	$locked_by_reminders = $term_dates->contains(fn ($term_date) => $locked_ids->contains($term_date->id) && $term_date->isLockedByReminders() && $term_date->start_datetime->isFuture());
 
 	$self = auth()->user()?->role !== App\Enums\UserRole::Ensemble ? $members->firstWhere('id', auth()->id()) : null;
-	$own_view = $self && auth()->user()->setting('poll_own_view', false);
+	$guest = auth()->user()?->role === App\Enums\UserRole::Guest;
+	$own_view = $self && ($guest || auth()->user()->setting('poll_own_view', false));
 	$show_registers = $can_take_registers && $term_dates->isNotEmpty();
 
 	// Dates away from the term's default location are marked with footnote symbols, doubled once they run out (*, †, … then **, ††, …).
@@ -56,6 +57,16 @@
 		->reject(fn ($location) => $location->is($term->location))->values();
 	$location_symbols = $other_locations->mapWithKeys(fn ($location, $index) => [
 		$location->id => str_repeat($footnote_symbols[$index % count($footnote_symbols)], intdiv($index, count($footnote_symbols)) + 1),
+	]);
+
+	// Worked out once per date rather than in every member's row, as the poll has a cell for each member and date.
+	$date_cells = $term_dates->map(fn ($term_date) => [
+	    'term_date' => $term_date,
+	    'id' => $term_date->id,
+	    'class' => $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '',
+	    'setup_group_id' => $term_date->setup_group?->id,
+	    'van_driver_id' => $van_driver_ids->get($term_date->id),
+	    'locked' => $locked_ids->contains($term_date->id),
 	]);
 @endphp
 
@@ -72,7 +83,7 @@
 				</x-a>
 			</div>
 		@endunless
-			@if ($self)
+			@if ($self && ! $guest)
 				<form action="{{ route('attendance.poll.view') }}" method="POST">
 					@csrf
 					@method('PUT')
@@ -151,13 +162,13 @@
 			<tbody>
 				@foreach ($term_dates as $term_date)
 					@php
-						$setup_group = ($term_date->setup_group && $self->setup_group && $term_date->setup_group->id == $self->setup_group->id) ? $self->setup_group : null;
+						$setup_group = $term_date->setup_group ? $self->setup_groups->find($term_date->setup_group->id) : null;
 						$is_van_driver = $van_driver_ids->get($term_date->id) === $self->id;
 						$attendance = $self->latestAttendanceFor($term_date, $ensemble);
 					@endphp
 					<tr>
 						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
-							{{ $term_date->schedule_label }}
+							<span @class(['text-secondary text-decoration-line-through' => $term_date->isPassedFor(auth()->user())])>{{ $term_date->schedule_label }}</span>
 							@if ($symbol = $location_symbols[$term_date->inferred_location?->id] ?? null)
 								<strong title="{{ $term_date->location_label }}">{{ $symbol }}</strong>
 							@endif
@@ -188,12 +199,13 @@
 			<tbody>
 				@php
 					$prev_sort_value = null;
+					$totals = $term_dates->mapWithKeys(fn ($term_date) => [$term_date->id => member_status_totals($members, $term_date, $ensemble)]);
 				@endphp
 				@foreach ($members as $member)
 					@php
 						$sort_value = match ($sort_attribute) {
 						    'instrument_family' => $instrument_families->get($member->pivot->instrument_family_id)?->name,
-						    'setup_group' => $member->setup_group?->label ?? __('No setup group'),
+						    'setup_group' => $member->setup_groups->pluck('label')->join(', ') ?: __('No setup group'),
 						    default => $member->$sort_attribute,
 						};
 					@endphp
@@ -204,13 +216,13 @@
 						</thead>
 					@endif
 					@if ($loop->first)
-						<x-attendances.totals-row :$ensemble :$members :$term_dates />
+						<x-attendances.totals-row :$ensemble :$term_dates :$totals />
 					@endif
 					@if ($repeating_headings and $sort_value != $prev_sort_value)
 						<tr>
 							<td>{{ $sort_value }}</td>
-							@foreach ($term_dates as $term_date)
-                                <td class="w-1 {{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}"></td>
+							@foreach ($date_cells as $cell)
+                                <td class="w-1 {{ $cell['class'] }}"></td>
 							@endforeach
 						</tr>
 					@endif
@@ -220,7 +232,7 @@
 							<div class="d-flex align-items-center">
 								<x-user-entry :add_route="false" :secondary_info="$instrument_families->get($member->pivot->instrument_family_id)?->name ?? ''" :user="$member" show_setup_group="true" />
 								@php
-									$last_updated = $member->attendances->where('ensemble_id', $ensemble->id)->max('created_at');
+									$last_updated = $member->lastAttendanceUpdateIn($ensemble);
 								@endphp
 								<a class="btn btn-sm btn-ghost-secondary ms-auto d-print-none" href="{{ route('attendance.poll.history', ['ensemble' => $ensemble, 'term' => $term, 'user' => $member]) }}" aria-label="{{ __('View edit history for :name', ['name' => $member->name]) }}" title="{{ __('View edit history') }}" data-bs-toggle="tooltip">
 									<x-icon name="history" />
@@ -228,24 +240,16 @@
 								</a>
 							</div>
 						</td>
-						@foreach ($term_dates as $term_date)
-                            <td class="w-1 {{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
+						@php
+							$member_id = $member->id;
+						@endphp
+						@foreach ($date_cells as $cell)
+                            <td class="w-1 {{ $cell['class'] }}">
 								@php
-									$attendance = $member->latestAttendanceFor($term_date, $ensemble);
-									$attendance_value = $attendance?->status ?? App\Enums\AttendanceStatus::Unknown;
-
-                                    if ($term_date->setup_group != null && $member->setup_group != null)
-                                    {
-                                        $setup_group =  ($term_date->setup_group->id == $member->setup_group->id) ? $member->setup_group : null;
-                                    }
-                                    else
-                                    {
-                                        $setup_group = null;
-                                    }
-
-                                    $is_van_driver = $van_driver_ids->get($term_date->id) === $member->id;
+									$attendance = $member->latestAttendanceFor($cell['term_date'], $ensemble);
+									$setup_group = $cell['setup_group_id'] === null ? null : $member->setup_groups->find($cell['setup_group_id']);
 								@endphp
-								<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :member_id="$member->id" :status="$attendance_value" :dep_name="$attendance?->dep_name" :term_date_id="$term_date->id" :$setup_group :$is_van_driver :locked="$locked_ids->contains($term_date->id)" />
+								<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :$member_id :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$cell['id']" :$setup_group :is_van_driver="$cell['van_driver_id'] === $member_id" :locked="$cell['locked']" />
 							</td>
 						@endforeach
 					</tr>
@@ -254,7 +258,7 @@
 						$prev_sort_value = $sort_value;
 					@endphp
 				@endforeach
-				<x-attendances.totals-row :$ensemble :$members :$term_dates />
+				<x-attendances.totals-row :$ensemble :$term_dates :$totals />
 				<tr>
 					<td class="align-right" colspan="{{ $term_dates->count() + 1 }}">
 						<button class="btn btn-primary" type="submit">{{ __('Save') }}</button>

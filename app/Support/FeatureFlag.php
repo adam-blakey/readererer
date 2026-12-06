@@ -29,13 +29,20 @@ abstract class FeatureFlag
         return ltrim(strtok($version, '-+'), 'vV');
     }
 
-    public function resolve(?User $user): bool
+    public static function released(): bool
     {
         $options = static::options();
 
         return $options['enabled']
             && (! $options['starts_at'] || now()->gte(Carbon::parse($options['starts_at'])))
-            && (! $options['from_version'] || version_compare(self::releaseNumber(config('app.version')), self::releaseNumber($options['from_version']), '>='))
+            && (! $options['from_version'] || version_compare(self::releaseNumber(config('app.version')), self::releaseNumber($options['from_version']), '>='));
+    }
+
+    public function resolve(?User $user): bool
+    {
+        $options = static::options();
+
+        return static::released()
             && ($options['roles'] === [] || in_array($user?->role->value, $options['roles'], true))
             && ($options['ensembles'] === [] || $user?->ensembles->pluck('id')->intersect($options['ensembles'])->isNotEmpty());
     }

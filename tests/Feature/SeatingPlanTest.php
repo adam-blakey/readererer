@@ -373,3 +373,16 @@ test('the seating plan pdf shows a dep as the member attending while depping is 
 
     expect(render_seating_plan_pdf($ensemble, $termDate))->toContain('Ada Lovelace')->not->toContain('Charles Babbage');
 });
+
+test('each member on the seating plan has a grab handle', function () {
+    $ensemble = Ensemble::factory()->create();
+    join_ensemble(make_user(UserRole::Member), $ensemble, null, 'A', 1);
+    join_ensemble(make_user(UserRole::Member), $ensemble);
+
+    $html = $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('ensembles.seating-plan.show', $ensemble))
+        ->assertOk()
+        ->getContent();
+
+    expect(substr_count($html, 'class="seat-handle'))->toBe(2);
+});

@@ -71,7 +71,7 @@ test('an avatar says whose it is on hover, and names their setup group when it s
         'color' => 'purple',
     ]);
 
-    $member = make_user(attributes: ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(attributes: ['setup_groups' => [$setupGroup->id]]);
 
     $this->blade('<x-avatar :user="$user" />', ['user' => $member])
         ->assertSee('title="'.e($member->name).'"', false);

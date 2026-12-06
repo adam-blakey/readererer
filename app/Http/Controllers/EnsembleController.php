@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\StoreEnsembleRequest;
+use App\Http\Requests\UpdateEnsembleLoginRequest;
 use App\Http\Requests\UpdateEnsembleRequest;
 use App\Models\Ensemble;
 use App\Models\User;
@@ -10,7 +12,9 @@ use App\Models\UserEnsemble;
 use App\Traits\ShowEnsemble;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EnsembleController extends Controller
@@ -24,7 +28,7 @@ class EnsembleController extends Controller
     {
         $query = Ensemble::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
-        $ensembles = $query->with(['admins'])->withCount('users')->autosort()->paginate(10)->appends(request()->only('with_trashed'));
+        $ensembles = $query->with(['admins'])->withCount('users')->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [
             'entities' => $ensembles,
@@ -59,6 +63,7 @@ class EnsembleController extends Controller
         $ensemble->slug = Str::slug($attributes['name'], '_');
         $ensemble->save();
         $ensemble->admins()->sync($admins);
+        $ensemble->createSharedLogin();
 
         return to_route('ensembles.show', $ensemble);
     }
@@ -68,7 +73,7 @@ class EnsembleController extends Controller
     public function edit(Ensemble $ensemble)
     {
         return view('ensembles.edit', [
-            'ensemble' => $ensemble,
+            'ensemble' => $ensemble->loadMembers(),
             'admins_field' => get_create_fields($ensemble)['admins'],
             'page_name' => __('Edit :name', ['name' => $ensemble->name]),
         ]);
@@ -102,10 +107,30 @@ class EnsembleController extends Controller
         return redirect()->back()->with('status', __('Restored.'));
     }
 
+    public function updateLogin(UpdateEnsembleLoginRequest $request, Ensemble $ensemble): RedirectResponse
+    {
+        $login = $ensemble->sharedLogins()->first() ?? $ensemble->createSharedLogin();
+        $login->forceFill($request->safe()->only(['username']));
+
+        if ($request->filled('password')) {
+            $login->forceFill(['password' => $request->validated('password'), 'remember_token' => Str::random(60)]);
+        }
+
+        $login->save();
+
+        if ($request->filled('password')) {
+            $login->endSessions();
+        }
+
+        Log::notice('Ensemble login updated', ['ensemble_id' => $ensemble->id, 'user_id' => $login->id, 'password_set' => $request->filled('password')]);
+
+        return to_route('ensembles.show', $ensemble)->with('status', __('The shared login has been saved.'));
+    }
+
     public function members(Ensemble $ensemble): View
     {
         return view('ensembles.members', [
-            'ensemble' => $ensemble,
+            'ensemble' => $ensemble->loadMembers(),
             'page_name' => $ensemble->name,
             'page_subname' => __('Members'),
         ]);
@@ -114,7 +139,7 @@ class EnsembleController extends Controller
     public function addMember(Ensemble $ensemble)
     {
         $validated = request()->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'instrument_family_id' => 'required|exists:instrument_families,id',
             'seat_row' => 'nullable|string|max:10',
             'seat_column' => 'nullable|string|max:10',

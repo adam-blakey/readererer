@@ -121,7 +121,7 @@ test('ensemble logins are shown their ensemble page instead of the dashboard', f
 
 test('the dashboard shows the user\'s next van drive from the setup group rotation', function () {
     $setupGroup = SetupGroup::factory()->create();
-    $driver = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     join_ensemble($driver, Ensemble::factory()->create());
     $setupGroup->van_drivers()->attach($driver->id, ['sort' => 0]);
 
@@ -160,9 +160,32 @@ test('a van drive the user was assigned outside their setup group is shown', fun
     $response->assertSee("Next time you're driving the van");
 });
 
+test('a member of some setup groups who drives the van for another sees each duty from the right groups', function () {
+    [$first, $second, $driven] = SetupGroup::factory(3)->create();
+    $member = make_user(UserRole::Member, ['setup_groups' => [$first->id, $second->id]]);
+    join_ensemble($member, Ensemble::factory()->create());
+    $driven->van_drivers()->attach($member->id, ['sort' => 0]);
+    $date = fn (SetupGroup $group, int $days) => TermDate::forceCreate([
+        'term_id' => Term::factory()->create()->id,
+        'start_datetime' => now()->addDays($days),
+        'end_datetime' => now()->addDays($days)->addHours(2),
+        'setup_group_id' => $group->id,
+    ]);
+    $drive = $date($driven, 3);
+    $setup = $date($second, 5);
+    $date($first, 7);
+
+    $response = $this->actingAs($member)->get('/dashboard');
+
+    $response->assertOk()->assertSee('Your setup groups')->assertSee($first->name)->assertSee($second->name);
+    expect($response->viewData('nextSetup')->id)->toBe($setup->id)
+        ->and($response->viewData('nextVanDrive')->id)->toBe($drive->id)
+        ->and($response->viewData('drivesTheVan'))->toBeTrue();
+});
+
 test('members who never drive the van are not shown a van driving section', function () {
     $setupGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     join_ensemble($member, Ensemble::factory()->create());
 
     $response = $this->actingAs($member)->get('/dashboard');
@@ -175,7 +198,7 @@ test('members who never drive the van are not shown a van driving section', func
 
 test('a member in no ensemble sees an empty state instead of rehearsals, setup and van driving', function () {
     $setupGroup = SetupGroup::factory()->create();
-    $member = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
     $setupGroup->van_drivers()->attach($member->id, ['sort' => 0]);
 
     TermDate::forceCreate([

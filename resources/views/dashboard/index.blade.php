@@ -82,19 +82,19 @@
 					@if(config('app.readererer_setup_groups'))
 					<x-card>
 						<div class="card-header">
-							<h2 class="mb-0 card-heading">{{ __('Your setup group') }}</h2>
+							<h2 class="mb-0 card-heading">{{ trans_choice('Your setup group|Your setup groups', max($setupGroups->count(), 1)) }}</h2>
 						</div>
 						<x-card-body>
-							@if($setupGroup)
-								<div class="d-flex align-items-center">
+							@forelse($setupGroups as $setupGroup)
+								<div @class(['d-flex align-items-center', 'mt-2' => ! $loop->first])>
 									<x-setup-group-badge :setup_group="$setupGroup" />
 									<span class="ms-2">{{ $setupGroup->name }}</span>
 								</div>
-							@else
+							@empty
 								<p class="text-muted mb-0">{{ __('You are not assigned to a setup group.') }}</p>
-							@endif
+							@endforelse
 						</x-card-body>
-						@if($setupGroup)
+						@if($setupGroups->isNotEmpty())
 							<x-card-body>
 								<div class="card-title">{{ __('Next time your group is setting up') }}</div>
 								<x-rehearsal-entry :term_date="$nextSetup" />

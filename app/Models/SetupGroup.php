@@ -9,7 +9,6 @@ use App\Traits\HasPropertyIcons;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use SDamian\Larasort\AutoSortable;
 
@@ -84,9 +83,9 @@ class SetupGroup extends Model
     }
 
     #[Icon('users')]
-    public function members(): HasMany
+    public function members(): BelongsToMany
     {
-        return $this->hasMany(User::class);
+        return $this->belongsToMany(User::class)->withTimestamps();
     }
 
     #[Icon('truck')]
@@ -94,6 +93,7 @@ class SetupGroup extends Model
     {
         return $this
             ->belongsToMany(User::class, 'setup_group_van_driver', 'setup_group_id', 'user_id')
+            ->withTimestamps()
             ->orderBy('sort');
     }
 }

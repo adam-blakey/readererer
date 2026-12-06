@@ -42,11 +42,11 @@ beforeEach(function () {
 
 test('reminders go out once for dates within the reminder time', function () {
     $ensemble = Ensemble::factory()->create();
-    $admin = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $admin = make_user(UserRole::Member, ['setup_groups' => []]);
     $ensemble->admins()->attach($admin->id);
     $setupGroup = SetupGroup::factory()->create();
-    $setupMember = make_user(UserRole::Member, ['setup_group_id' => $setupGroup->id]);
-    $driver = make_user(UserRole::Member, ['setup_group_id' => null]);
+    $setupMember = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => []]);
 
     $soon = make_term_date_in(12, ['setup_group_id' => $setupGroup->id, 'van_driver_id' => $driver->id]);
     make_term_date_in(48);
@@ -164,6 +164,17 @@ test('the attendance list carries the seating plan of each ensemble that has one
     expect($attachments)->toHaveCount(1)
         ->and($attachments[0]->as)->toBe('Seating plan - Wind Band.pdf')
         ->and($attachments[0]->mime)->toBe('application/pdf');
+});
+
+test('rendering the attendance list for a preview builds no seating plans', function () {
+    $seated = Ensemble::factory()->create();
+    join_ensemble(make_user(UserRole::Member), $seated, seatRow: 'A', seatColumn: 1);
+    $mail = new AttendanceListMail(make_term_date_in(12));
+
+    $mail->render();
+
+    expect($mail->rawAttachments)->toBeEmpty()
+        ->and($mail->attachments())->toHaveCount(1);
 });
 
 test('a reminder that failed for every recipient is sent again on the next run', function () {

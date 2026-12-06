@@ -1,66 +1,8 @@
 // Takes the guide's screenshots from a running site seeded by sample-data.php.
 // Usage: node docs/moderator-guide/screenshots.mjs [http://127.0.0.1:8000]
-import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { openGuideBrowser } from '../guide-browser.mjs';
 
-const base = process.argv[2] ?? 'http://127.0.0.1:8000';
-const out = new URL('./screenshots/', import.meta.url).pathname;
-mkdirSync(out, { recursive: true });
-
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Europe/London' });
-const page = await context.newPage();
-
-async function go(path) {
-    await page.goto(path.startsWith('http') ? path : base + path);
-    await page.waitForLoadState('networkidle');
-}
-
-// Numbered markers next to elements, so the text can refer to them.
-async function mark(markers) {
-    const missing = await page.evaluate((markers) => {
-        const missing = [];
-        document.querySelectorAll('.guide-mark').forEach((el) => el.remove());
-        for (const [selector, label, side = 'left'] of markers) {
-            const target = typeof selector === 'string' ? document.querySelector(selector) : null;
-            if (!target) {
-                missing.push(selector);
-                continue;
-            }
-            const r = target.getBoundingClientRect();
-            const ring = document.createElement('div');
-            ring.className = 'guide-mark';
-            Object.assign(ring.style, { position: 'absolute', left: r.left + scrollX - 4 + 'px', top: r.top + scrollY - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px', border: '3px solid #1d7a2c', borderRadius: '8px', zIndex: 9998, pointerEvents: 'none' });
-            const dot = document.createElement('div');
-            dot.className = 'guide-mark';
-            dot.textContent = label;
-            const x = side === 'right' ? r.right + scrollX + 8 : side === 'top' || side === 'bottom' ? r.left + scrollX + r.width / 2 - 14 : r.left + scrollX - 38;
-            const y = side === 'top' ? r.top + scrollY - 40 : side === 'bottom' ? r.bottom + scrollY + 12 : r.top + scrollY + r.height / 2 - 14;
-            Object.assign(dot.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: '28px', height: '28px', borderRadius: '50%', background: '#1d7a2c', color: '#fff', font: '700 16px Roboto, Arial, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, boxShadow: '0 1px 3px rgba(0,0,0,.4)' });
-            document.body.append(ring, dot);
-        }
-        return missing;
-    }, markers);
-    if (missing.length) console.warn('Missing markers:', missing.join(', '));
-}
-
-async function shot(name, clip) {
-    await page.mouse.move(0, 0);
-    await page.evaluate(() => scrollTo(0, 0));
-    const box = clip && { x: 0, width: page.viewportSize().width, ...clip };
-    await page.screenshot({ path: out + name + '.png', fullPage: !!box || undefined, clip: box });
-    await page.evaluate(() => document.querySelectorAll('.guide-mark').forEach((el) => el.remove()));
-    console.log(name);
-}
-
-async function login(username) {
-    await context.clearCookies();
-    await go('/login');
-    await page.fill('#username', username);
-    await page.fill('#password', 'password');
-    await page.click('button.btn-primary[type=submit]');
-    await page.waitForLoadState('networkidle');
-}
+const { browser, context, page, out, go, mark, shot, shotOf, login } = await openGuideBrowser(new URL('./screenshots/', import.meta.url).pathname);
 
 const nextRehearsal = async () => page.evaluate(() => [...document.querySelectorAll('a[href*="/attendance/register/rwo/"]')].map((a) => a.getAttribute('href')).pop());
 
@@ -105,11 +47,15 @@ await shot('user-created', { y: 160, height: 520 });
 
 await page.click('a[href$="/edit"]');
 await page.waitForLoadState('networkidle');
+await page.fill('input[name=phone_number]', '07700 900124');
+await page.click('form[data-dirty-check] button[type=submit]');
+await page.waitForLoadState('networkidle');
 await mark([['#password', '1']]);
 await shot('confirm-password', { y: 130, height: 360 });
 await page.fill('#password', 'password');
 await page.click('button.btn-primary[type=submit]');
 await page.waitForLoadState('networkidle');
+await go(newUserUrl + '/edit');
 
 const addButton = '[data-bs-target="#modal-add-ensemble-user"]';
 await page.locator(addButton).scrollIntoViewIfNeeded();
@@ -182,23 +128,42 @@ await shot('setup-groups', { y: 130, height: 520 });
 await go('/notifications');
 await shot('notifications', { y: 130, height: 620 });
 
-// Terms and dates (admin)
-await login('alex');
 await go('/terms');
 await mark([['a[href$="/terms/create"]', '1', 'right'], ['tbody tr:last-child a[href$="/edit"]', '2']]);
 await shot('terms', { y: 130, height: 300 });
 await page.click('tbody tr:last-child a[href$="/edit"]');
 await page.waitForLoadState('networkidle');
+await mark([['button.btn-primary[form="term-edit-form"]', '1', 'left'], ['button[aria-controls="repeat-dates-panel"]', '2', 'left']]);
+await shot('term-edit-top', { y: 130, height: await page.evaluate(() => document.querySelector('#term-dates-list').getBoundingClientRect().top + scrollY + 200 - 130) });
+await mark([]);
+await page.click('button[aria-controls="repeat-dates-panel"]');
+await page.waitForTimeout(400);
+await page.fill('#repeat-first', '2027-01-06');
+await page.fill('#repeat-last', '2027-03-24');
+await page.fill('#repeat-start', '19:30');
+await page.fill('#repeat-end', '21:30');
+const panel = await page.evaluate(() => {
+    const r = document.querySelector('#repeat-dates-panel').getBoundingClientRect();
+    return { y: r.top + scrollY, height: r.height };
+});
+await shot('term-repeat-dates', { y: panel.y - 16, height: panel.height + 32 });
+await page.click('#repeat-dates-panel button[type="submit"]');
+await page.waitForTimeout(300);
 await page.click('#add-term-date');
 await page.waitForTimeout(300);
 const newRow = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('.term-date-row:not([data-index="__INDEX__"])')];
-    return rows.pop().getBoundingClientRect().top + scrollY;
+    const row = [...document.querySelectorAll('#term-dates-list .term-date-row')].pop();
+    scrollTo(0, row.getBoundingClientRect().top + scrollY - 300);
+    const r = row.getBoundingClientRect();
+    return { y: r.top + scrollY, height: r.height };
 });
-await page.evaluate((y) => scrollTo(0, y - 300), newRow);
-await mark([['button.btn-primary[type=submit]', '1', 'left']]);
-await shot('term-edit-top', { y: 130, height: 240 });
-await shot('term-add-date', { y: newRow - 16, height: await page.evaluate(() => [...document.querySelectorAll('.term-date-row:not([data-index="__INDEX__"])')].pop().getBoundingClientRect().height + 32) });
+await shot('term-add-date', { y: newRow.y - 16, height: newRow.height + 32 });
+
+// An ensemble's shared login (admin)
+await login('alex');
+await go('/ensembles/1');
+await mark([['#login_username', '1'], ['#login_password', '2'], ['form[action$="/login"] button[type=submit]', '3']]);
+await shotOf('ensemble-shared-login', 'form[action$="/login"]', 60);
 
 await browser.close();
 console.log('Created user page:', newUserUrl);

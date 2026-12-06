@@ -4,11 +4,14 @@ namespace App\Providers;
 
 use App\Contracts\EmailSender;
 use App\Enums\UserRole;
+use App\Features\EncryptPersonalData;
+use App\Logging\NightwatchFailure;
 use App\Logging\NightwatchRedaction;
 use App\Models\User;
 use App\Services\EmailSenders\LogEmailSender;
 use App\Services\EmailSenders\SmtpEmailSender;
 use App\Settings\GeneralSettings;
+use App\Support\SqliteBackupDumper;
 use App\Translation\TerminologyLoader;
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Auth\Events\Failed;
@@ -26,8 +29,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Nightwatch\Core as Nightwatch;
+use Laravel\Nightwatch\Facades\Nightwatch as NightwatchFacade;
 use Laravel\Pennant\Feature;
 use Laravel\Pulse\Facades\Pulse;
+use Spatie\Backup\Tasks\Backup\DbDumperFactory;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -49,6 +54,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         GeneralSettings::applyToConfig();
+        DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
+
+        if (EncryptPersonalData::released()) {
+            config(['session.encrypt' => true]);
+        }
+
+        if (config('nightwatch.base_url')) {
+            // The agent reads its server only from $_SERVER, which .env no longer fills once config is cached.
+            $_SERVER['NIGHTWATCH_BASE_URL'] = config('nightwatch.base_url');
+        }
 
         $nightwatch = $this->app->make(Nightwatch::class);
 
@@ -56,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
             // Nightwatch reads its config before the settings are applied, so the opt-out samples nothing instead.
             $nightwatch->config['sampling'] = array_fill_keys(array_keys($nightwatch->config['sampling']), 0.0);
         }
+
+        NightwatchFacade::handleUnrecoverableExceptionsUsing(NightwatchFailure::note(...));
 
         $nightwatch->user(NightwatchRedaction::user(...));
         $nightwatch->redactRequests(NightwatchRedaction::request(...));
@@ -66,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event) {
             User::withoutTimestamps(fn () => $event->user->forceFill(['last_login_at' => now()])->save());
             Log::info('User logged in', ['user_id' => $event->user->getAuthIdentifier(), 'remember' => $event->remember]);
+
+            if ($event->user->hasTwoFactor()) {
+                session()->put('two_factor.pending', true);
+            }
         });
         Event::listen(Failed::class, fn (Failed $event) => Log::warning('Login failed', ['user_id' => $event->user?->getAuthIdentifier()]));
         Event::listen(Lockout::class, fn () => Log::warning('Login locked out after too many attempts'));

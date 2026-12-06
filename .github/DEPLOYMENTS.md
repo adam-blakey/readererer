@@ -14,10 +14,13 @@ requests show no skipped release jobs.
 | `prod`           | Push to `main`, after `qa`                        | `migrate`                        |
 | `nsw-beta`       | Push to `main`, after `qa`, alongside `prod`      | `migrate`                        |
 | `blackwood-beta` | Push to `main`, after `qa`, alongside `prod`      | `migrate`                        |
+| `nsw`            | Push to `main`, after both beta sites             | `migrate`                        |
+| `blackwood`      | Push to `main`, after both beta sites             | `migrate`                        |
 | `docs`           | Push to `main`, after every production site       | None (static files from `site/`) |
 
-`prod`, `nsw-beta` and `blackwood-beta` are production sites (`readererer-prod.blakey.family`,
-`attendance-beta.nsw.org.uk` and the domain in `blackwood-beta`'s `APP_DOMAIN`); the docs site is
+`prod`, `nsw-beta`, `blackwood-beta`, `nsw` and `blackwood` are production sites
+(`readererer-prod.blakey.family`, `attendance-beta.nsw.org.uk` and the domains in the other
+environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites. The docs site is
 `readererer.blakey.family`.
 
 ## How it works
@@ -67,7 +70,7 @@ requests show no skipped release jobs.
    To go back to an earlier release, run `ln -nfs releases/<n> current` in
    the site's folder. This does not undo migrations.
 
-   The production sites (`prod`, `nsw-beta`, `blackwood-beta`) have no SSH, so they are
+   The production sites (`prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `blackwood`) have no SSH, so they are
    deployed by cPanel's **Git™ Version Control**,
    driven from the runner through the cPanel API (`:2083/execute`) by
    `.github/actions/deploy-cpanel`:
@@ -125,7 +128,7 @@ requests show no skipped release jobs.
    deployment failed but does not roll it back: on `main` it stops the
    environments after it, and for a production site it holds back the GitHub
    release.
-3. **Production releases** run as four jobs on `main`:
+3. **Production releases** run as five jobs on `main`:
    - **`release_tag`** runs in the `release` environment, whose wait timer
      batches merges. It cancels the run if a newer `main` run is in
      progress, then works out the next version from the Conventional Commits
@@ -134,6 +137,9 @@ requests show no skipped release jobs.
    - **`deploy_prod`** deploys `prod`.
    - **`deploy_beta`** deploys `nsw-beta` and `blackwood-beta` (a matrix; one
      failing does not stop the other) once `prod` has deployed.
+   - **`deploy_live`** deploys the live sites `nsw` and `blackwood` (a matrix
+     likewise) once both beta sites have deployed, so a failing beta holds
+     back both live sites.
    - **`release`** publishes a GitHub release for the tag with generated
      notes once qa and every site have deployed. If a site fails, the tag exists
      without a release until its job is re-run.
@@ -164,8 +170,8 @@ hand. They are what the pipeline relies on, matching the website repo's setup.
 
 ### Environments (Settings → Environments)
 
-Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta` and `docs` (names must
-match exactly), with:
+Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `blackwood` and
+`docs` (names must match exactly), with:
 
 - **`dev`** — no protection.
 - **`qa`** — Deployment branches: `main` only.
@@ -173,13 +179,16 @@ match exactly), with:
   (the batching window: runs that find a newer one in progress when the timer
   ends cancel themselves). Optionally add Required reviewers. It gates every
   production site, so the wait timer formerly on `prod` moves here.
-- **`prod`**, **`nsw-beta`**, **`blackwood-beta`** — Deployment branches: `main` only, and no wait
-  timer (`prod` deploys as soon as `release_tag` finishes, the others once `prod` has).
+- **`prod`**, **`nsw-beta`**, **`blackwood-beta`**, **`nsw`**, **`blackwood`** — Deployment
+  branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` finishes, the
+  beta sites once `prod` has, the live sites once both beta sites have). Add Required reviewers
+  to `nsw` and `blackwood` to approve each live release by hand.
 - **`docs`** — Deployment branches: `main` only.
 
 To add another production site, create its environment with the variables
 below, set it up in cPanel as in "cPanel Git deployment, once per production
-site", and add its name to the `deploy_beta` matrix in `main.yml`.
+site", and add its name to the `deploy_beta` matrix (a beta site) or the `deploy_live` matrix (a
+live site) in `main.yml`.
 
 ### Variables and secret
 
@@ -228,8 +237,8 @@ then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
 ### cPanel Git deployment, once per production site
 
 The production accounts have no SSH or Terminal, so each site is set up in
-cPanel (shown for `prod`; for `nsw-beta` use `attendance-beta.nsw.org.uk`, for `blackwood-beta` its
-`APP_DOMAIN`):
+cPanel (shown for `prod`; for `nsw-beta` use `attendance-beta.nsw.org.uk`, for the other sites
+their environment's `APP_DOMAIN`):
 
 1. **PHP.** In **Select PHP Version** choose 8.5 with `pdo_sqlite`,
    `mbstring`, `openssl`, `fileinfo` and `zip` ticked. Deploy tasks run plain
@@ -317,7 +326,7 @@ document root `domains/readererer.blakey.family/public` before step 6.
    `cd ~/domains/<domain> && php artisan schedule:run > /dev/null 2>&1`
    (on dev and qa, `cd ~/domains/<domain>/current`).
    Without it reminders can still be sent by hand from the term page. There
-   are no queued jobs. The scheduler also runs `health:check` every five
+   are no queued jobs. Backups (Settings → Backups) also run from it. The scheduler also runs `health:check` every five
    minutes, which requests the site's own `/health` and shows the result on
    **Settings → Monitoring**; that page warns when no check has run for 15
    minutes, which usually means this cron job has stopped. For a site behind
@@ -334,7 +343,10 @@ document root `domains/readererer.blakey.family/public` before step 6.
      above to [Laravel Nightwatch](https://nightwatch.laravel.com), which also
      records requests, exceptions, queries, mail and scheduled tasks. Set
      `NIGHTWATCH_TOKEN` to the application's token; Nightwatch stays off
-     without it. The app sends to a Nightwatch agent at `NIGHTWATCH_INGEST_URI`
+     without it. To send to a self-hosted server such as Watch Tower instead,
+     set `NIGHTWATCH_BASE_URL` to its address; `AppServiceProvider` passes it
+     to the agent, which would otherwise lose it once `optimize` caches the
+     config. The app sends to a Nightwatch agent at `NIGHTWATCH_INGEST_URI`
      (`127.0.0.1:2407`; give each site on the same account its own port, as
      the agent listens on the same address), which must keep running beside
      the site. There is no
@@ -345,6 +357,18 @@ document root `domains/readererer.blakey.family/public` before step 6.
      the release it started in until it is restarted).
      If the host stops long-running processes, the agent is down for up to a
      minute at a time and entries sent meanwhile are lost.
+7. **Backups.** Turn them on under **Settings → Backups**. Each backup is a
+   zip in `storage/app/readererer/` holding the database (as a SQLite file
+   under `db-dumps/`) and the uploaded images (`public/`). Set
+   `BACKUP_ARCHIVE_PASSWORD` in `.env` to encrypt the zips. A backup on the
+   same server does not survive losing the server: to copy them elsewhere,
+   add a filesystem disk (for example S3, after `composer require
+   league/flysystem-aws-s3-v3`) and list it in `BACKUP_DISKS`, separated by
+   commas. To restore, put the site in maintenance mode, replace
+   `database/database.sqlite` with the zip's database file and
+   `storage/app/public` with its `public/` folder, then bring it back up.
+   `.env` is not in the backup; keep the site's `APP_KEY`, or the Google
+   client secret and Membermojo password must be entered again.
 
 ### Moving dev or qa to Deployer
 

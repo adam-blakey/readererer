@@ -17,7 +17,7 @@ class SetupGroupFactory extends Factory
         $week = $this->faker->numberBetween(1, 4);
 
         return [
-            'name' => 'Setup group '.$week,
+            'name' => fn (array $attributes) => 'Setup group '.$attributes['week'],
             'week' => $week,
             'color' => $this->faker->randomElement(Color::cases()),
         ];

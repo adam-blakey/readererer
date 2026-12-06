@@ -220,13 +220,13 @@ test('updating a term rejects term dates with missing or invalid fields', functi
     expect($term->term_dates->pluck('id')->all())->toBe([$existing->id]);
 });
 
-test('updating a term requires the admin role', function (UserRole $role) {
+test('updating a term requires the moderator role', function () {
     $term = Term::factory()->create();
 
-    $this->actingAs(make_user($role))
+    $this->actingAs(make_user(UserRole::Member))
         ->patch(route('terms.update', $term), ['name' => 'New Name', 'slug' => $term->slug])
         ->assertForbidden();
-})->with([UserRole::Member, UserRole::Moderator]);
+});
 
 test('a term can be soft deleted and restored', function () {
     $term = Term::factory()->create();
@@ -237,6 +237,22 @@ test('a term can be soft deleted and restored', function () {
 
     $this->actingAs($user)->patch(route('terms.restore', $term->id))->assertRedirect();
     expect(Term::find($term->id))->not->toBeNull();
+});
+
+test('archiving a term archives its dates and restoring it restores only those dates', function () {
+    $term = Term::factory()->create();
+    $kept = TermDate::factory()->for($term)->create();
+    $archivedEarlier = TermDate::factory()->for($term)->create();
+    $archivedEarlier->delete();
+    $user = make_user(UserRole::Admin);
+
+    $this->travel(1)->minutes();
+    $this->actingAs($user)->delete(route('terms.destroy', $term))->assertRedirect();
+    expect(TermDate::find($kept->id))->toBeNull();
+
+    $this->actingAs($user)->patch(route('terms.restore', $term->id))->assertRedirect();
+    expect(TermDate::find($kept->id))->not->toBeNull()
+        ->and(TermDate::find($archivedEarlier->id))->toBeNull();
 });
 
 test('the terms index shows the friendly column labels', function () {
@@ -318,7 +334,7 @@ test('the upcoming rehearsals page collapses all but the latest email into an ac
     ]);
 
     $this->actingAs(make_user(UserRole::Admin))
-        ->get(route('attendance.register.index'))
+        ->get(route('attendance.register.index', ['past' => 1]))
         ->assertOk()
         ->assertSee('Newer attendance list')
         ->assertSee('Older attendance list')
@@ -427,4 +443,40 @@ test('the term form labels each date\'s empty location with the term\'s default 
         ->assertSee('Default: Church Hall')
         ->assertSee('<option value="new">Add new location…</option>', false)
         ->assertSee('id="modal-add-location"', false);
+});
+
+test('the term form collapses saved dates, offers repeating dates and ticks concert ensembles', function () {
+    $ensemble = Ensemble::factory()->create(['name' => 'Wind Band']);
+    $termDate = make_term_date(null, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('terms.edit', $termDate->term))
+        ->assertOk()
+        ->assertSee('Add repeating dates')
+        ->assertSee('class="card-body collapse term-date-body border-top"', false)
+        ->assertSee('class="form-selectgroup-input" name="term_dates[0][ensemble_ids][]" type="checkbox" value="'.$ensemble->id.'" data-initial="1" checked', false)
+        ->assertDontSee('id="id" name="id"', false);
+});
+
+test('the new term page is headed as a new term', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('terms.create'))
+        ->assertOk()
+        ->assertSee('<h1 class="my-0 font-bold">New term</h1>', false)
+        ->assertDontSee('Edit term:');
+});
+
+test('the migration archives live dates of archived terms so restoring the term brings them back', function () {
+    $term = Term::factory()->create();
+    $hanging = TermDate::factory()->for($term)->create();
+    $live = TermDate::factory()->create();
+    Term::withoutEvents(fn () => $term->delete());
+
+    (require database_path('migrations/2026_11_26_000000_archive_dates_of_archived_terms.php'))->up();
+
+    expect(TermDate::find($hanging->id))->toBeNull()
+        ->and(TermDate::find($live->id))->not->toBeNull();
+
+    $term->fresh()->restore();
+    expect(TermDate::find($hanging->id))->not->toBeNull();
 });

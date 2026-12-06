@@ -110,9 +110,9 @@ test('dates and members share setup groups numbered by their first character', f
 
     expect($groups->pluck('week')->all())->toBe([1, 2])
         ->and($groups->pluck('color')->all())->toBe([Color::Azure, Color::Teal])
-        ->and(imported_user('alice.smith')->setup_group_id)->toBe($groups[0]->id)
-        ->and(imported_user('bob.jones')->setup_group_id)->toBe($groups[1]->id)
-        ->and(imported_user('carol.white')->setup_group_id)->toBeNull()
+        ->and(imported_user('alice.smith')->setup_groups->modelKeys())->toBe([$groups[0]->id])
+        ->and(imported_user('bob.jones')->setup_groups->modelKeys())->toBe([$groups[1]->id])
+        ->and(imported_user('carol.white')->setup_groups)->toBeEmpty()
         ->and(TermDate::whereDate('start_datetime', '2025-11-05')->value('setup_group_id'))->toBe($groups[1]->id);
 });
 

@@ -5,6 +5,7 @@ use App\Enums\Color;
 use App\Enums\RegisterStatus;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Models\Ensemble;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -13,6 +14,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 
@@ -45,6 +47,26 @@ function single_ensemble(): ?Ensemble
     $ensembles = Ensemble::limit(2)->get();
 
     return $ensembles->count() === 1 ? $ensembles->first() : null;
+}
+
+const TABLE_SIZES = [10, 25, 50, 100];
+
+function per_page(int $default = 10): int
+{
+    $user = request()->user();
+    $route = request()->route()?->getName();
+    $saved = $user && $route ? $user->setting('table_sizes', []) : [];
+    $requested = request()->query('per_page');
+
+    if (! in_array($requested, array_map('strval', TABLE_SIZES), true)) {
+        return in_array($saved[$route] ?? null, TABLE_SIZES, true) ? $saved[$route] : $default;
+    }
+
+    if ($user && $route && ($saved[$route] ?? null) !== (int) $requested) {
+        $user->putSetting('table_sizes', [...$saved, $route => (int) $requested]);
+    }
+
+    return (int) $requested;
 }
 
 function apply_terminology(string $line, array $terminology): string
@@ -232,7 +254,7 @@ function get_create_fields(object $dummy): array
             $default_option = null;
             $icon = call_or_default($dummy, 'getIconForAttribute', $name, 'pencil');
             // Sorted in PHP because `name` can be an accessor (User), not a column.
-            $options = $relatedClass::all()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+            $options = ($relatedClass instanceof User ? User::withoutSharedLogins()->get() : $relatedClass::all())->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
         } else {
             $column = $columns->firstWhere('name', $fillable_entry) ?? null;
             if (! $column) {
@@ -445,4 +467,10 @@ function normalise_time(?string $time): ?string
 function display_time(?string $time): ?string
 {
     return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $time) ? Carbon\Carbon::createFromFormat('H:i', $time)->format(time_format()) : $time;
+}
+
+/** The attribute that makes a submit button show a spinner and the given text while its form is sent. */
+function loading_text(string $text): HtmlString
+{
+    return new HtmlString('data-loading-text="'.e($text).'"');
 }

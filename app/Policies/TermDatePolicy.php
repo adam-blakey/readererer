@@ -24,6 +24,10 @@ class TermDatePolicy
             return Response::allow();
         }
 
+        if ($termDate->term && ! $termDate->term->hidden) {
+            return Response::allow();
+        }
+
         return Response::deny();
     }
 
