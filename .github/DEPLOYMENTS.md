@@ -102,6 +102,9 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      `composer install --no-dev --no-scripts` (the host disables
      `proc_open`, which Composer scripts need), checks the site's `.env` has a
      valid `APP_KEY` (as above), then `npm ci` and `npm run build`.
+     What happens next depends on whether the site's folder has
+     `shared/.env` (see "Moving a production site to releases"). Without
+     it the site is deployed in place, as follows.
      Only then does it put the app in maintenance mode (skipped on a site's
      first deploy, whose folder has no `vendor` for `artisan` to load yet),
      after first rsyncing `vendor` and `bootstrap` into the site's folder:
@@ -115,12 +118,23 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      those folders are left alone. Finally it runs `package:discover`,
      `migrate`, `optimize`, `event:cache` and `queue:restart`, and brings the
      app back up.
+   - With `shared/.env`, `.cpanel-release.sh` deploys the build as a new
+     release, in the same layout Deployer uses for dev and qa (Deployer
+     itself cannot run there, as it needs `proc_open`): it copies the build
+     into `releases/<n>`, links `.env` and `storage` from `shared/`, runs
+     `package:discover`, puts the app in maintenance mode, migrates, runs
+     `optimize` and `event:cache`, points `current` (the document root is
+     `current/public`) at the new release, runs `queue:restart`, brings the
+     app back up and deletes all but the last three releases. If a step
+     fails, the app is brought back up and `current` stays on the previous
+     release. The clone's own files are not served.
    - Everything the deploy adds to the site's folder (`vendor`,
-     `public/build`, `bootstrap/cache`, `VERSION`) is git-ignored, so the
+     `public/build`, `bootstrap/cache`, `VERSION`, and `releases`, `shared`,
+     `current` and `.dep` for a site on releases) is git-ignored, so the
      clone stays free of local changes, which cPanel requires before it
      deploys.
 
-   The pull updates the site's tracked files straight away, so until `down`
+   Deployed in place, the pull updates the site's tracked files straight away, so until `down`
    the live site runs the new code with the previous `vendor`, assets, caches
    and database schema. A failing task stops the rest; after `down`, the site
    stays in maintenance mode. The job prints the path of the
@@ -417,6 +431,27 @@ Once per site, in cPanel → **Terminal** (shown for `<domain>`):
 8. Check the site, then `rm -rf ~/domains/<domain>.old`.
 
 Until a site is moved, its deploys keep running in place.
+
+### Moving a production site to releases
+
+The production accounts have no Terminal, so this is done in cPanel's **File Manager** (turn on
+*Show Hidden Files* in its settings), shown for `<domain>`. Do it at a quiet time: uploads and
+logs written between steps 1 and 3 stay in the old `storage`.
+
+1. In `domains/<domain>`, create a folder `shared`, and copy `.env` and `storage` into it.
+   The database stays where it is: check `DB_DATABASE` in `shared/.env` is an absolute path.
+2. Re-run the site's latest deploy. It builds `releases/1` and points `current` at it; the site is
+   still served from the old folder.
+3. In **Domains** → **Manage**, set the document root to `domains/<domain>/current/public`.
+4. Change the `schedule:run` (and Nightwatch agent) cron jobs to `cd` into
+   `~/domains/<domain>/current`.
+5. Check the site. The old `.env`, `vendor` and `public/build` in `domains/<domain>` are no longer
+   used and can be deleted; delete nothing else there, as removing tracked files stops cPanel
+   deploying.
+
+To go back to an earlier release without a Terminal, set the document root to
+`domains/<domain>/releases/<n>/public`, and back to `current/public` before the next deploy,
+which keeps only the last three releases. This does not undo migrations.
 
 ### Rules (Settings → Rules → Rulesets → `main`)
 

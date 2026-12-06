@@ -23,3 +23,7 @@ yarn-error.log
 /tests/Browser/Screenshots
 /error_log
 /public/error_log
+/.dep
+/current
+/releases
+/shared

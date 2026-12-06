@@ -146,7 +146,7 @@ test('moderators see the settings read-only', function () {
 });
 
 test('deploys link public/storage to the public disk', function () {
-    foreach (['.cpanel.yml', '.github/actions/deploy-ssh/action.yml', 'deploy.php'] as $file) {
+    foreach (['.cpanel.yml', '.cpanel-release.sh', '.github/actions/deploy-ssh/action.yml', 'deploy.php'] as $file) {
         expect(file_get_contents(base_path($file)))->toContain('ln -sfn ../storage/app/public public/storage');
     }
 });
