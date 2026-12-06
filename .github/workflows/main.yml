@@ -58,6 +58,7 @@ jobs:
           ssh-port: ${{ vars.DEPLOY_SSH_PORT }}
           ssh-user: ${{ vars.DEPLOY_SSH_USER }}
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          git-key: ${{ vars.DEPLOY_GIT_KEY }}
 
   release_tag:
     if: github.ref == 'refs/heads/main'

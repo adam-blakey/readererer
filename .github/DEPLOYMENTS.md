@@ -32,9 +32,15 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    `php artisan optimize --env=production`.
 2. **`deploy`** runs once per environment, one at a time (on `main`: `dev`, then
    `qa`, then `prod`, so a failure skips the environments after it). Dev and qa
-   are deployed by [Deployer](https://deployer.org) (`deploy.php`, run by
-   `.github/actions/deploy-ssh` from the runner over SSH). Each site's folder
-   holds releases rather than one checkout:
+   are deployed over SSH by `.github/actions/deploy-ssh`, which first checks
+   whether `~/domains/<domain>/shared/.env` exists on the server. If it does,
+   the site has been moved to the release layout and is deployed with
+   [Deployer](https://deployer.org); otherwise it is deployed in place as
+   before (both are described below). A site switches to Deployer as soon as
+   it is moved ("Moving dev or qa to Deployer"), with no change in GitHub.
+
+   **With Deployer** (`deploy.php`), each site's folder holds releases rather
+   than one checkout:
 
    ```
    ~/domains/<domain>/
@@ -48,9 +54,6 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    For each domain the action writes `VERSION` (`git describe`, plus `+pr<n>`
    on dev), downloads the Deployer phar (checked against its SHA-256) and runs
    `dep deploy`, which:
-   - stops, before touching the site, if `shared/.env` is missing (the site
-     has not been moved to this layout yet, see "Moving dev or qa to
-     Deployer");
    - rsyncs the checkout with the build artifact (`vendor`, `public/build`)
      into a new folder under `releases/`, and links `.env` and `storage`
      from `shared/` into it;
@@ -66,9 +69,21 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      release;
    - checks the site answers (below).
 
-   The server needs only PHP and rsync; it no longer fetches from GitHub.
+   The server needs only PHP and rsync, and does not fetch from GitHub.
    To go back to an earlier release, run `ln -nfs releases/<n> current` in
    the site's folder. This does not undo migrations.
+
+   **In place** (a site not yet moved), the action:
+   - rsyncs `vendor` and `public/build` to `~/domains/<domain>/`;
+   - fetches the exact commit on the server (with the `DEPLOY_GIT_KEY` key)
+     and `git reset --hard`s to it;
+   - stops, before touching the site, if `.env` is missing or its `APP_KEY`
+     is not a valid key, as above;
+   - writes `VERSION` (`git describe`, plus `+pr<n>` on dev);
+   - puts the app in maintenance mode, migrates (`migrate:fresh --seed` on
+     dev), runs `optimize`, `event:cache` and `queue:restart`, and brings it
+     back up;
+   - checks the site answers (below).
 
    The production sites (`prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `blackwood`) have no SSH, so they are
    deployed by cPanel's **Git™ Version Control**,
@@ -149,7 +164,7 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    refuses to run if `~/domains/<domain>/artisan` exists, so it cannot
    overwrite a folder that still holds the app.
 
-Dev and qa need only PHP and rsync on the server. Prod also builds there, with
+Dev and qa need PHP and rsync on the server, and git while they are deployed in place. Prod also builds there, with
 Composer and CloudLinux's Node 24 (`/opt/alt/alt-nodejs24`, which
 `.cpanel.yml` puts on `PATH`).
 
@@ -204,6 +219,7 @@ per environment and the rest once on the repository.
 | `DEPLOY_SSH_HOST`                   | `ssh.example.krystal.uk`        | SSH host.                                                                             |
 | `DEPLOY_SSH_PORT`                   | `722`                           | SSH port (Krystal uses 722).                                                          |
 | `DEPLOY_SSH_USER`                   | `readererer`                    | cPanel username.                                                                      |
+| `DEPLOY_GIT_KEY`                    | `github_readererer`             | File name, in the server's `~/.ssh/`, of the key the server fetches from GitHub with (in-place deploys only). |
 | `SSH_PRIVATE_KEY` (secret)          |                                 | Private key GitHub logs in to the server with.                                        |
 | `CPANEL_HOST` (production)          | `server.example.krystal.uk`     | cPanel host; the API is on port 2083.                                                 |
 | `CPANEL_USER` (production)          | `readererer`                    | The site's cPanel username.                                                           |
@@ -211,8 +227,9 @@ per environment and the rest once on the repository.
 | `CF_ACCESS_CLIENT_ID` (secret)      |                                 | Client ID of a Cloudflare Access service token, for sites behind Access.              |
 | `CF_ACCESS_CLIENT_SECRET` (secret)  |                                 | That service token's client secret.                                                   |
 
-The SSH values are not used by the production sites; `docs` still needs them. The old
-`DEPLOY_GIT_KEY`, `DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD` and `DEPLOY_TOKEN`
+The SSH values are not used by the production sites; `docs` still needs them.
+`DEPLOY_GIT_KEY` is only read for sites deployed in place; once dev and qa are both on Deployer it
+and the server's GitHub deploy key can be deleted. The old `DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD` and `DEPLOY_TOKEN`
 settings are no longer read and can be deleted, along with `DEPLOY_TOKEN` in
 prod's `.env`.
 
@@ -229,7 +246,13 @@ then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
    `readererer-deploy.pub` as the public key, then **Manage** → **Authorize**.
    Put the contents of `readererer-deploy` in the `SSH_PRIVATE_KEY` secret and
    delete both local files.
-2. **PHP.** In **Select PHP Version** (or **MultiPHP Manager**) choose 8.5 with
+2. **Fetch key for the server** (only for sites deployed in place). In
+   cPanel → **Terminal**, run
+   `ssh-keygen -t ed25519 -N '' -f ~/.ssh/github_readererer` and
+   `cat ~/.ssh/github_readererer.pub`. Add that as a read-only deploy key in
+   GitHub → Settings → **Deploy keys**. `github_readererer` is the
+   `DEPLOY_GIT_KEY` value.
+3. **PHP.** In **Select PHP Version** (or **MultiPHP Manager**) choose 8.5 with
    `pdo_mysql`/`pdo_sqlite`, `mbstring`, `gd`, `zip`, `bcmath`, `exif` and
    `fileinfo` enabled. The deploy runs `php artisan` over SSH, so check
    `php -v` in **Terminal** reports 8.5 too.
@@ -295,14 +318,20 @@ document root `domains/readererer.blakey.family/public` before step 6.
 
 ### cPanel, once per site
 
+These steps set up dev or qa for Deployer. To deploy a dev or qa site in place instead, follow the
+production paths below (document root `domains/<domain>/public`, `.env` and the database in the
+site's folder) and run a deploy after step 1: it turns the folder into a git checkout of the
+commit, then stops because there is no `.env` yet.
+
 1. **Domain.** In **Domains** → **Create A New Domain**, enter the domain,
    untick *Share document root*, and set the document root to
    `domains/<domain>/current/public` for dev and qa, or `domains/<domain>/public`
    for a production site. Then run **SSL/TLS Status** → **Run AutoSSL**.
 2. **Folders (dev and qa).** Run
    `mkdir -p ~/domains/<domain>/shared/database` and delete anything cPanel
-   put in `~/domains/<domain>` (such as `public/index.html`). Until
-   `shared/.env` exists (step 4), deploys stop without changing the site.
+   put in `~/domains/<domain>` (such as `public/index.html`). Do not run a
+   deploy until `shared/.env` exists (step 4): without it the site is
+   deployed in place.
 3. **Database.** Each site needs its own database; dev's is wiped and reseeded
    on every deploy. For MySQL use **MySQL Database Wizard** to create a
    database and user with all privileges. For SQLite run
@@ -387,7 +416,7 @@ Once per site, in cPanel → **Terminal** (shown for `<domain>`):
    `~/domains/<domain>/current`, as in "cPanel, once per site".
 8. Check the site, then `rm -rf ~/domains/<domain>.old`.
 
-Until a site is moved, its deploys stop at the first step without changing it.
+Until a site is moved, its deploys keep running in place.
 
 ### Rules (Settings → Rules → Rulesets → `main`)
 
