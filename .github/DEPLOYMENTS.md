@@ -299,6 +299,14 @@ deployment log). To see a clone's local changes without Terminal, add a
 one-off cron job running
 `cd ~/domains/readererer-prod.blakey.family && git status --porcelain > ~/git-status.txt`.
 
+If a deploy fails with "keeps answering the cPanel API with a verification
+page", the host's bot protection (the "Please wait while your request is being
+verified" page) has challenged the runner's IP, which curl cannot pass. GitHub's
+runners change IP, so re-running the failed jobs usually works; for a lasting
+fix ask the host's support to exempt API-token requests to port 2083 from bot
+protection for the account, since GitHub's address ranges are too many to
+allowlist.
+
 Dev and qa are deployed over SSH and do not use `.cpanel.yml`.
 
 ### Moving prod to `readererer-prod.blakey.family` and adding the docs site
