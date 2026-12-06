@@ -31,15 +31,58 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    and `public/build` as the `build` artifact. On `main` it also smoke-tests
    `php artisan optimize --env=production`.
 2. **`deploy`** runs once per environment, one at a time (on `main`: `dev`, then
-   `qa`, then `prod`, so a failure skips the environments after it). For each domain it:
+   `qa`, then `prod`, so a failure skips the environments after it). Dev and qa
+   are deployed over SSH by `.github/actions/deploy-ssh`, which first checks
+   whether `~/domains/<domain>/shared/.env` exists on the server. If it does,
+   the site has been moved to the release layout and is deployed with
+   [Deployer](https://deployer.org); otherwise it is deployed in place as
+   before (both are described below). A site switches to Deployer as soon as
+   it is moved ("Moving dev or qa to Deployer"), with no change in GitHub.
+
+   **With Deployer** (`deploy.php`), each site's folder holds releases rather
+   than one checkout:
+
+   ```
+   ~/domains/<domain>/
+     current -> releases/42   # the document root is current/public
+     releases/40 41 42        # the last three releases
+     shared/.env
+     shared/storage/
+     shared/database/database.sqlite
+   ```
+
+   For each domain the action writes `VERSION` (`git describe`, plus `+pr<n>`
+   on dev), downloads the Deployer phar (checked against its SHA-256) and runs
+   `dep deploy`, which:
+   - rsyncs the checkout with the build artifact (`vendor`, `public/build`)
+     into a new folder under `releases/`, and links `.env` and `storage`
+     from `shared/` into it;
+   - stops if its `APP_KEY` is not a valid key (empty, or not `base64:` plus
+     32 bytes), which would make every page fail with "Unsupported cipher or
+     incorrect key length";
+   - puts the app in maintenance mode (`storage` is shared, so this takes
+     down the live release), migrates (`migrate:fresh --seed` on dev), runs
+     `optimize` and `event:cache` in the new release, points `current` at it,
+     brings the app back up, runs `queue:restart` and deletes all but the
+     last three releases;
+   - on failure, brings the app back up and leaves `current` on the previous
+     release;
+   - checks the site answers (below).
+
+   The server needs only PHP and rsync, and does not fetch from GitHub.
+   To go back to an earlier release, run `ln -nfs releases/<n> current` in
+   the site's folder. This does not undo migrations.
+
+   **In place** (a site not yet moved), the action:
    - rsyncs `vendor` and `public/build` to `~/domains/<domain>/`;
-   - fetches the exact commit on the server and `git reset --hard`s to it;
+   - fetches the exact commit on the server (with the `DEPLOY_GIT_KEY` key)
+     and `git reset --hard`s to it;
    - stops, before touching the site, if `.env` is missing or its `APP_KEY`
-     is not a valid key (empty, or not `base64:` plus 32 bytes), which would
-     make every page fail with "Unsupported cipher or incorrect key length";
+     is not a valid key, as above;
    - writes `VERSION` (`git describe`, plus `+pr<n>` on dev);
-   - puts the app in maintenance mode, migrates, runs `optimize`,
-     `event:cache` and `queue:restart`, and brings it back up;
+   - puts the app in maintenance mode, migrates (`migrate:fresh --seed` on
+     dev), runs `optimize`, `event:cache` and `queue:restart`, and brings it
+     back up;
    - checks the site answers (below).
 
    The production sites (`prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `blackwood`) have no SSH, so they are
@@ -59,6 +102,9 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      `composer install --no-dev --no-scripts` (the host disables
      `proc_open`, which Composer scripts need), checks the site's `.env` has a
      valid `APP_KEY` (as above), then `npm ci` and `npm run build`.
+     What happens next depends on whether the site's folder has
+     `shared/.env` (see "Moving a production site to releases"). Without
+     it the site is deployed in place, as follows.
      Only then does it put the app in maintenance mode (skipped on a site's
      first deploy, whose folder has no `vendor` for `artisan` to load yet),
      after first rsyncing `vendor` and `bootstrap` into the site's folder:
@@ -72,12 +118,23 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      those folders are left alone. Finally it runs `package:discover`,
      `migrate`, `optimize`, `event:cache` and `queue:restart`, and brings the
      app back up.
+   - With `shared/.env`, `.cpanel-release.sh` deploys the build as a new
+     release, in the same layout Deployer uses for dev and qa (Deployer
+     itself cannot run there, as it needs `proc_open`): it copies the build
+     into `releases/<n>`, links `.env` and `storage` from `shared/`, runs
+     `package:discover`, puts the app in maintenance mode, migrates, runs
+     `optimize` and `event:cache`, points `current` (the document root is
+     `current/public`) at the new release, runs `queue:restart`, brings the
+     app back up and deletes all but the last three releases. If a step
+     fails, the app is brought back up and `current` stays on the previous
+     release. The clone's own files are not served.
    - Everything the deploy adds to the site's folder (`vendor`,
-     `public/build`, `bootstrap/cache`, `VERSION`) is git-ignored, so the
+     `public/build`, `bootstrap/cache`, `VERSION`, and `releases`, `shared`,
+     `current` and `.dep` for a site on releases) is git-ignored, so the
      clone stays free of local changes, which cPanel requires before it
      deploys.
 
-   The pull updates the site's tracked files straight away, so until `down`
+   Deployed in place, the pull updates the site's tracked files straight away, so until `down`
    the live site runs the new code with the previous `vendor`, assets, caches
    and database schema. A failing task stops the rest; after `down`, the site
    stays in maintenance mode. The job prints the path of the
@@ -121,7 +178,7 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    refuses to run if `~/domains/<domain>/artisan` exists, so it cannot
    overwrite a folder that still holds the app.
 
-Dev and qa need only PHP and git on the server. Prod also builds there, with
+Dev and qa need PHP and rsync on the server, and git while they are deployed in place. Prod also builds there, with
 Composer and CloudLinux's Node 24 (`/opt/alt/alt-nodejs24`, which
 `.cpanel.yml` puts on `PATH`).
 
@@ -176,7 +233,7 @@ per environment and the rest once on the repository.
 | `DEPLOY_SSH_HOST`                   | `ssh.example.krystal.uk`        | SSH host.                                                                             |
 | `DEPLOY_SSH_PORT`                   | `722`                           | SSH port (Krystal uses 722).                                                          |
 | `DEPLOY_SSH_USER`                   | `readererer`                    | cPanel username.                                                                      |
-| `DEPLOY_GIT_KEY`                    | `github_readererer`             | File name, in the server's `~/.ssh/`, of the key the server fetches from GitHub with. |
+| `DEPLOY_GIT_KEY`                    | `github_readererer`             | File name, in the server's `~/.ssh/`, of the key the server fetches from GitHub with (in-place deploys only). |
 | `SSH_PRIVATE_KEY` (secret)          |                                 | Private key GitHub logs in to the server with.                                        |
 | `CPANEL_HOST` (production)          | `server.example.krystal.uk`     | cPanel host; the API is on port 2083.                                                 |
 | `CPANEL_USER` (production)          | `readererer`                    | The site's cPanel username.                                                           |
@@ -184,8 +241,9 @@ per environment and the rest once on the repository.
 | `CF_ACCESS_CLIENT_ID` (secret)      |                                 | Client ID of a Cloudflare Access service token, for sites behind Access.              |
 | `CF_ACCESS_CLIENT_SECRET` (secret)  |                                 | That service token's client secret.                                                   |
 
-The SSH values are not used by the production sites; `docs` still needs them. The old
-`DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD` and `DEPLOY_TOKEN`
+The SSH values are not used by the production sites; `docs` still needs them.
+`DEPLOY_GIT_KEY` is only read for sites deployed in place; once dev and qa are both on Deployer it
+and the server's GitHub deploy key can be deleted. The old `DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD` and `DEPLOY_TOKEN`
 settings are no longer read and can be deleted, along with `DEPLOY_TOKEN` in
 prod's `.env`.
 
@@ -202,7 +260,8 @@ then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
    `readererer-deploy.pub` as the public key, then **Manage** → **Authorize**.
    Put the contents of `readererer-deploy` in the `SSH_PRIVATE_KEY` secret and
    delete both local files.
-2. **Fetch key for the server.** In cPanel → **Terminal**, run
+2. **Fetch key for the server** (only for sites deployed in place). In
+   cPanel → **Terminal**, run
    `ssh-keygen -t ed25519 -N '' -f ~/.ssh/github_readererer` and
    `cat ~/.ssh/github_readererer.pub`. Add that as a read-only deploy key in
    GitHub → Settings → **Deploy keys**. `github_readererer` is the
@@ -273,30 +332,42 @@ document root `domains/readererer.blakey.family/public` before step 6.
 
 ### cPanel, once per site
 
+These steps set up dev or qa for Deployer. To deploy a dev or qa site in place instead, follow the
+production paths below (document root `domains/<domain>/public`, `.env` and the database in the
+site's folder) and run a deploy after step 1: it turns the folder into a git checkout of the
+commit, then stops because there is no `.env` yet.
+
 1. **Domain.** In **Domains** → **Create A New Domain**, enter the domain,
    untick *Share document root*, and set the document root to
-   `domains/<domain>/public`. Then run **SSL/TLS Status** → **Run AutoSSL**.
-2. **First deploy.** Run a deploy to the environment. It turns the folder
-   into a git checkout of the commit (no clone needed), then stops because
-   there is no `.env` yet. Delete any placeholder page cPanel put in
-   `public/` (such as `index.html`), as it would be served instead of the app.
+   `domains/<domain>/current/public` for dev and qa, or `domains/<domain>/public`
+   for a production site. Then run **SSL/TLS Status** → **Run AutoSSL**.
+2. **Folders (dev and qa).** Run
+   `mkdir -p ~/domains/<domain>/shared/database` and delete anything cPanel
+   put in `~/domains/<domain>` (such as `public/index.html`). Do not run a
+   deploy until `shared/.env` exists (step 4): without it the site is
+   deployed in place.
 3. **Database.** Each site needs its own database; dev's is wiped and reseeded
    on every deploy. For MySQL use **MySQL Database Wizard** to create a
    database and user with all privileges. For SQLite run
-   `touch ~/domains/<domain>/database/database.sqlite`.
-4. **`.env`.** `cp .env.example .env` in the site folder and set at least
+   `touch ~/domains/<domain>/shared/database/database.sqlite` (dev and qa) or
+   `touch ~/domains/<domain>/database/database.sqlite` (production).
+4. **`.env`.** Copy `.env.example` from the repository to `shared/.env` (dev
+   and qa) or `.env` (production) in the site folder and set at least
    `APP_ENV` (`dev`, `qa`, or `production` on prod, which Laravel treats
    specially), `APP_DEBUG=false` (except dev),
    `APP_URL=https://<domain>`, the `DB_*` values from step 3 (SQLite needs the
-   absolute path, `/home/<user>/domains/<domain>/database/database.sqlite`) and
-   the mail settings. On prod keep `APP_MAINTENANCE_DRIVER=file`. For `APP_KEY`, run
+   absolute path of the file from step 3, such as
+   `/home/<user>/domains/<domain>/shared/database/database.sqlite`) and
+   the mail settings. Keep `APP_MAINTENANCE_DRIVER=file`: on dev and qa
+   maintenance mode reaches the live release through the shared `storage`. For `APP_KEY`, run
    `php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"` and paste
    the output. Keep prod's existing key. Then re-run the deploy.
 
 5. **Cron.** Automatic reminder emails (the reminder time on the settings
    page) need Laravel's scheduler. In **Cron Jobs** add one that runs every
    minute:
-   `cd ~/domains/<domain> && php artisan schedule:run > /dev/null 2>&1`.
+   `cd ~/domains/<domain> && php artisan schedule:run > /dev/null 2>&1`
+   (on dev and qa, `cd ~/domains/<domain>/current`).
    Without it reminders can still be sent by hand from the term page. There
    are no queued jobs. Backups (Settings → Backups) also run from it. The scheduler also runs `health:check` every five
    minutes, which requests the site's own `/health` and shows the result on
@@ -324,7 +395,9 @@ document root `domains/readererer.blakey.family/public` before step 6.
      the site. There is no
      supervisor on cPanel, so add a cron job that runs every minute and starts
      the agent when it is not already running:
-     `cd ~/domains/<domain> && flock -n ~/nightwatch-<domain>.lock php artisan nightwatch:agent --silent > /dev/null 2>&1`.
+     `cd ~/domains/<domain> && flock -n ~/nightwatch-<domain>.lock php artisan nightwatch:agent --silent > /dev/null 2>&1`
+     (on dev and qa, `cd ~/domains/<domain>/current`; the agent keeps running
+     the release it started in until it is restarted).
      If the host stops long-running processes, the agent is down for up to a
      minute at a time and entries sent meanwhile are lost.
 7. **Backups.** Turn them on under **Settings → Backups**. Each backup is a
@@ -339,6 +412,46 @@ document root `domains/readererer.blakey.family/public` before step 6.
    `storage/app/public` with its `public/` folder, then bring it back up.
    `.env` is not in the backup; keep the site's `APP_KEY`, or the Google
    client secret and Membermojo password must be entered again.
+
+### Moving dev or qa to Deployer
+
+Once per site, in cPanel → **Terminal** (shown for `<domain>`):
+
+1. `php ~/domains/<domain>/artisan down --retry=5 --refresh=5`
+2. `mv ~/domains/<domain> ~/domains/<domain>.old && mkdir -p ~/domains/<domain>/shared/database`
+3. `mv ~/domains/<domain>.old/.env ~/domains/<domain>.old/storage ~/domains/<domain>/shared/`
+4. For SQLite, `mv ~/domains/<domain>.old/database/database.sqlite* ~/domains/<domain>/shared/database/`
+   and set `DB_DATABASE` in `shared/.env` to
+   `/home/<user>/domains/<domain>/shared/database/database.sqlite`.
+5. In **Domains** → **Manage**, set the document root to
+   `domains/<domain>/current/public`.
+6. Re-run the environment's latest deploy. It brings the site back up.
+7. Change the `schedule:run` (and Nightwatch agent) cron jobs to `cd` into
+   `~/domains/<domain>/current`, as in "cPanel, once per site".
+8. Check the site, then `rm -rf ~/domains/<domain>.old`.
+
+Until a site is moved, its deploys keep running in place.
+
+### Moving a production site to releases
+
+The production accounts have no Terminal, so this is done in cPanel's **File Manager** (turn on
+*Show Hidden Files* in its settings), shown for `<domain>`. Do it at a quiet time: uploads and
+logs written between steps 1 and 3 stay in the old `storage`.
+
+1. In `domains/<domain>`, create a folder `shared`, and copy `.env` and `storage` into it.
+   The database stays where it is: check `DB_DATABASE` in `shared/.env` is an absolute path.
+2. Re-run the site's latest deploy. It builds `releases/1` and points `current` at it; the site is
+   still served from the old folder.
+3. In **Domains** → **Manage**, set the document root to `domains/<domain>/current/public`.
+4. Change the `schedule:run` (and Nightwatch agent) cron jobs to `cd` into
+   `~/domains/<domain>/current`.
+5. Check the site. The old `.env`, `vendor` and `public/build` in `domains/<domain>` are no longer
+   used and can be deleted; delete nothing else there, as removing tracked files stops cPanel
+   deploying.
+
+To go back to an earlier release without a Terminal, set the document root to
+`domains/<domain>/releases/<n>/public`, and back to `current/public` before the next deploy,
+which keeps only the last three releases. This does not undo migrations.
 
 ### Rules (Settings → Rules → Rulesets → `main`)
 

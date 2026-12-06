@@ -1,5 +1,5 @@
 name: Deploy over SSH
-description: Rsyncs the build artifact, resets the server's checkout to this commit, migrates and checks the site answers.
+description: Deploys with Deployer when the site has been moved to the release layout (shared/.env exists), otherwise resets the site's checkout in place; then checks the site answers.
 
 inputs:
   domain:
@@ -13,7 +13,7 @@ inputs:
   ssh-private-key:
     required: true
   git-key:
-    description: Name of the key in the server's ~/.ssh that can fetch the repository.
+    description: Name of the key in the server's ~/.ssh that can fetch the repository. Only used by sites not yet moved to Deployer.
     required: true
   fresh-database:
     description: Run migrate:fresh --seed instead of migrate.
@@ -30,9 +30,32 @@ runs:
         chmod 600 ~/.ssh/deploy
         echo "SSH=ssh -i ~/.ssh/deploy -p ${{ inputs.ssh-port }} -o StrictHostKeyChecking=no" >> "$GITHUB_ENV"
         echo "HOST=${{ inputs.ssh-user }}@${{ inputs.ssh-host }}" >> "$GITHUB_ENV"
-    - shell: bash
+    - id: layout
+      shell: bash
+      run: |
+        method=$($SSH $HOST "test -s domains/${{ inputs.domain }}/shared/.env && echo deployer || echo classic")
+        echo "Deploying with: $method"
+        echo "method=$method" >> "$GITHUB_OUTPUT"
+    - if: steps.layout.outputs.method == 'deployer'
+      shell: bash
+      run: |
+        echo "$(git describe --tags --always)${{ github.event.pull_request.number && format('+pr{0}', github.event.pull_request.number) || '' }}" > VERSION
+        curl -sSLo "$RUNNER_TEMP/deployer.phar" https://github.com/deployphp/deployer/releases/download/v8.0.5/deployer.phar
+        echo "0026dfa73626a8ccde06222fe5fccf03e6d4a19e765914bb87d7d2cc21f3e57d  $RUNNER_TEMP/deployer.phar" | sha256sum -c
+    - if: steps.layout.outputs.method == 'deployer'
+      shell: bash
+      env:
+        APP_DOMAIN: ${{ inputs.domain }}
+        DEPLOY_SSH_HOST: ${{ inputs.ssh-host }}
+        DEPLOY_SSH_PORT: ${{ inputs.ssh-port }}
+        DEPLOY_SSH_USER: ${{ inputs.ssh-user }}
+        FRESH_DATABASE: ${{ inputs.fresh-database }}
+      run: php "$RUNNER_TEMP/deployer.phar" deploy site --no-interaction -v
+    - if: steps.layout.outputs.method == 'classic'
+      shell: bash
       run: rsync -rltz --delete -e "$SSH" vendor public/build --relative "$HOST:domains/${{ inputs.domain }}/"
-    - shell: bash
+    - if: steps.layout.outputs.method == 'classic'
+      shell: bash
       run: |
         $SSH $HOST bash -es <<'EOF'
           set -e
