@@ -22,7 +22,15 @@ runs:
         REPO: /home/${{ inputs.user }}/domains/${{ inputs.domain }}
       run: |
         test -n '${{ inputs.host }}' -a -n '${{ inputs.user }}' -a -n '${{ inputs.domain }}'
-        call() { curl -sS --fail-with-body --retry 3 -H "Authorization: $AUTH" "$API/$1"; }
+        call() {
+          for wait in 30 60 0; do
+            curl -sS --fail-with-body --retry 3 -H "Authorization: $AUTH" "$API/$1" > response || { cat response; return 1; }
+            jq -e . response > /dev/null 2>&1 && { cat response; return; }
+            [ "$wait" = 0 ] || { echo "::warning::The server's bot protection answered $1 with a verification page instead of JSON; retrying in ${wait}s." >&2; sleep "$wait"; }
+          done
+          echo "::error::The server's bot protection keeps answering the cPanel API with a verification page, so this runner's IP is being challenged. Re-run the job (it gets a new runner and IP), or ask the host to exempt the cPanel API (port 2083) from bot protection for this account." >&2
+          return 1
+        }
         call "VersionControl/update?repository_root=$REPO&branch=main" | tee update.json
         jq -e '.status == 1 and (.data.deployable | tostring) == "1"' update.json > /dev/null || { echo '::error::cPanel says the repository is not deployable (invalid .cpanel.yml or uncommitted changes in the clone).'; exit 1; }
         call "VersionControlDeployment/create?repository_root=$REPO" | tee deploy.json
