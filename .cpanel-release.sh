@@ -5,6 +5,11 @@
 set -euo pipefail
 
 test -d "$APP/shared/storage"
+if [ -d "$APP/current" ] && [ ! -L "$APP/current" ]; then
+    echo "$APP/current is a folder, not a link to a release (cPanel creates it when the document root is set before the first deploy). Delete it and deploy again." >&2
+    exit 1
+fi
+rm -f "$APP/current.new"
 mkdir -p "$APP/.dep" "$APP/releases"
 n=$(( $(cat "$APP/.dep/latest_release" 2>/dev/null || echo 0) + 1 ))
 release=$APP/releases/$n
