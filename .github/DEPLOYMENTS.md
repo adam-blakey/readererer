@@ -443,6 +443,8 @@ logs written between steps 1 and 3 stay in the old `storage`.
 2. Re-run the site's latest deploy. It builds `releases/1` and points `current` at it; the site is
    still served from the old folder.
 3. In **Domains** → **Manage**, set the document root to `domains/<domain>/current/public`.
+   Only do this after step 2: before `current` exists, cPanel creates it as a folder, and the
+   deploy then stops until you delete that folder.
 4. Change the `schedule:run` (and Nightwatch agent) cron jobs to `cd` into
    `~/domains/<domain>/current`.
 5. Check the site. The old `.env`, `vendor` and `public/build` in `domains/<domain>` are no longer

@@ -25,5 +25,6 @@ yarn-error.log
 /public/error_log
 /.dep
 /current
+/current.new
 /releases
 /shared
