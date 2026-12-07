@@ -170,3 +170,14 @@ test('setting the shared login asks for the admin\'s password', function () {
 
     expect($login->fresh()->username)->not->toBe('band');
 });
+
+test('the menu bar is only shown when it has entries', function () {
+    $login = make_user(UserRole::Ensemble, ['email' => null]);
+    $login->ensembles()->attach(Ensemble::factory()->create());
+
+    $this->actingAs($login)
+        ->get(route('dashboard'))->assertOk()->assertDontSee('id="navbar-menu"', false);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('dashboard'))->assertOk()->assertSee('id="navbar-menu"', false);
+});
