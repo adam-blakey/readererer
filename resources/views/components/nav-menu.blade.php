@@ -49,9 +49,9 @@
 				<span class="navbar-toggler-icon"></span>
 			</button>
 		@endif
-			<h1 class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3">
+			<h1 class="navbar-brand d-none-navbar-horizontal pe-0 pe-md-3">
 				<x-a :route="Auth::check() ? 'dashboard' : 'home'">
-					<img class="navbar-brand-image" src="{{ logo_url() }}">
+					<x-logo class="navbar-brand-image" />
 				</x-a>
 			</h1>
 		<div class="flex-row navbar-nav order-md-last">
