@@ -70,7 +70,7 @@
             <td style="vertical-align: top; padding: 0;">
                 <table style="border-collapse: collapse; width: 100%;">
                     <tr style="text-align: center; background-color: {{ $primaryColor }}; color: #f9fafb;">
-                        <th style="padding: 0.15em 0.4em; border: 2px solid black; width: 100%;">{{ __('Row :number', ['number' => $row]) }}</th>
+                        <th style="padding: 0.15em 0.4em; border: 2px solid black; width: 100%;">{{ $ensemble->seatRowName($row) }}</th>
                         <th style="padding: 0.15em 0.2em; border: 2px solid black; width: 22px;">{{ $termDate ? member_status_totals($rowMembers, $termDate, $ensemble)['attending'] : $rowMembers->count() }}</th>
                     </tr>
                     @foreach($rowMembers as $member)

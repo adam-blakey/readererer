@@ -90,11 +90,16 @@
                             </div>
                         </div>
 
-                        <div id="seating-rows">
+                        <div id="seating-rows" data-row-name-placeholder="{{ __('Row name (optional)') }}" data-row-name-label="{{ __('Name for row :row') }}">
                             @foreach($grouped_users as $row => $users)
                                 <div class="card mb-3 seating-row" data-row="{{ $row }}">
                                     <div class="card-header">
                                         <h2 class="card-title">{{ __('Row :number', ['number' => $row]) }}</h2>
+                                        @feature(\App\Features\SeatRowNames::class)
+                                            <div class="card-actions">
+                                                <input type="text" class="form-control form-control-sm seat-row-name" name="row_names[{{ $row }}]" value="{{ $ensemble->seat_row_names[$row] ?? '' }}" maxlength="50" placeholder="{{ __('Row name (optional)') }}" aria-label="{{ __('Name for row :row', ['row' => $row]) }}">
+                                            </div>
+                                        @endfeature
                                     </div>
                                     <div class="card-body">
                                         <div class="row min-h-2 drop-container">
