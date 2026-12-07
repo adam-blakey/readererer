@@ -12,7 +12,7 @@ test('admins see the health and security checks on the settings page', function 
         ->get(route('settings.edit'))
         ->assertOk()
         ->assertSee('Health and security checks')
-        ->assertSee('allow_url_fopen is off')
+        ->assertSee('The PHP curl extension is installed')
         ->assertSee('allow_url_include is off')
         ->assertSee('Set APP_DEBUG=false');
 });

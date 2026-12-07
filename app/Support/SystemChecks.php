@@ -17,7 +17,7 @@ class SystemChecks
 
         return array_values(array_filter([
             self::deploymentCheck(),
-            [__('allow_url_fopen is off'), ! self::iniEnabled('allow_url_fopen'), __('Set allow_url_fopen = Off in php.ini, so PHP\'s file functions cannot open remote URLs.')],
+            [__('The PHP curl extension is installed'), extension_loaded('curl'), __('Enable the curl extension in php.ini, which outgoing requests such as Google login, Membermojo and geocoding use.')],
             [__('allow_url_include is off'), ! self::iniEnabled('allow_url_include'), __('Set allow_url_include = Off in php.ini, so PHP cannot include code from remote URLs.')],
             [__('Debug mode is off'), ! config('app.debug'), __('Set APP_DEBUG=false in the site\'s .env, as error pages in debug mode show the configuration and secrets.')],
             [__('PHP errors are not displayed'), ! self::iniEnabled('display_errors'), __('Set display_errors = Off in php.ini, so errors are logged rather than shown to visitors.')],
