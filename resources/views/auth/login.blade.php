@@ -19,6 +19,9 @@
 					<div class="card card-md">
 						<div class="card-body">
 							<h2 class="mb-4 text-center h2">{{ __('Login to your account') }}</h2>
+							@if (session('status'))
+								<div class="alert alert-success" role="alert">{{ session('status') }}</div>
+							@endif
 							<form action="{{ route('login', request()->only('redirect', 'parameters')) }}" method="POST">
 								@csrf
 
