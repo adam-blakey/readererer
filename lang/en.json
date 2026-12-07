@@ -993,5 +993,16 @@
     "Optional times earlier on the same day, such as a rehearsal before a concert.": "Optional times earlier on the same day, such as a rehearsal before a concert.",
     "When and where": "When and where",
     "On the day": "On the day",
-    "Rota": "Rota"
+    "Rota": "Rota",
+    "Confirm email address changes": "Confirm email address changes",
+    "When members change their own email address, the new address only takes effect once they open a link emailed to it, and the old address is told about the change. Moderators and admins changing someone else's address still save it straight away.": "When members change their own email address, the new address only takes effect once they open a link emailed to it, and the old address is told about the change. Moderators and admins changing someone else's address still save it straight away.",
+    "Email address change requested": "Email address change requested",
+    "Someone asked to change the email address of your :app account to :email. It will only change once the link sent to that address is opened.": "Someone asked to change the email address of your :app account to :email. It will only change once the link sent to that address is opened.",
+    "If you did not ask for this, change your password and tell an administrator.": "If you did not ask for this, change your password and tell an administrator.",
+    "Confirm your new email address": "Confirm your new email address",
+    "Use the button below to make this the email address of your :app account. The link expires in :count minutes.": "Use the button below to make this the email address of your :app account. The link expires in :count minutes.",
+    "Confirm email address": "Confirm email address",
+    "If you did not ask to change your email address, then please ignore this message.": "If you did not ask to change your email address, then please ignore this message.",
+    "We have emailed a link to :email. Your email address will change once you open it.": "We have emailed a link to :email. Your email address will change once you open it.",
+    "Your email address is now :email.": "Your email address is now :email."
 }

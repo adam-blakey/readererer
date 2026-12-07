@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
+use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -39,7 +40,7 @@ class UpdateUserRequest extends FormRequest
             'remove_image' => ['sometimes', 'boolean'],
         ];
 
-        $rules['email'] = ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))];
+        $rules['email'] = ['required', 'email', 'max:255', new UniqueEmail($this->route('user'))];
 
         if ($this->user()->can('manage', $this->route('user'))) {
             if ($this->user()->isNot($this->route('user'))) {

@@ -74,6 +74,9 @@
         @error('reset_link')
             <div class="mt-3 alert alert-danger" role="alert">{{ $message }}</div>
         @enderror
+        @error('email')
+            <div class="mt-3 alert alert-danger" role="alert">{{ $message }}</div>
+        @enderror
     </div>
 
 	<div class="page-body">
