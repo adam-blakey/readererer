@@ -25,7 +25,7 @@ class TermDateController extends Controller
             'ensembles' => $ensembles,
             'show_attendance' => $show_attendance,
             'last_updated' => $show_attendance ? Attendance::where('term_date_id', $termDate->id)->latest()->first()?->created_at : null,
-            'page_name' => $termDate->schedule_label,
+            'page_name' => $termDate->display_name,
         ]);
     }
 }

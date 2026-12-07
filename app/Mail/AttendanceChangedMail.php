@@ -22,7 +22,7 @@ class AttendanceChangedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('Attendance changed — :name', ['name' => $this->termDate->name]),
+            subject: __('Attendance changed — :name', ['name' => $this->termDate->full_name]),
         );
     }
 

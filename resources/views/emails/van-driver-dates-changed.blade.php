@@ -9,7 +9,7 @@
 {{ __('The van driver rota has changed. You are next down to drive the van for:') }}
 
 @foreach($termDates as $termDate)
-- **{{ $termDate->name }}** ({{ $termDate->location_label }})
+- **{{ $termDate->full_name }}** ({{ $termDate->location_label }})
 @endforeach
 @endif
 

@@ -36,6 +36,9 @@
                                     {{ $td->date_label }}
                                 @endif
                             </x-term-date-link>
+                            @if ($td->custom_name)
+                                <div class="small text-secondary">{{ $td->custom_name }}</div>
+                            @endif
                         </td>
                         <td class="text-nowrap">{{ $td->time_label }}</td>
                         <td><x-location-link :location="$td->inferred_location" /></td>

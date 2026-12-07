@@ -7,7 +7,7 @@
 			$highlight = $ensemble ? $term_date->concert_ensembles->contains($ensemble) : $term_date->is_concert;
 			$passed = $term_date->isPassedFor(auth()->user());
 
-			$heading_tooltip = ($term_date->is_concert ? $term_date->concert_label : __('Rehearsal')) . ': ' . $term_date->schedule_label;
+			$heading_tooltip = ($term_date->custom_name ?? ($term_date->is_concert ? $term_date->concert_label : __('Rehearsal'))) . ': ' . $term_date->schedule_label;
 
 			$heading_tooltip .= ' — ' . __('Location: :location', ['location' => $term_date->location_label]);
 

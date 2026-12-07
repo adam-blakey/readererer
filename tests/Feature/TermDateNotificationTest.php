@@ -564,7 +564,7 @@ test('the date concerned links to the term date overview', function () {
 test('the send button previews the email in a modal only while the setting is on', function () {
     $termDate = make_notification_term_date();
     $admin = make_user(UserRole::Admin);
-    $subject = e(__('Attendance list — :name', ['name' => $termDate->name]));
+    $subject = e(__('Attendance list — :name', ['name' => $termDate->full_name]));
 
     $this->actingAs($admin)->get(route('term-dates.show', $termDate))
         ->assertOk()

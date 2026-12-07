@@ -21,8 +21,11 @@
 				<x-card>
 					<div class="card-header">
 						<div>
-							<h2 class="mb-1 card-title">{{ $term_date->name }}</h2>
+							<h2 class="mb-1 card-title">{{ $term_date->display_name }}</h2>
 							<div class="list-inline list-inline-dots mb-0 text-secondary">
+								@if ($term_date->custom_name)
+									<span class="list-inline-item">{{ $term_date->schedule_label }}</span>
+								@endif
 								<span class="list-inline-item">
 									@if ($term_date->is_concert)
 										<span class="badge bg-primary text-primary-fg">{{ $term_date->concert_label }}</span>

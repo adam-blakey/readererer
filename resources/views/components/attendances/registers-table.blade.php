@@ -30,7 +30,12 @@
 					$applicable_ensembles = $ensembles->filter(fn ($ensemble) => $term_date->appliesToEnsemble($ensemble));
 				@endphp
 				<tr>
-					<td><x-term-date-link :$term_date>{{ $term_date->date_label }}</x-term-date-link></td>
+					<td>
+						<x-term-date-link :$term_date>{{ $term_date->date_label }}</x-term-date-link>
+						@if ($term_date->custom_name)
+							<div class="small text-secondary">{{ $term_date->custom_name }}</div>
+						@endif
+					</td>
 					<td class="text-nowrap">{{ $term_date->time_label }}</td>
 					<td>
 						@if ($term_date->is_concert)

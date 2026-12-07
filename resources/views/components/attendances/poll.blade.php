@@ -104,6 +104,9 @@
 						@foreach ($term_dates as $term_date)
 							<a class="dropdown-item" href="{{ route('attendance.register.show', ['ensemble' => $ensemble, 'termDate' => $term_date]) }}">
 								{{ $term_date->date_label }}
+								@if ($term_date->custom_name)
+									<span class="text-secondary">{{ $term_date->custom_name }}</span>
+								@endif
 								@if ($term_date->is_concert)
 									<span class="ms-1 badge bg-primary-lt">{{ __('Concert') }}</span>
 								@endif
@@ -168,7 +171,7 @@
 					@endphp
 					<tr>
 						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
-							<span @class(['text-secondary text-decoration-line-through' => $term_date->isPassedFor(auth()->user())])>{{ $term_date->schedule_label }}</span>
+							<span @class(['text-secondary text-decoration-line-through' => $term_date->isPassedFor(auth()->user())])>{{ $term_date->full_name }}</span>
 							@if ($symbol = $location_symbols[$term_date->inferred_location?->id] ?? null)
 								<strong title="{{ $term_date->location_label }}">{{ $symbol }}</strong>
 							@endif

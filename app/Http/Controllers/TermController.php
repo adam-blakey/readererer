@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\TermDateNames;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -77,6 +78,7 @@ class TermController extends Controller
 
             'term_dates' => 'array',
             'term_dates.*.id' => 'nullable|integer',
+            'term_dates.*.name' => 'nullable|string|max:255',
             'term_dates.*.start_datetime' => 'required|date',
             'term_dates.*.end_datetime' => 'required|date',
             'term_dates.*.ensemble_ids' => 'array',
@@ -183,6 +185,7 @@ class TermController extends Controller
 
         foreach ($rows as $row) {
             $payload = array_filter([
+                'name' => $row['name'] ?? null,
                 'start_datetime' => $row['start_datetime'],
                 'end_datetime' => $row['end_datetime'],
                 'setup_group_id' => $row['setup_group_id'] ?? null,
@@ -195,6 +198,7 @@ class TermController extends Controller
             ], fn (string $key) => match ($key) {
                 'setup_group_id' => config('app.readererer_setup_groups'),
                 'van_driver_id' => config('app.readererer_van_drivers'),
+                'name' => TermDateNames::released(),
                 default => true,
             }, ARRAY_FILTER_USE_KEY);
 

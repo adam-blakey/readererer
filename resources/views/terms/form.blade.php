@@ -31,7 +31,7 @@
 							<h2 class="mb-0 card-heading">{{ __('Term details') }}</h2>
 						</div>
 						<div class="card-body">
-							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id']" />
+							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id']" />
 
 							<form action="{{ $form_route }}" id="term-edit-form" method="POST" data-dirty-check data-default-label="{{ __('Default: :location') }}" data-tbc-label="{{ __('TBC') }}">
 								@csrf
@@ -146,6 +146,7 @@
 												if ($prefillDates->isEmpty()) {
 													$prefillDates = ($term->term_dates ?? collect())->sortBy('start_datetime')->map(fn ($d) => [
 														'id' => $d->id,
+														'name' => $d->name,
 														'start_datetime' => $d->start_datetime?->format('Y-m-d\TH:i'),
 														'end_datetime' => $d->end_datetime?->format('Y-m-d\TH:i'),
 														'ensemble_ids' => $d->concert_ensembles->modelKeys(),
@@ -300,13 +301,15 @@
 				const ensembles = Array.from(row.querySelectorAll('[name$="[ensemble_ids][]"]:checked'), input => input.closest('label').textContent.trim());
 				const isSingle = row.querySelector('.form-selectgroup') === null;
 				const vanDriver = field(row, '[van_driver_id]');
+				const name = field(row, '[name]')?.value.trim();
 				const parts = [
+					name ? scheduleLabel(row) : '',
 					ensembles.length === 0 ? labels.rehearsal : (isSingle ? labels.concert : `${labels.concert}: ${ensembles.join(', ')}`),
 					field(row, '[location_id]').selectedOptions[0]?.text,
 					selectedText(field(row, '[setup_group_id]')),
 					vanDriver?.value ? labels.van_driver.replace(':name', selectedText(vanDriver)) : '',
 				];
-				row.querySelector('.term-date-title').textContent = scheduleLabel(row);
+				row.querySelector('.term-date-title').textContent = name || scheduleLabel(row);
 				row.querySelector('.term-date-summary').textContent = parts.filter(Boolean).join(' · ');
 				const isNew = row.dataset.new === '1';
 				const removed = !row.querySelector('.term-date-removed').classList.contains('d-none');
