@@ -79,8 +79,6 @@ class PollererImporter
 
     private array $instrumentFamilies;
 
-    private string $unusablePassword;
-
     public function __construct(private array $export, private User $admin, private bool $keepClockTimes = false)
     {
         $this->counts = array_fill_keys([
@@ -262,9 +260,14 @@ class PollererImporter
         ];
     }
 
+    private function unusablePassword(): string
+    {
+        // The lowest cost keeps large imports quick; a random 64-character password cannot be guessed at any cost.
+        return Hash::make(Str::password(64), ['rounds' => 4]);
+    }
+
     private function importRows(): void
     {
-        $this->unusablePassword = Hash::make(Str::password(64));
         $this->setupGroups = SetupGroup::pluck('id', 'week')->all();
         $this->instrumentFamilies = InstrumentFamily::pluck('id', 'name')->mapWithKeys(fn ($id, $name) => [mb_strtolower(trim($name)) => $id])->all();
 
@@ -385,7 +388,7 @@ class PollererImporter
                 'last_name' => trim((string) $row['last_name']),
                 'username' => $username ?? $this->generateUsername((string) $row['first_name'], (string) $row['last_name'], $id),
                 'email' => $email,
-                'password' => $this->unusablePassword,
+                'password' => $this->unusablePassword(),
                 'role' => $this->role($row),
                 'must_change_password' => false,
                 'deleted_at' => (int) $row['deleted'] ? now() : null,
@@ -576,7 +579,7 @@ class PollererImporter
             'last_name' => '',
             'username' => User::generateUniqueUsername($name, ''),
             'email' => $email,
-            'password' => $this->unusablePassword,
+            'password' => $this->unusablePassword(),
             'role' => UserRole::Guest,
             'must_change_password' => false,
         ]);

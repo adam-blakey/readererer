@@ -506,3 +506,12 @@ test('keeping clock times changes nothing when the timezones match', function ()
 
     expect(TermDate::whereDate('start_datetime', '2025-10-01')->firstOrFail()->start_datetime->format('H:i'))->toBe('19:00');
 });
+
+test('members without a Pollererer password each get a different random one', function () {
+    import_pollererer();
+
+    $hashes = User::withTrashed()->whereNotIn('username', ['alice.smith', 'concertband'])->pluck('password');
+
+    expect($hashes)->toHaveCount(User::withTrashed()->count() - 2)
+        ->and($hashes->unique())->toHaveCount($hashes->count());
+});
