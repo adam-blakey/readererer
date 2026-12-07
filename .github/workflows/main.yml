@@ -90,15 +90,11 @@ jobs:
           default_bump: minor
 
   deploy_prod:
-    needs: release_tag
+    needs: [release_tag, deploy_qa]
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: [prod]
-    concurrency: deploy-${{ matrix.environment }}
+    concurrency: deploy-prod
     environment:
-      name: ${{ matrix.environment }}
+      name: prod
       url: https://${{ vars.APP_DOMAIN }}
     steps: &deploy_cpanel
       - uses: actions/checkout@v7.0.1
@@ -112,8 +108,20 @@ jobs:
           token: ${{ secrets.CPANEL_TOKEN }}
           domain: ${{ vars.APP_DOMAIN }}
 
+  release:
+    needs: [release_tag, deploy_prod]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: softprops/action-gh-release@v3.0.4
+        with:
+          tag_name: ${{ needs.release_tag.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+
   deploy_nsw_beta:
-    needs: deploy_prod
+    needs: release
     runs-on: ubuntu-24.04
     concurrency: deploy-nsw-beta
     environment:
@@ -131,7 +139,7 @@ jobs:
     steps: *deploy_cpanel
 
   deploy_blackwood_beta:
-    needs: deploy_prod
+    needs: release
     runs-on: ubuntu-24.04
     concurrency: deploy-blackwood-beta
     environment:
@@ -147,18 +155,6 @@ jobs:
       name: blackwood
       url: https://${{ vars.APP_DOMAIN }}
     steps: *deploy_cpanel
-
-  release:
-    needs: [release_tag, deploy_qa, deploy_nsw, deploy_blackwood]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: softprops/action-gh-release@v3.0.4
-        with:
-          tag_name: ${{ needs.release_tag.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          generate_release_notes: true
 
   docs:
     needs: [deploy_nsw, deploy_blackwood]

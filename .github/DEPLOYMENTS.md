@@ -12,8 +12,8 @@ requests show no skipped release jobs.
 | `dev`            | Pull request opened / updated, and push to `main` | `migrate:fresh --seed` each time |
 | `qa`             | Push to `main`, after `dev`                       | `migrate`                        |
 | `prod`           | Push to `main`, after `qa`                        | `migrate`                        |
-| `nsw-beta`       | Push to `main`, after `prod`                      | `migrate`                        |
-| `blackwood-beta` | Push to `main`, after `prod`                      | `migrate`                        |
+| `nsw-beta`       | Push to `main`, after the GitHub release          | `migrate`                        |
+| `blackwood-beta` | Push to `main`, after the GitHub release          | `migrate`                        |
 | `nsw`            | Push to `main`, after `nsw-beta`                  | `migrate`                        |
 | `blackwood`      | Push to `main`, after `blackwood-beta`            | `migrate`                        |
 | `docs`           | Push to `main`, after every production site       | None (static files from `site/`) |
@@ -158,7 +158,7 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    is retried up to 5 times, 10 seconds apart, on a timeout, a refused
    connection or a 408, 429, 500, 502, 503 or 504. A failed check marks the
    deployment failed but does not roll it back: on `main` it stops the
-   environments after it, and for a production site it holds back the GitHub
+   environments after it, and for `qa` or `prod` it holds back the GitHub
    release.
 3. **Production releases** run as seven jobs on `main`:
    - **`release_tag`** runs in the `release` environment, whose wait timer
@@ -166,14 +166,14 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      progress, then works out the next version from the Conventional Commits
      since the last tag and pushes that tag, so that the servers'
      `git describe` names the release.
-   - **`deploy_prod`** deploys `prod`.
-   - **`deploy_nsw_beta`** then **`deploy_nsw`**, and **`deploy_blackwood_beta`**
-     then **`deploy_blackwood`**, deploy each ensemble's beta site once `prod`
-     has deployed and its live site once that beta site has. The two chains
-     are independent: a failure in one does not hold back the other.
+   - **`deploy_prod`** deploys `prod` once `qa` has deployed.
    - **`release`** publishes a GitHub release for the tag with generated
-     notes once qa and every site have deployed. If a site fails, the tag exists
+     notes once `prod` has deployed. If `qa` or `prod` fails, the tag exists
      without a release until its job is re-run.
+   - **`deploy_nsw_beta`** then **`deploy_nsw`**, and **`deploy_blackwood_beta`**
+     then **`deploy_blackwood`**, deploy each ensemble's beta site once the
+     release is published and its live site once that beta site has. The two
+     chains are independent: a failure in one does not hold back the other.
 4. **`docs`** runs after every environment has deployed. It rsyncs `site/`
    (following the logo symlink into `resources/images/`) to
    `~/domains/<domain>/public/`, deleting anything else in that folder. It
@@ -211,8 +211,8 @@ Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `bla
   ends cancel themselves). Optionally add Required reviewers. It gates every
   production site, so the wait timer formerly on `prod` moves here.
 - **`prod`**, **`nsw-beta`**, **`blackwood-beta`**, **`nsw`**, **`blackwood`** — Deployment
-  branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` finishes, the
-  beta sites once `prod` has, each live site once its beta site has). Add Required reviewers
+  branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` and `qa` finish,
+  the beta sites once the release is published, each live site once its beta site has). Add Required reviewers
   to `nsw` and `blackwood` to approve each live release by hand.
 - **`docs`** — Deployment branches: `main` only.
 
