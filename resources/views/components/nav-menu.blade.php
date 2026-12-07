@@ -94,7 +94,7 @@
 		</div>
 	</div>
 </header>
-@auth
+@if ($number_of_accessible_nav_items > 0)
 	<div class="navbar-expand-md">
 		<div class="collapse navbar-collapse" id="navbar-menu">
 			<div class="navbar navbar-light">
@@ -121,4 +121,4 @@
 			</div>
 		</div>
 	</div>
-@endauth
+@endif
