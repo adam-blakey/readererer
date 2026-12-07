@@ -431,6 +431,19 @@ test('settings that are not migrated yet leave the config at its defaults', func
     expect(GeneralSettings::applied())->toBeFalse();
 });
 
+test('settings are skipped while no database can be reached', function () {
+    config([
+        'database.connections.unreachable' => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 1, 'database' => 'none', 'username' => 'none', 'password' => ''],
+        'database.default' => 'unreachable',
+    ]);
+    app()->forgetInstance(GeneralSettings::class);
+
+    GeneralSettings::applyToConfig();
+    config(['database.default' => 'sqlite']);
+
+    expect(GeneralSettings::applied())->toBeFalse();
+});
+
 test('a failed settings load is not mistaken for settings that are not migrated yet', function () {
     DB::beforeExecuting(function (string $query) {
         if (str_contains($query, 'from "settings"')) {
