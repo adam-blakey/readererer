@@ -16,7 +16,7 @@ requests show no skipped release jobs.
 | `blackwood-beta` | Push to `main`, after the GitHub release          | `migrate`                        |
 | `nsw`            | Push to `main`, after `nsw-beta`                  | `migrate`                        |
 | `blackwood`      | Push to `main`, after `blackwood-beta`            | `migrate`                        |
-| `docs`           | Push to `main`, after every production site       | None (static files from `site/`) |
+| `docs`           | Push to `main`, after `prod`                      | None (static files from `site/`) |
 
 `prod`, `nsw-beta`, `blackwood-beta`, `nsw` and `blackwood` are production sites
 (`readererer-prod.blakey.family`, `attendance-beta.nsw.org.uk` and the domains in the other
@@ -174,7 +174,7 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      then **`deploy_blackwood`**, deploy each ensemble's beta site once the
      release is published and its live site once that beta site has. The two
      chains are independent: a failure in one does not hold back the other.
-4. **`docs`** runs after every environment has deployed. It rsyncs `site/`
+4. **`docs`** runs once `prod` has deployed, alongside `release`. It rsyncs `site/`
    (following the logo symlink into `resources/images/`) to
    `~/domains/<domain>/public/`, deleting anything else in that folder. It
    refuses to run if `~/domains/<domain>/artisan` exists, so it cannot
@@ -218,8 +218,8 @@ Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `bla
 
 To add another production site, create its environment with the variables
 below, set it up in cPanel as in "cPanel Git deployment, once per production
-site", and add a job for it to `main.yml` like `deploy_nsw_beta` (a beta site, after `deploy_prod`) or
-`deploy_nsw` (a live site, after its beta site), and make the last job of each chain a `needs` of `release` and `docs`.
+site", and add a job for it to `main.yml` like `deploy_nsw_beta` (a beta site, after `release`) or
+`deploy_nsw` (a live site, after its beta site).
 
 ### Variables and secret
 
