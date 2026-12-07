@@ -102,7 +102,8 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      deleted at the end, to save inodes), writes `VERSION`, runs
      `composer install --no-dev --no-scripts` (the host disables
      `proc_open`, which Composer scripts need), checks the site's `.env` has a
-     valid `APP_KEY` (as above), then `npm ci` (with its cache inside the build folder) and `npm run build`,
+     valid `APP_KEY` (as above), then `npm ci --ignore-scripts` (so no package's install script runs on the
+     server; with its cache inside the build folder) and `npm run build`,
      and deletes `node_modules` and that cache.
      What happens next depends on whether the site's folder has
      `shared/.env` (see "Moving a production site to releases"). Without
@@ -189,7 +190,11 @@ then deploys, so no run is cancelled for a newer one. Only the production
 release (`release_tag`) cancels itself when a newer `main` run is in progress.
 
 Fork pull requests and Dependabot pull requests build and test but do not
-deploy (they have no access to the secrets).
+deploy (they have no access to the secrets). A pull request from this
+repository deploys to dev only when the repository owner opened it and the
+owner also triggered the run (`github.actor`), so a pull request opened by
+another collaborator, or a push by one to the owner's pull request, builds
+and tests without deploying.
 
 `dev` is shared: whichever pull request or `main` push deployed last is what
 is on dev.
@@ -237,6 +242,7 @@ per environment and the rest once on the repository.
 | `DEPLOY_SSH_USER`                   | `readererer`                    | cPanel username.                                                                      |
 | `DEPLOY_GIT_KEY`                    | `github_readererer`             | File name, in the server's `~/.ssh/`, of the key the server fetches from GitHub with (in-place deploys only). |
 | `SSH_PRIVATE_KEY` (secret)          |                                 | Private key GitHub logs in to the server with.                                        |
+| `SSH_KNOWN_HOSTS`                   | `[ssh.example.krystal.uk]:722 ssh-ed25519 AAAA…` | The server's host key lines, so SSH checks it is talking to the real server. |
 | `CPANEL_HOST` (production)          | `server.example.krystal.uk`     | cPanel host; the API is on port 2083.                                                 |
 | `CPANEL_USER` (production)          | `readererer`                    | The site's cPanel username.                                                           |
 | `CPANEL_TOKEN` (secret, production) |                                 | A cPanel API token for that account.                                                  |
@@ -244,6 +250,16 @@ per environment and the rest once on the repository.
 | `CF_ACCESS_CLIENT_SECRET` (secret)  |                                 | That service token's client secret.                                                   |
 
 The SSH values are not used by the production sites; `docs` still needs them.
+
+`SSH_KNOWN_HOSTS` turns on host key checking (`StrictHostKeyChecking=yes`) for
+dev, qa and docs. Get it by running `ssh-keyscan -p 722 ssh.example.krystal.uk`
+(your host and port) and keep only the lines whose fingerprints
+(`ssh-keygen -lf <file>`) match the ones the host publishes or that you
+see when logging in from a trusted machine; a key scanned over the
+network is only as trustworthy as that check. Paste the lines, one per
+line, as a repository variable. While it is unset the jobs warn and skip
+the check, as before. If the server's host key changes, update the
+variable or the deploys stop.
 `DEPLOY_GIT_KEY` is only read for sites deployed in place; once dev and qa are both on Deployer it
 and the server's GitHub deploy key can be deleted. The old `DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD` and `DEPLOY_TOKEN`
 settings are no longer read and can be deleted, along with `DEPLOY_TOKEN` in
