@@ -978,5 +978,10 @@
     "Username or email": "Username or email",
     "Your username or email address": "Your username or email address",
     "Log in with email address": "Log in with email address",
-    "Lets members log in with their email address as well as their username. It applies to everyone whatever roles or ensembles are chosen, because nobody is logged in yet on the login page.": "Lets members log in with their email address as well as their username. It applies to everyone whatever roles or ensembles are chosen, because nobody is logged in yet on the login page."
+    "Lets members log in with their email address as well as their username. It applies to everyone whatever roles or ensembles are chosen, because nobody is logged in yet on the login page.": "Lets members log in with their email address as well as their username. It applies to everyone whatever roles or ensembles are chosen, because nobody is logged in yet on the login page.",
+    ":member matches :user by the email address :email": ":member matches :user by the email address :email",
+    "Linked to existing users by email address": "Linked to existing users by email address",
+    "Not linked: matched only by email address": "Not linked: matched only by email address",
+    "Check each is the same person: they get the member's details and ensemble.": "Check each is the same person: they get the member's details and ensemble.",
+    "The scheduled download never links users by email address. Check each is the same person, then upload the members download above to link them.": "The scheduled download never links users by email address. Check each is the same person, then upload the members download above to link them."
 }

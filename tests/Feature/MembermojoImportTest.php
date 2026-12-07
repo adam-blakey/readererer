@@ -105,6 +105,39 @@ test('a member is matched by email first and by Membermojo ID afterwards, keepin
         ->and($report['counts'])->toMatchArray(['Users created' => 0, 'Users updated' => 1, 'Users unchanged' => 2]);
 });
 
+test('an upload lists the users it links by email address', function () {
+    $existing = make_user(UserRole::Member, ['email' => 'helper@example.com', 'first_name' => 'Old', 'last_name' => 'Name']);
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->post('/settings/membermojo/preview', ['export' => UploadedFile::fake()->createWithContent('members.csv', membermojo_csv()), 'overwrite' => '1']);
+
+    $this->actingAs($admin)->get('/settings/membermojo')
+        ->assertSee('Linked to existing users by email address')
+        ->assertSee('matches Old Name by the email address helper@example.com');
+    expect($existing->refresh()->membermojo_id)->toBeNull();
+});
+
+test('the scheduled download never links a user by email address, and lists the match instead', function () {
+    configure_membermojo_download();
+    Http::fake([
+        'membermojo.co.uk/band/signin_password' => Http::response(''),
+        'membermojo.co.uk/band/membership/download_members' => Http::response(membermojo_csv()),
+    ]);
+    $member = make_user(UserRole::Member, ['email' => 'helper@example.com', 'first_name' => 'Old', 'last_name' => 'Name', 'phone_number' => '111']);
+
+    $this->artisan('membermojo:sync')->assertSuccessful();
+
+    $status = app(GeneralSettings::class)->refresh()->membermojo_status;
+    expect($member->refresh()->only(['membermojo_id', 'first_name', 'phone_number']))->toBe(['membermojo_id' => null, 'first_name' => 'Old', 'phone_number' => '111'])
+        ->and($member->ensembles)->toBeEmpty()
+        ->and(User::where('email', 'helper@example.com')->count())->toBe(1)
+        ->and($status['counts']['Users created'])->toBe(2)
+        ->and($status['email_matches'])->toHaveCount(1);
+    $this->actingAs(make_user(UserRole::Admin))->get('/settings/membermojo')
+        ->assertSee('Not linked: matched only by email address')
+        ->assertSee('matches Old Name by the email address helper@example.com');
+});
+
 test('with overwrite off only empty details are filled in', function () {
     $existing = make_user(UserRole::Member, ['email' => 'email@example.com', 'first_name' => 'Kept', 'phone_number' => null, 'address_line1' => null]);
 

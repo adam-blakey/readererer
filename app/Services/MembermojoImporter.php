@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Imports the members.csv download of a Membermojo site, matching rows to users by Membermojo ID and then by email.
+ * Imports the members.csv download of a Membermojo site, matching rows to users by Membermojo ID and then, unless linkByEmail is off, by email.
  */
 class MembermojoImporter
 {
@@ -62,10 +62,12 @@ class MembermojoImporter
 
     private array $unmatchedGroups = [];
 
+    private array $emailMatches = [];
+
     /**
      * @param  array<int, array<string, string>>  $rows
      */
-    public function __construct(private array $rows, private bool $overwrite = true, private bool $archiveLeavers = false) {}
+    public function __construct(private array $rows, private bool $overwrite = true, private bool $archiveLeavers = false, private bool $linkByEmail = true) {}
 
     /**
      * Reads the CSV into rows keyed by heading, throwing a validation error on the "export" field when it is not a members download.
@@ -168,6 +170,8 @@ class MembermojoImporter
             'counts' => $this->counts,
             'warnings' => array_values(array_unique($this->warnings)),
             'leavers' => $leavers,
+            'email_matches' => $this->emailMatches,
+            'linked_by_email' => $this->linkByEmail,
         ];
     }
 
@@ -185,6 +189,12 @@ class MembermojoImporter
                 ->whereNull('membermojo_id')
                 ->where('role', '!=', UserRole::Ensemble)
                 ->first();
+
+            if ($user && ! $this->linkByEmail) {
+                $this->emailMatches[] = $this->emailMatch($name, $user);
+
+                return;
+            }
         }
 
         if ($user?->trashed()) {
@@ -197,6 +207,10 @@ class MembermojoImporter
             $this->warnings[] = __('Membermojo member :id has no name, so it was left out.', ['id' => $id]);
 
             return;
+        }
+
+        if ($user && $user->membermojo_id === null) {
+            $this->emailMatches[] = $this->emailMatch($name, $user);
         }
 
         if ($email && User::withTrashed()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->when($user, fn ($query) => $query->whereKeyNot($user->id))->exists()) {
@@ -233,6 +247,11 @@ class MembermojoImporter
         }
 
         $this->importMembership($user, $row);
+    }
+
+    private function emailMatch(string $name, User $user): string
+    {
+        return __(':member matches :user by the email address :email', ['member' => $name, 'user' => $user->name, 'email' => $user->email]);
     }
 
     private function hasColumn(array $row, string $heading): bool

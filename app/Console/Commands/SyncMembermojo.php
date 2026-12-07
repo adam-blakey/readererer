@@ -25,8 +25,8 @@ class SyncMembermojo extends Command
 
         try {
             $rows = MembermojoImporter::parse($client->download());
-            $report = (new MembermojoImporter($rows, (bool) config('services.membermojo.overwrite')))->import();
-            $status = ['ok' => true, 'counts' => $report['counts'], 'warnings' => $report['warnings'], 'leavers' => $report['leavers']];
+            $report = (new MembermojoImporter($rows, (bool) config('services.membermojo.overwrite'), linkByEmail: false))->import();
+            $status = ['ok' => true] + $report;
             Log::info('Membermojo sync finished', ['counts' => $report['counts'], 'warnings' => count($report['warnings'])]);
         } catch (Throwable $e) {
             $status = ['ok' => false, 'error' => match (true) {
