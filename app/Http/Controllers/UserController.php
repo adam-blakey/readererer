@@ -343,7 +343,6 @@ class UserController extends Controller
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),
-            'remember_token' => Str::random(60),
             'must_change_password' => $request->boolean('must_change_password'),
         ])->save();
 
