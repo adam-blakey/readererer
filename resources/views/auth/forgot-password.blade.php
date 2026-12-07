@@ -12,6 +12,10 @@
 
 			<div class="card-body">
 				<h2 class="mb-4 text-center h2">{{ __('Forgot password') }}</h2>
+				<x-forms.error-summary :fields="['email']" />
+				@if (session('status'))
+					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
+				@endif
 				<p class="mb-4 text-secondary">{{ __('Enter your email address and your password will be reset and emailed to you.') }}</p>
 				<div class="mb-3">
 					<label class="form-label" for="email">{{ __('Email address') }}</label>

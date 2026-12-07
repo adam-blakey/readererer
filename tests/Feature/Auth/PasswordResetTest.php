@@ -19,7 +19,10 @@ test('reset password link can be requested', function () {
 
     $user = User::factory()->create();
 
-    $this->post('/forgot-password', ['email' => $user->email]);
+    $this->followingRedirects()
+        ->from('/forgot-password')
+        ->post('/forgot-password', ['email' => $user->email])
+        ->assertSee(__(Password::RESET_LINK_SENT));
 
     Notification::assertSentTo($user, EmailLink::class, fn (EmailLink $notification) => $notification->type === EmailLinkType::ResetPassword);
 });
@@ -58,6 +61,8 @@ test('password can be reset with valid token', function () {
         $response
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('login'));
+
+        $this->get(route('login'))->assertSee(__(Password::PASSWORD_RESET));
 
         return true;
     });
