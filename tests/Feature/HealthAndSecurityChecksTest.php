@@ -67,3 +67,17 @@ test('a SQLite database passes the database check', function () {
 
     expect(collect(SystemChecks::all())->firstWhere(0, 'The database is a SQLite file on this server'))->not->toBeNull();
 });
+
+test('the deployment check shows the release number and when it was deployed', function () {
+    $release = sys_get_temp_dir().'/readererer-'.uniqid().'/releases/42';
+    mkdir($release, recursive: true);
+    file_put_contents($release.'/VERSION', 'v1.2.3');
+    touch($release.'/VERSION', mktime(14, 5, 0, 12, 7, 2026));
+    config(['app.timezone' => date_default_timezone_get(), 'app.readererer_twenty_four_hour_clock' => true]);
+
+    expect(SystemChecks::deploymentCheck($release))->toBe(['Deployment 42, deployed 7 December 2026, 14:05', true, ''])
+        ->and(SystemChecks::deploymentCheck(dirname($release, 2)))->toBeNull();
+
+    rename($release, dirname($release, 2).'/site');
+    expect(SystemChecks::deploymentCheck(dirname($release, 2).'/site')[0])->toBe('Last deployed 7 December 2026, 14:05');
+});

@@ -16,6 +16,7 @@ class SystemChecks
         $heartbeat = Cache::get(self::SCHEDULER_HEARTBEAT);
 
         return array_values(array_filter([
+            self::deploymentCheck(),
             [__('allow_url_fopen is off'), ! self::iniEnabled('allow_url_fopen'), __('Set allow_url_fopen = Off in php.ini, so PHP\'s file functions cannot open remote URLs.')],
             [__('allow_url_include is off'), ! self::iniEnabled('allow_url_include'), __('Set allow_url_include = Off in php.ini, so PHP cannot include code from remote URLs.')],
             [__('Debug mode is off'), ! config('app.debug'), __('Set APP_DEBUG=false in the site\'s .env, as error pages in debug mode show the configuration and secrets.')],
@@ -29,6 +30,21 @@ class SystemChecks
             self::databaseCheck(),
             self::redisCheck(),
         ]));
+    }
+
+    /** A release folder's name is its deployment number; VERSION is rewritten on every deploy, so its age is the deploy time. */
+    public static function deploymentCheck(?string $path = null): ?array
+    {
+        $path ??= base_path();
+
+        if (! is_file($path.'/VERSION')) {
+            return null;
+        }
+
+        $time = Carbon::createFromTimestamp(filemtime($path.'/VERSION'), config('app.timezone'))->format('j F Y, '.time_format());
+        $number = basename(dirname($path)) === 'releases' ? basename($path) : null;
+
+        return [$number ? __('Deployment :number, deployed :time', ['number' => $number, 'time' => $time]) : __('Last deployed :time', ['time' => $time]), true, ''];
     }
 
     private static function databaseCheck(): array
