@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,6 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (ValidationException $e) {
             Log::info('Validation failed', ['fields' => array_keys($e->errors())]);
+        });
+        $exceptions->render(function (HttpExceptionInterface $e) {
+            if (in_array($e->getStatusCode(), [403, 419, 429], true)) {
+                Log::warning('Request refused', ['status' => $e->getStatusCode()]);
+            }
         });
         $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
             if (! $request->user() && $request->isMethod('GET') && ! $request->expectsJson()) {

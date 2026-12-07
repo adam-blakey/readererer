@@ -15,6 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon as SupportCarbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
@@ -245,6 +246,7 @@ class User extends Authenticatable
         }
 
         unset($recovery_codes[$index]);
+        Log::notice('Two-factor recovery code used', ['user_id' => $this->id, 'remaining' => count($recovery_codes)]);
         $this->forceFill(['two_factor_recovery_codes' => array_values($recovery_codes)])->save();
 
         return true;

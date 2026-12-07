@@ -89,7 +89,10 @@ class AppServiceProvider extends ServiceProvider
                 session()->put('two_factor.pending', true);
             }
         });
-        Event::listen(Failed::class, fn (Failed $event) => Log::warning('Login failed', ['user_id' => $event->user?->getAuthIdentifier()]));
+        Event::listen(Failed::class, fn (Failed $event) => Log::warning('Login failed', [
+            'user_id' => $event->user?->getAuthIdentifier(),
+            'identifier_hash' => substr(hash_hmac('sha256', strtolower(trim((string) ($event->credentials['username'] ?? $event->credentials['email'] ?? ''))), (string) config('app.key')), 0, 12),
+        ]));
         Event::listen(Lockout::class, fn () => Log::warning('Login locked out after too many attempts'));
         Event::listen(PasswordReset::class, fn (PasswordReset $event) => Log::info('Password reset', ['user_id' => $event->user->getAuthIdentifier()]));
 
