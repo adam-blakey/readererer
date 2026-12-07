@@ -25,6 +25,7 @@ class SystemChecks
             [__('Uploaded images can be served'), file_exists(public_path('storage')), __('Run php artisan storage:link.')],
             [__('Storage folders are writable'), is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')), __('Let the web server write to storage and bootstrap/cache.')],
             self::schedulerCheck(),
+            self::backupCheck(),
             self::databaseCheck(),
             self::redisCheck(),
         ]));
@@ -56,6 +57,15 @@ class SystemChecks
             (bool) $lastRun?->gte(now()->subMinutes(5)),
             __('Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.'),
         ];
+    }
+
+    private static function backupCheck(): ?array
+    {
+        if (! config('app.readererer_backups')) {
+            return null;
+        }
+
+        return [__('Backups are encrypted'), filled(config('backup.backup.password')), __('Set BACKUP_ARCHIVE_PASSWORD in the site\'s .env, as backups contain the whole database.')];
     }
 
     private static function databaseCheck(): array

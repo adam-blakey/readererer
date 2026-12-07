@@ -911,6 +911,8 @@
     "The site address uses HTTPS": "The site address uses HTTPS",
     "Set APP_URL in the site's .env to the https:// address, which links in emails use.": "Set APP_URL in the site's .env to the https:// address, which links in emails use.",
     "Session cookies are only sent over HTTPS": "Session cookies are only sent over HTTPS",
+    "Backups are encrypted": "Backups are encrypted",
+    "Set BACKUP_ARCHIVE_PASSWORD in the site's .env, as backups contain the whole database.": "Set BACKUP_ARCHIVE_PASSWORD in the site's .env, as backups contain the whole database.",
     "Set SESSION_SECURE_COOKIE=true in the site's .env.": "Set SESSION_SECURE_COOKIE=true in the site's .env.",
     "Uploaded images can be served": "Uploaded images can be served",
     "Run php artisan storage:link.": "Run php artisan storage:link.",

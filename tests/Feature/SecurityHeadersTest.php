@@ -56,3 +56,17 @@ it('leaves out image hosts that could break the policy', function () {
         ->toContain("img-src 'self' data:;")
         ->not->toContain('evil');
 });
+
+it('sends a Referrer-Policy, and HSTS only over HTTPS', function () {
+    expect($this->get('/login')->headers->get('Referrer-Policy'))->toBe('strict-origin-when-cross-origin')
+        ->and($this->get('/login')->headers->has('Strict-Transport-Security'))->toBeFalse()
+        ->and($this->get('https://localhost/login')->headers->get('Strict-Transport-Security'))->toBe('max-age=31536000; includeSubDomains');
+});
+
+it('does not allow http image origins', function () {
+    $user = make_user(attributes: ['image' => 'http://cdn.example.org/me.png']);
+
+    expect($this->actingAs($user)->get(route('users.show', $user))->headers->get('Content-Security-Policy'))
+        ->toContain("img-src 'self' data:;")
+        ->not->toContain('cdn.example.org');
+});
