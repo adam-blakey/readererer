@@ -27,7 +27,7 @@
 			'abbreviate_surnames' => [__('Shorten surnames in seating plan PDFs'), __('Shows each member by their first name and the initials of their surname, such as "Adam B".')],
 		],
 		__('Email') => [
-			'log_emails' => [__('Log emails instead of sending them'), __('Writes emails to storage/logs/emails.log rather than sending them. Use this on test sites so members are not emailed.')],
+			'log_emails' => [__('Log emails instead of sending them'), __('Writes emails to storage/logs/emails-*.log rather than sending them. Use this on test sites so members are not emailed.')],
 			'email_previews' => [__('Preview emails before sending them'), __('The buttons that send an email for a date first show the email in a popup, with a button there to send it.')],
 		],
 		__('Analytics') => [
