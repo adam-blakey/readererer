@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\UserRole;
+use App\Features\LoginWithEmail;
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Pennant\Feature;
 
 class LoginRequest extends FormRequest
 {
@@ -31,7 +35,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('username', 'password'), $this->boolean('remember_me'))) {
+        if (! Auth::attempt($this->credentials(), $this->boolean('remember_me'))) {
             RateLimiter::hit($this->throttleKey());
             RateLimiter::hit($this->ipThrottleKey());
 
@@ -41,6 +45,23 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /** @return array<string, mixed> */
+    private function credentials(): array
+    {
+        $credentials = $this->only('username', 'password');
+
+        if (! Feature::active(LoginWithEmail::class) || User::where('username', $credentials['username'])->exists()) {
+            return $credentials;
+        }
+
+        $ids = User::whereRaw('lower(email) = ?', [Str::lower($credentials['username'])])
+            ->where('role', '!=', UserRole::Ensemble)
+            ->limit(2)
+            ->pluck('id');
+
+        return $ids->count() === 1 ? ['id' => $ids->first(), 'password' => $credentials['password']] : $credentials;
     }
 
     /** @throws ValidationException */

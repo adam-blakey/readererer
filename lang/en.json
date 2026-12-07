@@ -976,5 +976,9 @@
     "Seating row names": "Seating row names",
     "Lets a seating plan give a row its own name, such as \"Strings\", shown in place of \"Row A\" on its PDFs. It applies to everyone whatever roles or ensembles are chosen, because the PDFs are also emailed.": "Lets a seating plan give a row its own name, such as \"Strings\", shown in place of \"Row A\" on its PDFs. It applies to everyone whatever roles or ensembles are chosen, because the PDFs are also emailed.",
     "Row name (optional)": "Row name (optional)",
-    "Name for row :row": "Name for row :row"
+    "Name for row :row": "Name for row :row",
+    "Username or email": "Username or email",
+    "Your username or email address": "Your username or email address",
+    "Log in with email address": "Log in with email address",
+    "Lets members log in with their email address as well as their username. It applies to everyone whatever roles or ensembles are chosen, because nobody is logged in yet on the login page.": "Lets members log in with their email address as well as their username. It applies to everyone whatever roles or ensembles are chosen, because nobody is logged in yet on the login page."
 }
