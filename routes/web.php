@@ -115,7 +115,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/monitoring', [MonitoringController::class, 'index'])->name('settings.monitoring')->can('edit.settings');
     Route::get('/settings/monitoring/logs', [MonitoringController::class, 'logs'])->name('settings.monitoring.logs')->can('edit.settings');
     Route::get('/settings/import', [PollererImportController::class, 'create'])->name('settings.import')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
-    Route::post('/settings/import/preview', [PollererImportController::class, 'preview'])->name('settings.import.preview')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
+    Route::post('/settings/import/preview', [PollererImportController::class, 'preview'])->name('settings.import.preview')->can('edit.settings');
     Route::post('/settings/import', [PollererImportController::class, 'store'])->name('settings.import.store')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::middleware(ConfirmPasswordForSensitiveChanges::class)->group(function () {
         Route::get('/settings/membermojo', [MembermojoController::class, 'create'])->name('settings.membermojo')->can('edit.settings');
