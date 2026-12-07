@@ -3,10 +3,12 @@
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -418,4 +420,30 @@ test('backup settings reject invalid values', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->put(route('settings.update'), settings_payload(['backup_time' => '25:00', 'backup_keep_days' => '0', 'backup_email' => 'not an email']))
         ->assertSessionHasErrors(['backup_time', 'backup_keep_days', 'backup_email']);
+});
+
+test('settings that are not migrated yet leave the config at its defaults', function () {
+    Schema::drop('settings');
+    app()->forgetInstance(GeneralSettings::class);
+
+    GeneralSettings::applyToConfig();
+
+    expect(GeneralSettings::applied())->toBeFalse();
+});
+
+test('a failed settings load is not mistaken for settings that are not migrated yet', function () {
+    DB::beforeExecuting(function (string $query) {
+        if (str_contains($query, 'from "settings"')) {
+            throw new QueryException('sqlite', $query, [], new PDOException('database is locked'));
+        }
+    });
+    app()->forgetInstance(GeneralSettings::class);
+
+    GeneralSettings::applyToConfig();
+})->throws(QueryException::class);
+
+test('settings that load are marked as loaded', function () {
+    GeneralSettings::applyToConfig();
+
+    expect(GeneralSettings::applied())->toBeTrue();
 });
