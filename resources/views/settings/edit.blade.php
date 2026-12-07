@@ -65,9 +65,9 @@
 			@php($failed = collect($checks)->reject(fn ($check) => $check[1])->count())
 			<div class="card mb-3">
 				<div class="card-header border-bottom-0">
-					<button aria-controls="system-checks" aria-expanded="false" class="btn btn-ghost-secondary px-2" data-bs-target="#system-checks" data-bs-toggle="collapse" type="button">
+					<button aria-controls="system-checks" aria-expanded="false" class="btn btn-ghost px-2" data-bs-target="#system-checks" data-bs-toggle="collapse" type="button">
 						<x-icon name="chevron-down" />
-						<h3 class="card-title text-body">{{ __('Health and security checks') }}</h3>
+						<h3 class="card-title">{{ __('Health and security checks') }}</h3>
 					</button>
 					<div class="card-actions">
 						@if ($failed)
