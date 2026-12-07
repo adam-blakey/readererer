@@ -36,7 +36,7 @@ class UpdateEnsembleRequest extends FormRequest
             ],
             'seating_plan_enabled' => ['sometimes', 'boolean'],
             'show' => ['sometimes', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'dimensions:max_width=6000,max_height=6000', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_image' => ['sometimes', 'boolean'],
             'admins' => ['nullable', 'array'],
             'admins.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at')->whereNot('role', UserRole::Ensemble->value)],
