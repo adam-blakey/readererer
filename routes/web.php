@@ -96,7 +96,8 @@ Route::post('/attendance/register/{ensemble:slug}/{termDate}', [AttendanceRegist
 Route::get('/ensembles/{ensemble}/seating-plan/{termDate}/download', [SeatingPlanController::class, 'download'])
     ->name('ensembles.seating-plan.download')
     ->withoutScopedBindings()
-    ->can('view', 'ensemble');
+    ->can('view', 'ensemble')
+    ->can('view', 'termDate');
 
 Route::get('/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController::class, 'download'])
     ->name('ensembles.seating-plan.download-generic')
