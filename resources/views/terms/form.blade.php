@@ -88,8 +88,8 @@
 												<h3 class="card-title mb-0 me-auto">{{ __('Term dates') }}</h3>
 												<div class="btn-list">
 													<button class="btn" type="button" aria-controls="repeat-dates-panel" aria-expanded="false" data-bs-target="#repeat-dates-panel" data-bs-toggle="collapse"><x-icon name="repeat" /> {{ __('Add repeating dates') }}</button>
-													<button class="btn btn-ghost-secondary" id="expand-term-dates" type="button">{{ __('Expand all') }}</button>
-													<button class="btn btn-ghost-secondary" id="collapse-term-dates" type="button">{{ __('Collapse all') }}</button>
+													<button class="btn btn-ghost" id="expand-term-dates" type="button">{{ __('Expand all') }}</button>
+													<button class="btn btn-ghost" id="collapse-term-dates" type="button">{{ __('Collapse all') }}</button>
 												</div>
 											</div>
 											<div class="card card-sm mb-3 collapse" id="repeat-dates-panel">

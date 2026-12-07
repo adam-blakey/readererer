@@ -13,9 +13,9 @@
     @endif
     @php($open = empty($date['id']) || $errors->has('term_dates.'.$i.'.*'))
     <div class="card-header flex-wrap gap-2 py-2 border-bottom-0">
-        <button class="btn btn-ghost-secondary px-2 term-date-toggle" type="button" aria-expanded="{{ $open ? 'true' : 'false' }}">
+        <button class="btn btn-ghost px-2 term-date-toggle" type="button" aria-expanded="{{ $open ? 'true' : 'false' }}">
             <x-icon name="chevron-down" />
-            <span class="text-body fw-bold term-date-title">{{ $orig?->display_name ?? __('New date') }}</span>
+            <span class="fw-bold term-date-title">{{ $orig?->display_name ?? __('New date') }}</span>
         </button>
         <span class="badge bg-green-lt d-none term-date-new">{{ __('New') }}</span>
         <span class="badge bg-azure-lt d-none term-date-changed">{{ __('Changed') }}</span>

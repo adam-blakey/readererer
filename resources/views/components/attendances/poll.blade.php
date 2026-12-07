@@ -237,7 +237,7 @@
 								@php
 									$last_updated = $member->lastAttendanceUpdateIn($ensemble);
 								@endphp
-								<a class="btn btn-sm btn-ghost-secondary ms-auto d-print-none" href="{{ route('attendance.poll.history', ['ensemble' => $ensemble, 'term' => $term, 'user' => $member]) }}" aria-label="{{ __('View edit history for :name', ['name' => $member->name]) }}" title="{{ __('View edit history') }}" data-bs-toggle="tooltip">
+								<a class="btn btn-sm btn-ghost text-secondary ms-auto d-print-none" href="{{ route('attendance.poll.history', ['ensemble' => $ensemble, 'term' => $term, 'user' => $member]) }}" aria-label="{{ __('View edit history for :name', ['name' => $member->name]) }}" title="{{ __('View edit history') }}" data-bs-toggle="tooltip">
 									<x-icon name="history" />
 									{{ $last_updated?->diffForHumans(short: true) ?? __('Never') }}
 								</a>
