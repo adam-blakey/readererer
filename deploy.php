@@ -26,6 +26,7 @@ task('readererer:check_layout', function () {
 task('deploy:update_code', function () {
     upload(__DIR__.'/', '{{release_path}}', ['progress_bar' => false, 'options' => [
         '--exclude=/.git', '--exclude=/.github', '--exclude=/docs', '--exclude=/site', '--exclude=/tests', '--exclude=/node_modules',
+        '--no-times', '--checksum', '--link-dest='.parse('{{deploy_path}}/current/'),
     ]]);
 });
 
