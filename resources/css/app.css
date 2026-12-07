@@ -146,3 +146,31 @@
     flex-grow: 1;
     min-width: 0;
 }
+
+.tblr-illustrations-primary {
+    fill: var(--tblr-illustrations-primary, var(--tblr-primary, #0455A4));
+}
+
+.tblr-illustrations-skin {
+    fill: var(--tblr-illustrations-skin, #FFCB9D);
+}
+
+:where(.theme-dark, [data-bs-theme="dark"]) .tblr-illustrations-computer-fix-a { fill: black; opacity: 0.07; }
+:where(.theme-dark, [data-bs-theme="dark"]) .tblr-illustrations-computer-fix-b { fill: #1A2030; }
+:where(.theme-dark, [data-bs-theme="dark"]) .tblr-illustrations-computer-fix-c { fill: #232B41; }
+:where(.theme-dark, [data-bs-theme="dark"]) .tblr-illustrations-computer-fix-d { fill: #454C5E; }
+
+.location-map-pin {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -100%) scale(1.75);
+    transform-origin: bottom center;
+}
+
+.settings-logo-preview {
+    max-height: 3rem;
+}
+
+.settings-favicon-preview {
+    max-height: 2rem;
+}

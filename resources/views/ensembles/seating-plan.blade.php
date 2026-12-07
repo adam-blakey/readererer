@@ -43,7 +43,7 @@
                                                 </x-a>
                                             @endforeach
                                         @endforeach
-                                        <div class="dropdown-item disabled" id="download-no-results" style="display: none;">{{ __('No matching dates.') }}</div>
+                                        <div class="dropdown-item disabled d-none" id="download-no-results">{{ __('No matching dates.') }}</div>
                                     </div>
                                 </div>
                             @endif

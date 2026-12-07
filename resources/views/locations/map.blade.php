@@ -22,7 +22,7 @@
                 @if ($draggable)
                     <div class="position-relative overflow-hidden" data-location-map data-latitude="{{ $centre->latitude ?? 0 }}" data-longitude="{{ $centre->longitude ?? 0 }}" data-zoom="{{ $centre ? $zoom : 2 }}" data-tile-url="{{ App\Http\Middleware\AddSecurityHeaders::allowImage('https://tile.openstreetmap.org/{z}/{x}/{y}.png') }}" role="application" aria-label="{{ __('Map: drag to move the pin') }}" style="height: {{ $height }}px; touch-action: none; cursor: grab">
                         <div data-location-map-tiles></div>
-                        <span class="position-absolute text-red" style="left: 50%; top: 50%; transform: translate(-50%, -100%) scale(1.75); transform-origin: bottom center"><x-icon name="map-pin" /></span>
+                        <span class="position-absolute text-red location-map-pin"><x-icon name="map-pin" /></span>
                         <div class="btn-group-vertical position-absolute top-0 start-0 m-2">
                             <button class="btn btn-icon" type="button" data-location-map-zoom="1" aria-label="{{ __('Zoom in') }}"><x-icon name="plus" /></button>
                             <button class="btn btn-icon" type="button" data-location-map-zoom="-1" aria-label="{{ __('Zoom out') }}"><x-icon name="minus" /></button>
@@ -41,7 +41,7 @@
                                 <img alt="" class="position-absolute" height="256" loading="lazy" src="{{ App\Http\Middleware\AddSecurityHeaders::allowImage("https://tile.openstreetmap.org/{$zoom}/{$column}/{$row}.png") }}" style="left: calc(50% + {{ round($column * 256 - $x) }}px); top: calc(50% + {{ round($row * 256 - $y) }}px)" width="256">
                             @endfor
                         @endfor
-                        <span class="position-absolute text-red" style="left: 50%; top: 50%; transform: translate(-50%, -100%) scale(1.75); transform-origin: bottom center"><x-icon name="map-pin" /></span>
+                        <span class="position-absolute text-red location-map-pin"><x-icon name="map-pin" /></span>
                         <a class="position-absolute bottom-0 end-0 bg-body bg-opacity-75 px-1 small" href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© {{ __('OpenStreetMap contributors') }}</a>
                     </div>
                 @else

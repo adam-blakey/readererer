@@ -40,7 +40,6 @@
         @php
             $option_value = (string) $option_value;
             $option_class = color_name_to_css_class($option_value);
-            $option_hex = color_name_to_hex($option_value);
         @endphp
         <div class="col-auto">
             <label class="form-colorinput" title="{{ $option_label }}">
@@ -53,10 +52,7 @@
                     @required($required)
                     @checked($selected === $option_value)
                 >
-                <span
-                    @class(['form-colorinput-color', 'bg-'.$option_class => $option_class !== null])
-                    @if ($option_hex) style="background-color: {{ $option_hex }}" @endif
-                ></span>
+                <span @class(['form-colorinput-color', 'bg-'.$option_class => $option_class !== null])></span>
             </label>
         </div>
     @endforeach

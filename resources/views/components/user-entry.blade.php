@@ -17,7 +17,7 @@
         <div class="text-truncate">
             {{ $user->name }}
             @if ($draggable)
-                <span class="seating-position-changed" data-bs-toggle="tooltip" style="display: none;" title="{{ __('Moved since the seating plan was last saved') }}">*</span>
+                <span class="seating-position-changed d-none" data-bs-toggle="tooltip" title="{{ __('Moved since the seating plan was last saved') }}">*</span>
             @endif
         </div>
         <div class="mt-1 small text-muted text-truncate">
@@ -29,7 +29,7 @@
     </div>
     @if ($show_seating_position)
         <div class="ms-auto align-self-center">
-                <span class="badge bg-secondary-lt text-decoration-line-through seating-position-original" data-bs-toggle="tooltip" style="display: none;" title="{{ __('Seat as last saved') }}"></span>
+                <span class="badge bg-secondary-lt text-decoration-line-through seating-position-original d-none" data-bs-toggle="tooltip" title="{{ __('Seat as last saved') }}"></span>
                 <span class="badge bg-blue-lt seating-position" data-bs-toggle="tooltip" title="{{ __('Seat: row letter and place in the row') }}"></span>
         </div>
     @endif

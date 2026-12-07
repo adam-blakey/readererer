@@ -41,7 +41,7 @@ test('each swatch carries its palette colour', function () {
     $normalised = preg_replace('/\s+/', ' ', $html);
 
     foreach (Color::cases() as $case) {
-        expect($normalised)->toContain('class="form-colorinput-color bg-'.$case->value.'" style="background-color: '.$case->hex().'"');
+        expect($normalised)->toContain('class="form-colorinput-color bg-'.$case->value.'"');
     }
 });
 
