@@ -3,10 +3,12 @@
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -434,4 +436,30 @@ test('Google registration is limited to the guest and member roles on a domain o
         ->assertSessionHasErrors(['google_register_domain' => __('Public email providers cannot be used, because anyone can have an address there. Use your organisation\'s own domain.')]);
 
     $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('value="'.UserRole::Admin->value.'" @selected', false);
+});
+
+test('settings that are not migrated yet leave the config at its defaults', function () {
+    Schema::drop('settings');
+    app()->forgetInstance(GeneralSettings::class);
+
+    GeneralSettings::applyToConfig();
+
+    expect(GeneralSettings::applied())->toBeFalse();
+});
+
+test('a failed settings load is not mistaken for settings that are not migrated yet', function () {
+    DB::beforeExecuting(function (string $query) {
+        if (str_contains($query, 'from "settings"')) {
+            throw new QueryException('sqlite', $query, [], new PDOException('database is locked'));
+        }
+    });
+    app()->forgetInstance(GeneralSettings::class);
+
+    GeneralSettings::applyToConfig();
+})->throws(QueryException::class);
+
+test('settings that load are marked as loaded', function () {
+    GeneralSettings::applyToConfig();
+
+    expect(GeneralSettings::applied())->toBeTrue();
 });

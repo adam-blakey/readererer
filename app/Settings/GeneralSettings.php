@@ -4,6 +4,7 @@ namespace App\Settings;
 
 use Illuminate\Database\QueryException;
 use Illuminate\Database\SQLiteDatabaseDoesNotExistException;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelSettings\Exceptions\MissingSettings;
 use Spatie\LaravelSettings\Settings;
@@ -168,12 +169,27 @@ class GeneralSettings extends Settings
         return ['google_client_secret', 'membermojo_password', 'membermojo_cookies'];
     }
 
+    private static bool $applied = false;
+
+    public static function applied(): bool
+    {
+        return self::$applied;
+    }
+
     public static function applyToConfig(): void
     {
+        self::$applied = false;
+
         try {
             $settings = app(static::class)->toArray();
-        } catch (QueryException|SQLiteDatabaseDoesNotExistException|MissingSettings) {
+        } catch (SQLiteDatabaseDoesNotExistException|MissingSettings) {
             return; // Not migrated yet, e.g. during the first deploy.
+        } catch (QueryException $exception) {
+            if (rescue(fn () => Schema::hasTable('settings'), true, false)) {
+                throw $exception;
+            }
+
+            return;
         }
 
         foreach (array_filter($settings, fn ($value) => $value !== null) as $key => $value) {
@@ -185,5 +201,7 @@ class GeneralSettings extends Settings
                 config([$config_key => $value]);
             }
         }
+
+        self::$applied = true;
     }
 }
