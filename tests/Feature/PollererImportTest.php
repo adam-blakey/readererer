@@ -24,9 +24,12 @@ const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 beforeEach(function () {
     Storage::fake('public');
     Storage::fake('local');
-    Http::fake(['*' => Http::response(base64_decode(ONE_PIXEL_PNG), 200, ['Content-Type' => 'image/png'])]);
+    Http::fake(['*' => fn () => Http::response(base64_decode(ONE_PIXEL_PNG), 200, ['Content-Type' => 'image/png'])]);
     config(['app.timezone' => 'Europe/London']);
+    PollererImporter::$hostResolver = fn () => ['93.184.216.34'];
 });
+
+afterEach(fn () => PollererImporter::$hostResolver = null);
 
 function pollererer_export(?callable $change = null): array
 {
@@ -351,6 +354,39 @@ test('a failed image download keeps the address and warns', function () {
     expect(Ensemble::where('slug', 'concert-band')->value('image'))->toBe('https://example.com/band.png')
         ->and(app(GeneralSettings::class)->logo)->toBeNull()
         ->and($report['warnings'])->toContain('The image for Concert Band could not be downloaded from https://example.com/band.png, so it links to that address instead.');
+});
+
+test('images on internal addresses are not requested', function (string $host, ?string $resolvesTo) {
+    PollererImporter::$hostResolver = fn () => [$resolvesTo];
+
+    $report = import_pollererer(fn (&$export) => $export['tables']['ensembles'][0]['image'] = "http://{$host}/band.png");
+
+    Http::assertNothingSent();
+    expect($report['warnings'])->toContain("The image for Concert Band could not be downloaded from http://{$host}/band.png, so it links to that address instead.");
+})->with([
+    'loopback' => ['127.0.0.1', null],
+    'metadata' => ['169.254.169.254', null],
+    'private' => ['10.0.0.5', null],
+    'ipv6 loopback' => ['[::1]', null],
+    'name resolving to private' => ['internal.example.org', '192.168.1.10'],
+]);
+
+test('redirects are not followed', function () {
+    Http::swap(new Factory);
+    Http::fake(['*' => Http::response('', 302, ['Location' => 'http://127.0.0.1/x.png'])]);
+
+    import_pollererer();
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
+    expect(Ensemble::where('slug', 'concert-band')->value('image'))->toBe('https://example.com/band.png');
+});
+
+test('an oversized image is refused', function () {
+    config(['app.readererer_image_max_kilobytes' => 0]);
+
+    import_pollererer();
+
+    expect(Ensemble::where('slug', 'concert-band')->value('image'))->toBe('https://example.com/band.png');
 });
 
 test('a download that is not an image is refused', function () {
