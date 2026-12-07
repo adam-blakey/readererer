@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Support\SystemChecks;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\ViewErrorBag;
 
 test('admins see the health and security checks on the settings page', function () {
     config(['app.debug' => true]);
@@ -81,3 +82,20 @@ test('the deployment check shows the release number and when it was deployed', f
     rename($release, dirname($release, 2).'/site');
     expect(SystemChecks::deploymentCheck(dirname($release, 2).'/site')[0])->toBe('Last deployed 7 December 2026, 14:05');
 });
+
+test('the checks sit above the settings while one fails and below them once all pass', function (bool $passed, array $order) {
+    $this->actingAs(make_user(UserRole::Admin));
+
+    $this->view('settings.edit', [
+        'page_name' => 'Settings',
+        'has_uploaded_logo' => false,
+        'has_uploaded_favicon' => false,
+        'has_google_client_secret' => false,
+        'latest_backup' => null,
+        'checks' => [['Debug mode is off', $passed, 'Set APP_DEBUG=false']],
+        'errors' => new ViewErrorBag,
+    ])->assertSeeInOrder($order);
+})->with([
+    'a check fails' => [false, ['Health and security checks', 'Save settings']],
+    'all checks pass' => [true, ['Save settings', 'Health and security checks']],
+]);
