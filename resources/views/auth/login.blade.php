@@ -75,9 +75,6 @@
 							</x-a>
 						</div>
 					</div>
-					<div class="mt-3 text-center text-secondary">
-						{{ __("Don't have an account yet?") }} <a href="./sign-up.html" tabindex="7">{{ __('Sign up') }}</a>
-					</div>
 				</div>
 			</div>
 		</x-card-row>
