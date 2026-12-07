@@ -2,10 +2,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const rowsContainer = document.getElementById('seating-rows');
     let draggedItem = null;
     let positionsUpdated = false;
+    let rowNamesUpdated = false;
 
     window.onbeforeunload = function (e) {
-        return positionsUpdated ? 1 : null;
+        return positionsUpdated || rowNamesUpdated ? 1 : null;
     }
+
+    document.addEventListener('input', (e) => {
+        if (e.target.classList.contains('seat-row-name')) {
+            rowNamesUpdated = true;
+        }
+    });
 
     function assignedRows() {
         return Array.from(rowsContainer.querySelectorAll('.seating-row'));
@@ -22,6 +29,20 @@ document.addEventListener('DOMContentLoaded', function () {
         title.className = 'card-title';
         title.textContent = `Row ${letter}`;
         header.appendChild(title);
+
+        if (rowsContainer.querySelector('.seat-row-name')) {
+            const actions = document.createElement('div');
+            actions.className = 'card-actions';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'form-control form-control-sm seat-row-name';
+            input.name = `row_names[${letter}]`;
+            input.maxLength = 50;
+            input.placeholder = rowsContainer.dataset.rowNamePlaceholder;
+            input.setAttribute('aria-label', rowsContainer.dataset.rowNameLabel.replace(':row', letter));
+            actions.appendChild(input);
+            header.appendChild(actions);
+        }
 
         const body = document.createElement('div');
         body.className = 'card-body';
@@ -301,9 +322,18 @@ document.addEventListener('DOMContentLoaded', function () {
         dataInput.value = JSON.stringify(seatingPlan);
         form.appendChild(dataInput);
 
+        document.querySelectorAll('.seat-row-name').forEach(input => {
+            const nameInput = document.createElement('input');
+            nameInput.type = 'hidden';
+            nameInput.name = input.name;
+            nameInput.value = input.value;
+            form.appendChild(nameInput);
+        });
+
         document.body.appendChild(form);
         // Saving is an intentional navigation; don't trigger the unsaved-changes prompt.
         positionsUpdated = false;
+        rowNamesUpdated = false;
         form.submit();
     });
 

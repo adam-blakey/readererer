@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Attributes\Icon;
 use App\Enums\UserRole;
+use App\Features\SeatRowNames;
 use App\Traits\HasImage;
 use App\Traits\HasPropertyIcons;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -69,6 +70,7 @@ class Ensemble extends Model
         return [
             'show' => 'boolean',
             'seating_plan_enabled' => 'boolean',
+            'seat_row_names' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -157,6 +159,13 @@ class Ensemble extends Model
     public function hasSeatingPlan(): bool
     {
         return $this->users()->wherePivotNotNull('seat_row')->exists();
+    }
+
+    public function seatRowName(string $row): string
+    {
+        $name = SeatRowNames::released() ? ($this->seat_row_names[$row] ?? null) : null;
+
+        return filled($name) ? $name : __('Row :number', ['number' => $row]);
     }
 
     public function seatingPlanPdf(?TermDate $termDate = null): SeatingPlanPdf
