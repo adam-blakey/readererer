@@ -1,4 +1,4 @@
-@props(['page_name', 'must_change_password', 'needs_current_password'])
+@props(['page_name', 'must_change_password'])
 
 <x-layout :show_nav_menu="! $must_change_password" :show_page_header="false">
 	<div class="container py-4 container-tight">
@@ -12,21 +12,14 @@
 					<p class="mb-4 text-center text-secondary">{{ __('You need to choose a new password before you can continue.') }}</p>
 				@endif
 
-				<x-forms.error-summary :fields="['current_password', 'password', 'password_confirmation']" />
+				<x-forms.error-summary :fields="['password', 'password_confirmation']" />
 				@if (session('status'))
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif
 
-				@if ($needs_current_password)
-					<div class="mb-3">
-						<label class="form-label" for="current_password">{{ __('Current password') }}</label>
-						<input autocomplete="current-password" autofocus class="form-control" id="current_password" name="current_password" required type="password">
-						<x-forms.input-error :messages="$errors->get('current_password')" />
-					</div>
-				@endif
 				<div class="mb-3">
 					<label class="form-label" for="password">{{ __('New password') }}</label>
-					<input autocomplete="new-password" @unless ($needs_current_password) autofocus @endunless class="form-control" id="password" name="password" required type="password">
+					<input autocomplete="new-password" autofocus class="form-control" id="password" name="password" required type="password">
 					<x-forms.input-error :messages="$errors->get('password')" />
 				</div>
 				<div class="mb-3">
