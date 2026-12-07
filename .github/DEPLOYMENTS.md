@@ -216,7 +216,7 @@ Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `bla
 To add another production site, create its environment with the variables
 below, set it up in cPanel as in "cPanel Git deployment, once per production
 site", and add a job for it to `main.yml` like `deploy_nsw_beta` (a beta site, after `deploy_prod`) or
-`deploy_nsw` (a live site, after its beta site), adding it to the `needs` of `release` and `docs`.
+`deploy_nsw` (a live site, after its beta site), and make the last job of each chain a `needs` of `release` and `docs`.
 
 ### Variables and secret
 

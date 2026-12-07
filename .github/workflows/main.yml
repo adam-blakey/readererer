@@ -113,7 +113,7 @@ jobs:
           domain: ${{ vars.APP_DOMAIN }}
 
   deploy_nsw_beta:
-    needs: [release_tag, deploy_prod]
+    needs: deploy_prod
     runs-on: ubuntu-24.04
     concurrency: deploy-nsw-beta
     environment:
@@ -122,7 +122,7 @@ jobs:
     steps: *deploy_cpanel
 
   deploy_nsw:
-    needs: [release_tag, deploy_nsw_beta]
+    needs: deploy_nsw_beta
     runs-on: ubuntu-24.04
     concurrency: deploy-nsw
     environment:
@@ -131,7 +131,7 @@ jobs:
     steps: *deploy_cpanel
 
   deploy_blackwood_beta:
-    needs: [release_tag, deploy_prod]
+    needs: deploy_prod
     runs-on: ubuntu-24.04
     concurrency: deploy-blackwood-beta
     environment:
@@ -140,7 +140,7 @@ jobs:
     steps: *deploy_cpanel
 
   deploy_blackwood:
-    needs: [release_tag, deploy_blackwood_beta]
+    needs: deploy_blackwood_beta
     runs-on: ubuntu-24.04
     concurrency: deploy-blackwood
     environment:
@@ -149,7 +149,7 @@ jobs:
     steps: *deploy_cpanel
 
   release:
-    needs: [release_tag, deploy_qa, deploy_prod, deploy_nsw_beta, deploy_nsw, deploy_blackwood_beta, deploy_blackwood]
+    needs: [release_tag, deploy_qa, deploy_nsw, deploy_blackwood]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -161,7 +161,7 @@ jobs:
           generate_release_notes: true
 
   docs:
-    needs: [deploy_prod, deploy_nsw_beta, deploy_nsw, deploy_blackwood_beta, deploy_blackwood]
+    needs: [deploy_nsw, deploy_blackwood]
     runs-on: ubuntu-24.04
     concurrency: deploy-docs
     environment:
