@@ -12,10 +12,10 @@ requests show no skipped release jobs.
 | `dev`            | Pull request opened / updated, and push to `main` | `migrate:fresh --seed` each time |
 | `qa`             | Push to `main`, after `dev`                       | `migrate`                        |
 | `prod`           | Push to `main`, after `qa`                        | `migrate`                        |
-| `nsw-beta`       | Push to `main`, after `qa`, alongside `prod`      | `migrate`                        |
-| `blackwood-beta` | Push to `main`, after `qa`, alongside `prod`      | `migrate`                        |
-| `nsw`            | Push to `main`, after both beta sites             | `migrate`                        |
-| `blackwood`      | Push to `main`, after both beta sites             | `migrate`                        |
+| `nsw-beta`       | Push to `main`, after `prod`                      | `migrate`                        |
+| `blackwood-beta` | Push to `main`, after `prod`                      | `migrate`                        |
+| `nsw`            | Push to `main`, after `nsw-beta`                  | `migrate`                        |
+| `blackwood`      | Push to `main`, after `blackwood-beta`            | `migrate`                        |
 | `docs`           | Push to `main`, after every production site       | None (static files from `site/`) |
 
 `prod`, `nsw-beta`, `blackwood-beta`, `nsw` and `blackwood` are production sites
@@ -160,18 +160,17 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    deployment failed but does not roll it back: on `main` it stops the
    environments after it, and for a production site it holds back the GitHub
    release.
-3. **Production releases** run as five jobs on `main`:
+3. **Production releases** run as seven jobs on `main`:
    - **`release_tag`** runs in the `release` environment, whose wait timer
      batches merges. It cancels the run if a newer `main` run is in
      progress, then works out the next version from the Conventional Commits
      since the last tag and pushes that tag, so that the servers'
      `git describe` names the release.
    - **`deploy_prod`** deploys `prod`.
-   - **`deploy_beta`** deploys `nsw-beta` and `blackwood-beta` (a matrix; one
-     failing does not stop the other) once `prod` has deployed.
-   - **`deploy_live`** deploys the live sites `nsw` and `blackwood` (a matrix
-     likewise) once both beta sites have deployed, so a failing beta holds
-     back both live sites.
+   - **`deploy_nsw_beta`** then **`deploy_nsw`**, and **`deploy_blackwood_beta`**
+     then **`deploy_blackwood`**, deploy each ensemble's beta site once `prod`
+     has deployed and its live site once that beta site has. The two chains
+     are independent: a failure in one does not hold back the other.
    - **`release`** publishes a GitHub release for the tag with generated
      notes once qa and every site have deployed. If a site fails, the tag exists
      without a release until its job is re-run.
@@ -213,14 +212,14 @@ Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `bla
   production site, so the wait timer formerly on `prod` moves here.
 - **`prod`**, **`nsw-beta`**, **`blackwood-beta`**, **`nsw`**, **`blackwood`** — Deployment
   branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` finishes, the
-  beta sites once `prod` has, the live sites once both beta sites have). Add Required reviewers
+  beta sites once `prod` has, each live site once its beta site has). Add Required reviewers
   to `nsw` and `blackwood` to approve each live release by hand.
 - **`docs`** — Deployment branches: `main` only.
 
 To add another production site, create its environment with the variables
 below, set it up in cPanel as in "cPanel Git deployment, once per production
-site", and add its name to the `deploy_beta` matrix (a beta site) or the `deploy_live` matrix (a
-live site) in `main.yml`.
+site", and add a job for it to `main.yml` like `deploy_nsw_beta` (a beta site, after `deploy_prod`) or
+`deploy_nsw` (a live site, after its beta site), and make the last job of each chain a `needs` of `release` and `docs`.
 
 ### Variables and secret
 
