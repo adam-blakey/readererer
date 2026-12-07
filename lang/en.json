@@ -968,5 +968,9 @@
     "e.g. Christmas concert": "e.g. Christmas concert",
     "Leave empty to use the date and time.": "Leave empty to use the date and time.",
     "Deployment :number, deployed :time": "Deployment :number, deployed :time",
-    "Last deployed :time": "Last deployed :time"
+    "Last deployed :time": "Last deployed :time",
+    "Seating row names": "Seating row names",
+    "Lets a seating plan give a row its own name, such as \"Strings\", shown in place of \"Row A\" on its PDFs. It applies to everyone whatever roles or ensembles are chosen, because the PDFs are also emailed.": "Lets a seating plan give a row its own name, such as \"Strings\", shown in place of \"Row A\" on its PDFs. It applies to everyone whatever roles or ensembles are chosen, because the PDFs are also emailed.",
+    "Row name (optional)": "Row name (optional)",
+    "Name for row :row": "Name for row :row"
 }

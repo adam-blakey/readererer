@@ -3,12 +3,14 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\Color;
 use App\Enums\UserRole;
+use App\Features\SeatRowNames;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use Laravel\Pennant\Feature;
 
 test('the seating plan page requires permission to update the ensemble', function () {
     $ensemble = Ensemble::factory()->create();
@@ -385,4 +387,47 @@ test('each member on the seating plan has a grab handle', function () {
         ->getContent();
 
     expect(substr_count($html, 'class="seat-handle'))->toBe(2);
+});
+
+test('a seating plan row can be given a name, shown on its pdf while the flag is on', function () {
+    config(['app.readererer_feature_flags' => [SeatRowNames::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('ensembles.seating-plan.update', $ensemble), [
+            'seating_plan' => json_encode(['A' => [['id' => $member->id, 'column' => 1]]]),
+            'row_names' => ['A' => 'Strings', 'B' => ''],
+        ])
+        ->assertRedirect(route('ensembles.seating-plan.show', $ensemble));
+
+    $ensemble->refresh();
+    expect($ensemble->seat_row_names)->toBe(['A' => 'Strings'])
+        ->and(render_seating_plan_pdf($ensemble, null))->toContain('Strings')->not->toContain('Row A')
+        ->and($ensemble->seatRowName('B'))->toBe('Row B');
+
+    $this->get(route('ensembles.seating-plan.show', $ensemble))->assertSee('value="Strings"', false);
+
+    config(['app.readererer_feature_flags' => []]);
+    expect(render_seating_plan_pdf($ensemble, null))->toContain('Row A')->not->toContain('Strings');
+});
+
+test('seating plan row names are ignored while the flag is off and refused for a malformed row', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+    $admin = make_user(UserRole::Admin);
+    $plan = json_encode(['A' => [['id' => $member->id, 'column' => 1]]]);
+
+    $this->actingAs($admin)->put(route('ensembles.seating-plan.update', $ensemble), ['seating_plan' => $plan, 'row_names' => ['A' => 'Strings']]);
+    expect($ensemble->refresh()->seat_row_names)->toBeNull();
+    $this->get(route('ensembles.seating-plan.show', $ensemble))->assertDontSee('seat-row-name');
+
+    config(['app.readererer_feature_flags' => [SeatRowNames::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $this->put(route('ensembles.seating-plan.update', $ensemble), ['seating_plan' => $plan, 'row_names' => ['a' => 'Strings']])
+        ->assertSessionHasErrors('row_names');
+    expect($ensemble->refresh()->seat_row_names)->toBeNull();
 });

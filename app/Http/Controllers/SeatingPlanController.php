@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\SeatRowNames;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\TermDate;
@@ -77,20 +78,38 @@ class SeatingPlanController extends Controller
     public function update(Request $request, Ensemble $ensemble)
     {
         $request->validate(['seating_plan' => ['required', 'json']]);
-        $seatingPlan = Validator::make(['rows' => json_decode($request->input('seating_plan'), true)], [
+        $validated = Validator::make([
+            'rows' => json_decode($request->input('seating_plan'), true),
+            'row_names' => $request->input('row_names'),
+        ], [
             'rows' => ['required', 'array'],
             'rows.*' => ['array'],
             'rows.*.*.id' => ['required', 'integer'],
             'rows.*.*.column' => ['nullable', 'integer', 'min:1'],
+            'row_names' => ['nullable', 'array'],
+            'row_names.*' => ['nullable', 'string', 'max:50'],
         ])->after(function ($validator) {
-            foreach (array_keys(Arr::wrap($validator->getData()['rows'])) as $row) {
+            $data = $validator->getData();
+            foreach (array_keys(Arr::wrap($data['rows'])) as $row) {
                 if ($row !== 'unassigned' && ! is_seat_row($row)) {
                     $validator->errors()->add('seating_plan', __('The seating plan has a row that is not named with capital letters.'));
                 }
             }
-        })->validate()['rows'];
+            foreach (array_keys(Arr::wrap($data['row_names'])) as $row) {
+                if (! is_seat_row($row)) {
+                    $validator->errors()->add('row_names', __('The seating plan has a row that is not named with capital letters.'));
+                }
+            }
+        })->validate();
+        $seatingPlan = $validated['rows'];
+        $rowNames = $validated['row_names'] ?? [];
 
-        DB::transaction(function () use ($seatingPlan, $ensemble) {
+        DB::transaction(function () use ($seatingPlan, $rowNames, $ensemble) {
+            if (SeatRowNames::released()) {
+                $ensemble->seat_row_names = array_filter($rowNames, filled(...)) ?: null;
+                $ensemble->save();
+            }
+
             foreach ($seatingPlan as $row => $users) {
                 foreach ($users as $user) {
                     $ensemble->users()->updateExistingPivot($user['id'], [
