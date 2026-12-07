@@ -254,6 +254,18 @@ environment's `APP_DOMAIN`, any secrets and its protection rules on `prod`,
 then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
 `SERVER_PORT` variables are no longer read.
 
+### Trusted proxies, once per site behind Cloudflare
+
+The app trusts no proxy unless the site's `.env` sets `TRUSTED_PROXIES`: a comma-separated list of IP
+addresses or CIDR ranges, or the keyword `cloudflare` for Cloudflare's published ranges
+(`config/trustedproxy.php`; compare them with https://www.cloudflare.com/ips-v4 and `ips-v6`). `*` is
+ignored. Only `X-Forwarded-For`, `-Proto` and `-Port` are believed, from those addresses. Without it,
+a site behind Cloudflare sees Cloudflare's address as every visitor's, so the per-IP login lockout and
+`throttle:` limits are shared by everyone on that edge and logs and `attendances.edit_ip` record the
+wrong address. Set `TRUSTED_PROXIES=cloudflare` in each such site's `shared/.env` (or `.env`), then
+re-run `php artisan optimize`. It is unnecessary where Apache's `mod_remoteip` already rewrites the
+address. Check with a request's logged `ip`.
+
 ### cPanel, once per account
 
 1. **Login key for GitHub.** On your machine run

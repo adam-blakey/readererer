@@ -84,6 +84,9 @@ The `ConfirmPasswordForSensitiveChanges` middleware runs Laravel's `password.con
 
 A user with `must_change_password` set (new users, from the web form or `user:create`) is held on the change password page (`password.edit`) by the `EnsurePasswordIsChanged` middleware, appended to the whole `web` group because many routes rely only on `->can()`. Changing or resetting the password clears it.
 
+### Trusted proxies
+No proxy is trusted unless `TRUSTED_PROXIES` in `.env` (read by `config/trustedproxy.php`, never `*`) lists IPs or CIDRs, or the keyword `cloudflare` for Cloudflare's ranges kept in that file. `bootstrap/app.php` then believes only `X-Forwarded-For`, `-Proto` and `-Port` from them, so per-IP limits, `AddLogContext` and `attendances.edit_ip` see the visitor, not the edge. See `.github/DEPLOYMENTS.md`.
+
 ### Soft deletes everywhere
 Models use `SoftDeletes`. Index controllers honour a `with_trashed` query param, and each resource has a `restore` route (`PATCH /{resource}/{model}/restore`, bound `->withTrashed()` and checked with `->can('restore', ...)`).
 
