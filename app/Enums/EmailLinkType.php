@@ -5,18 +5,21 @@ namespace App\Enums;
 use App\Models\User;
 use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Timebox;
 
 enum EmailLinkType
 {
     case ResetPassword;
     case LoginLink;
 
+    public const MINIMUM_REQUEST_MICROSECONDS = 3_000_000;
+
     public function send(string $email): string
     {
-        return Password::sendResetLink(
+        return app(Timebox::class)->call(fn () => Password::sendResetLink(
             self::credentials($email),
             fn (User $user, string $token) => $user->notify(new EmailLink($this, $token))
-        );
+        ), self::MINIMUM_REQUEST_MICROSECONDS);
     }
 
     public function user(string $email, string $token): ?User
