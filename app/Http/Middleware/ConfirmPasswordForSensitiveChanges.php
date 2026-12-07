@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class ConfirmPasswordForSensitiveChanges
@@ -49,6 +50,8 @@ class ConfirmPasswordForSensitiveChanges
         }
 
         if (! Auth::guard('web')->validate(['email' => $request->user()->email, 'password' => $request->confirm_password])) {
+            Log::warning('Password confirmation failed');
+
             return redirect()->route('password.confirm')->withErrors(['password' => __('auth.password')]);
         }
 
