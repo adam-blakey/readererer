@@ -767,7 +767,7 @@
     "Word": "Word",
     "Wording": "Wording",
     "Wow": "Wow",
-    "Writes emails to storage/logs/emails.log rather than sending them. Use this on test sites so members are not emailed.": "Writes emails to storage/logs/emails.log rather than sending them. Use this on test sites so members are not emailed.",
+    "Writes emails to storage/logs/emails-*.log rather than sending them. Use this on test sites so members are not emailed.": "Writes emails to storage/logs/emails-*.log rather than sending them. Use this on test sites so members are not emailed.",
     "Yes": "Yes",
     "Yesterday": "Yesterday",
     "you are down to drive the van": "you are down to drive the van",
