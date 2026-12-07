@@ -386,6 +386,23 @@ test('previewing counts everything but saves and downloads nothing', function ()
         ->assertSeeInOrder(['Attendance replies', '4']);
 });
 
+test('previewing needs no password and the import still runs after the password is confirmed', function () {
+    $admin = make_user(UserRole::Admin);
+    $this->withSession(['auth.password_confirmed_at' => 0]);
+
+    $this->actingAs($admin)->post(route('settings.import.preview'), ['export' => pollererer_upload()])
+        ->assertRedirect(route('settings.import'));
+
+    $this->actingAs($admin)->post(route('settings.import.store'))
+        ->assertRedirect(route('password.confirm'));
+
+    $this->actingAs($admin)->post(route('settings.import.store'), ['confirm_password' => 'password'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('settings.import'));
+
+    expect(PollererImporter::siteIsEmpty())->toBeFalse();
+});
+
 test('confirming imports the previewed file and deletes it', function () {
     $admin = make_user(UserRole::Admin);
     $this->actingAs($admin)->post(route('settings.import.preview'), ['export' => pollererer_upload()]);
