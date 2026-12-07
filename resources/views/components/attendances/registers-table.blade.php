@@ -17,8 +17,7 @@
 				<th>{{ __('Date') }}</th>
 				<th>{{ __('Time') }}</th>
 				<th class="w-1">{{ __('Type') }}</th>
-				<th>{{ __('Term') }}</th>
-				<th>{{ __('Polls') }}</th>
+				<th>{{ __('Poll') }}</th>
 				<th>{{ __('Registers') }}</th>
 				<th>{{ __('Emails') }}</th>
 				<th>{{ __('Actions') }}</th>
@@ -44,7 +43,6 @@
 							<span class="badge bg-gray text-muted">{{ __('Rehearsal') }}</span>
 						@endif
 					</td>
-					<td>{{ $term_date->term?->name }}</td>
 					<td>
 						@if ($term_date->term && $applicable_ensembles->isNotEmpty())
 							<div class="btn-list">
@@ -135,7 +133,7 @@
 				</tr>
 			@empty
 				<tr>
-					<td colspan="8">{{ __('No rehearsals or concerts have been scheduled yet.') }}</td>
+					<td colspan="7">{{ __('No rehearsals or concerts have been scheduled yet.') }}</td>
 				</tr>
 			@endforelse
 		</tbody>
