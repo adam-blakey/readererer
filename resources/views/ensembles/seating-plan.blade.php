@@ -35,8 +35,8 @@
                                         <div class="dropdown-divider mt-0"></div>
                                         @foreach(['upcoming' => $upcoming_term_dates, 'past' => $past_term_dates] as $when => $term_dates)
                                             @foreach($term_dates as $term_date)
-                                                <x-a class="dropdown-item download-option" data-when="{{ $when }}" data-search="{{ strtolower($term_date->name) }}" href="{{ route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => $term_date]) }}" target="_blank">
-                                                    {{ $term_date->name }}
+                                                <x-a class="dropdown-item download-option" data-when="{{ $when }}" data-search="{{ strtolower($term_date->full_name) }}" href="{{ route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => $term_date]) }}" target="_blank">
+                                                    {{ $term_date->full_name }}
                                                     @if($term_date->is_concert)
                                                         <span class="badge bg-primary text-primary-fg ms-2">{{ __('Concert') }}</span>
                                                     @endif

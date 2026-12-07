@@ -5,7 +5,7 @@
 
 {{ __('This is a reminder that') }} **{{ __('you are down to drive the van') }}** {{ __('for') }}:
 
-**{{ $termDate->name }}**
+**{{ $termDate->full_name }}**
 
 {{ __('Location: :location', ['location' => $termDate->location_label]) }}
 @if($termDate->inferred_location?->map_url)

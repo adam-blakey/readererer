@@ -15,7 +15,7 @@
     <div class="card-header flex-wrap gap-2 py-2 border-bottom-0">
         <button class="btn btn-ghost-secondary px-2 term-date-toggle" type="button" aria-expanded="{{ $open ? 'true' : 'false' }}">
             <x-icon name="chevron-down" />
-            <span class="text-body fw-bold term-date-title">{{ $orig?->schedule_label ?? __('New date') }}</span>
+            <span class="text-body fw-bold term-date-title">{{ $orig?->display_name ?? __('New date') }}</span>
         </button>
         <span class="badge bg-green-lt d-none term-date-new">{{ __('New') }}</span>
         <span class="badge bg-azure-lt d-none term-date-changed">{{ __('Changed') }}</span>
@@ -28,6 +28,16 @@
         </div>
     </div>
     <div @class(['card-body collapse term-date-body border-top', 'show' => $open])>
+        @feature(\App\Features\TermDateNames::class)
+            <div class="mb-3">
+                <label class="form-label">{{ __('Name') }}</label>
+                <input class="form-control @error('term_dates.'.$i.'.name') is-invalid @enderror" name="term_dates[{{ $i }}][name]" type="text" maxlength="255" placeholder="{{ __('e.g. Christmas concert') }}" data-initial="{{ $orig?->name ?? '' }}" value="{{ $date['name'] ?? '' }}">
+                <small class="form-hint">{{ __('Leave empty to use the date and time.') }}</small>
+                @error('term_dates.'.$i.'.name')
+                    <x-forms.input-error :messages="$message" />
+                @enderror
+            </div>
+        @endfeature
         <div class="row g-3 align-items-end">
             <div class="col-md-5">
                 <label class="form-label">{{ __('Start') }}</label>

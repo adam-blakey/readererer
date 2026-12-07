@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\TermDateNames;
 use App\Models\Ensemble;
 use App\Models\Location;
 use App\Models\SetupGroup;
@@ -23,16 +24,28 @@ function term_date_days_away(int $days): TermDate
     return term_date_at($day->format('Y-m-d').' 19:00:00', $day->format('Y-m-d').' 21:00:00');
 }
 
-test('name shows one date with a time range when start and end are on the same day', function () {
+test('display name and full name are the date and time when the date has no name', function () {
     $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00');
 
-    expect($termDate->name)->toBe('Monday, 5th January 2026, 19:00–21:30');
+    expect($termDate->custom_name)->toBeNull()
+        ->and($termDate->display_name)->toBe('Mon, 5 Jan 2026, 19:00–21:30')
+        ->and($termDate->full_name)->toBe('Mon, 5 Jan 2026, 19:00–21:30');
 });
 
-test('name shows both datetimes when start and end are on different days', function () {
-    $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-06 21:30:00');
+test('a named date shows its name, with the date and time in its full name', function () {
+    config(['app.readererer_feature_flags' => [TermDateNames::class => ['enabled' => true]]]);
+    $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', ['name' => 'Christmas concert']);
 
-    expect($termDate->name)->toBe('Monday, 5th January 2026, 19:00 – Tuesday, 6th January 2026, 21:30');
+    expect($termDate->custom_name)->toBe('Christmas concert')
+        ->and($termDate->display_name)->toBe('Christmas concert')
+        ->and($termDate->full_name)->toBe('Christmas concert (Mon, 5 Jan 2026, 19:00–21:30)');
+});
+
+test('a stored name is ignored while date names are turned off', function () {
+    $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', ['name' => 'Christmas concert']);
+
+    expect($termDate->custom_name)->toBeNull()
+        ->and($termDate->display_name)->toBe('Mon, 5 Jan 2026, 19:00–21:30');
 });
 
 test('schedule label puts a single day\'s date and time range on one line', function () {
@@ -56,14 +69,12 @@ test('labels use 12-hour times when the site is set to them', function () {
 test('labels show TBC in place of the time when it is not confirmed', function () {
     $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', ['time_tbc' => true]);
 
-    expect($termDate->name)->toBe('Monday, 5th January 2026, time TBC')
-        ->and($termDate->time_label)->toBe('TBC')
+    expect($termDate->time_label)->toBe('TBC')
         ->and($termDate->schedule_label)->toBe('Mon, 5 Jan 2026, TBC');
 
     $multiDay = term_date_at('2026-01-05 19:00:00', '2026-01-06 21:30:00', ['time_tbc' => true]);
 
-    expect($multiDay->name)->toBe('Monday, 5th January 2026 – Tuesday, 6th January 2026, time TBC')
-        ->and($multiDay->schedule_label)->toBe('Mon, 5 Jan 2026 – Tue, 6 Jan 2026, TBC');
+    expect($multiDay->schedule_label)->toBe('Mon, 5 Jan 2026 – Tue, 6 Jan 2026, TBC');
 });
 
 test('location label is the location name, or TBC without one', function () {

@@ -27,6 +27,7 @@ class UpdateTermRequest extends FormRequest
 
             'term_dates' => 'array',
             'term_dates.*.id' => 'nullable|integer',
+            'term_dates.*.name' => 'nullable|string|max:255',
             'term_dates.*.start_datetime' => 'required|date',
             'term_dates.*.end_datetime' => 'required|date',
             'term_dates.*.ensemble_ids' => 'array',

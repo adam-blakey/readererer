@@ -692,7 +692,6 @@
     "Time before a date to send reminders": "Time before a date to send reminders",
     "Time period": "Time period",
     "Time TBC": "Time TBC",
-    "time TBC": "time TBC",
     "Times": "Times",
     "Today": "Today",
     "Toggle navigation": "Toggle navigation",
@@ -964,5 +963,9 @@
     "Lock passed dates": "Lock passed dates",
     "Closes poll replies for everyone, moderators and admins included, once a date has started, and strikes out and greys the date on the poll.": "Closes poll replies for everyone, moderators and admins included, once a date has started, and strikes out and greys the date on the poll.",
     "Change password after a login link": "Change password after a login link",
-    "Lets a member who logged in with an emailed link change their password without entering their current one.": "Lets a member who logged in with an emailed link change their password without entering their current one."
+    "Lets a member who logged in with an emailed link change their password without entering their current one.": "Lets a member who logged in with an emailed link change their password without entering their current one.",
+    "Date names": "Date names",
+    "Lets a date have its own name, such as \"Christmas concert\", shown in place of its date and time and alongside them where both are needed. It applies to everyone whatever roles or ensembles are chosen, because the names also appear in emails.": "Lets a date have its own name, such as \"Christmas concert\", shown in place of its date and time and alongside them where both are needed. It applies to everyone whatever roles or ensembles are chosen, because the names also appear in emails.",
+    "e.g. Christmas concert": "e.g. Christmas concert",
+    "Leave empty to use the date and time.": "Leave empty to use the date and time."
 }

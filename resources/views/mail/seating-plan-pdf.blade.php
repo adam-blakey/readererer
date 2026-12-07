@@ -28,7 +28,7 @@
 <html>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <title>{{ $termDate ? __('Seating plan for :ensemble on :date', ['ensemble' => $ensemble->name, 'date' => $termDate->name]) : __('Seating plan for :ensemble', ['ensemble' => $ensemble->name]) }}</title>
+    <title>{{ $termDate ? __('Seating plan for :ensemble on :date', ['ensemble' => $ensemble->name, 'date' => $termDate->full_name]) : __('Seating plan for :ensemble', ['ensemble' => $ensemble->name]) }}</title>
 </head>
 
 <body style="font-family: Arial, sans-serif; font-size: 12px;">

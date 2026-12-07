@@ -37,7 +37,7 @@ class AttendanceListMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('Attendance list — :name', ['name' => $this->termDate->name]),
+            subject: __('Attendance list — :name', ['name' => $this->termDate->full_name]),
         );
     }
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Features\LockPassedDates;
+use App\Features\TermDateNames;
 use App\Observers\TermDateObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +24,7 @@ class TermDate extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'name',
         'start_datetime',
         'end_datetime',
         'setup_group_id',
@@ -259,19 +261,22 @@ class TermDate extends Model
         ];
     }
 
-    public function getNameAttribute(): string
+    /** The date's own name, such as "Christmas concert", while date names are turned on. */
+    public function getCustomNameAttribute(): ?string
     {
-        if ($this->time_tbc) {
-            return $this->start_datetime->isSameDay($this->end_datetime)
-                ? $this->start_datetime->format('l, jS F Y').', '.__('time TBC')
-                : $this->start_datetime->format('l, jS F Y').' – '.$this->end_datetime->format('l, jS F Y').', '.__('time TBC');
-        }
+        return filled($this->name) && TermDateNames::released() ? $this->name : null;
+    }
 
-        if ($this->start_datetime->isSameDay($this->end_datetime)) {
-            return $this->start_datetime->format('l, jS F Y').', '.$this->start_datetime->format(time_format()).'–'.$this->end_datetime->format(time_format());
-        }
+    /** The custom name, else the date and time. For headings and links that show the date and time nearby or need no date. */
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->custom_name ?? $this->schedule_label;
+    }
 
-        return $this->start_datetime->format('l, jS F Y, '.time_format()).' – '.$this->end_datetime->format('l, jS F Y, '.time_format());
+    /** The custom name with the date and time, e.g. "Christmas concert (Sat, 12 Dec 2026, 19:30–21:30)", else just the date and time. */
+    public function getFullNameAttribute(): string
+    {
+        return $this->custom_name === null ? $this->schedule_label : $this->custom_name.' ('.$this->schedule_label.')';
     }
 
     /** The date for its own table column; multi-day dates show the span. */

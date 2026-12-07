@@ -3,7 +3,7 @@
 
 {{ __('This is a reminder that') }} **{{ $setupGroup->name }}** {{ __('is on setup duty for') }}:
 
-**{{ $termDate->name }}**
+**{{ $termDate->full_name }}**
 
 {{ __('Location: :location', ['location' => $termDate->location_label]) }}
 @if($termDate->inferred_location?->map_url)

@@ -172,5 +172,5 @@ Breadcrumbs::for('attendance.register.show', function (BreadcrumbTrail $trail, E
 
 Breadcrumbs::for('term-dates.show', function (BreadcrumbTrail $trail, TermDate $term_date) {
     auth()->user()?->can('view', $term_date->term) ? $trail->parent('terms.show', $term_date->term) : $trail->parent('home');
-    $trail->push($term_date->schedule_label, route('term-dates.show', $term_date));
+    $trail->push($term_date->display_name, route('term-dates.show', $term_date));
 });
