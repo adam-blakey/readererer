@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\TermDate;
@@ -108,7 +109,7 @@ $auto_entity = function (string $route_prefix, string $index_label, string $crea
     });
 
     Breadcrumbs::for($route_prefix.'.show', function (BreadcrumbTrail $trail, Model $entity) use ($route_prefix) {
-        $trail->parent($route_prefix.'.index');
+        auth()->user()?->cannot('viewAny', $entity::class) ? $trail->parent('home') : $trail->parent($route_prefix.'.index');
         $trail->push($entity->name, route($route_prefix.'.show', $entity));
     });
 
@@ -150,7 +151,7 @@ Breadcrumbs::for('attendance.index', function (BreadcrumbTrail $trail) {
 });
 
 Breadcrumbs::for('attendance.poll.show', function (BreadcrumbTrail $trail, Ensemble $ensemble, Term $term) {
-    $trail->parent('attendance.index');
+    auth()->user()?->cannot('viewAny', Attendance::class) ? $trail->parent('home') : $trail->parent('attendance.index');
     $trail->push($ensemble->name.': '.$term->name, route('attendance.poll.show', [$ensemble, $term]));
 });
 

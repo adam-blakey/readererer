@@ -74,6 +74,17 @@ test('a poll and a register hang off their own index', function () {
 
 });
 
+test('ensemble and guest logins skip index pages they cannot open', function (UserRole $role) {
+    $ensemble = Ensemble::factory()->create(['name' => 'Concert Band']);
+    $term = Term::factory()->create(['name' => 'Autumn 2026']);
+    $this->actingAs(make_user($role));
+
+    expect(Breadcrumbs::generate('attendance.poll.show', $ensemble, $term)->pluck('title')->all())
+        ->toBe(['Home', 'Concert Band: Autumn 2026'])
+        ->and(Breadcrumbs::generate('ensembles.show', $ensemble)->pluck('title')->all())
+        ->toBe(['Home', 'Concert Band']);
+})->with([UserRole::Guest, UserRole::Ensemble]);
+
 test('the page header renders the trail for the current route', function () {
     $response = $this->actingAs(make_user(UserRole::Moderator))
         ->get(route('terms.index'));
