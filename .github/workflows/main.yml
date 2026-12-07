@@ -100,7 +100,7 @@ jobs:
     environment:
       name: ${{ matrix.environment }}
       url: https://${{ vars.APP_DOMAIN }}
-    steps:
+    steps: &deploy_cpanel
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/deploy-cpanel
         env:
@@ -112,54 +112,44 @@ jobs:
           token: ${{ secrets.CPANEL_TOKEN }}
           domain: ${{ vars.APP_DOMAIN }}
 
-  deploy_beta:
+  deploy_nsw_beta:
     needs: [release_tag, deploy_prod]
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: [nsw-beta, blackwood-beta]
-    concurrency: deploy-${{ matrix.environment }}
+    concurrency: deploy-nsw-beta
     environment:
-      name: ${{ matrix.environment }}
+      name: nsw-beta
       url: https://${{ vars.APP_DOMAIN }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: ./.github/actions/deploy-cpanel
-        env:
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        with:
-          host: ${{ vars.CPANEL_HOST }}
-          user: ${{ vars.CPANEL_USER }}
-          token: ${{ secrets.CPANEL_TOKEN }}
-          domain: ${{ vars.APP_DOMAIN }}
+    steps: *deploy_cpanel
 
-  deploy_live:
-    needs: [release_tag, deploy_beta]
+  deploy_nsw:
+    needs: [release_tag, deploy_nsw_beta]
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: [nsw, blackwood]
-    concurrency: deploy-${{ matrix.environment }}
+    concurrency: deploy-nsw
     environment:
-      name: ${{ matrix.environment }}
+      name: nsw
       url: https://${{ vars.APP_DOMAIN }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: ./.github/actions/deploy-cpanel
-        env:
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        with:
-          host: ${{ vars.CPANEL_HOST }}
-          user: ${{ vars.CPANEL_USER }}
-          token: ${{ secrets.CPANEL_TOKEN }}
-          domain: ${{ vars.APP_DOMAIN }}
+    steps: *deploy_cpanel
+
+  deploy_blackwood_beta:
+    needs: [release_tag, deploy_prod]
+    runs-on: ubuntu-24.04
+    concurrency: deploy-blackwood-beta
+    environment:
+      name: blackwood-beta
+      url: https://${{ vars.APP_DOMAIN }}
+    steps: *deploy_cpanel
+
+  deploy_blackwood:
+    needs: [release_tag, deploy_blackwood_beta]
+    runs-on: ubuntu-24.04
+    concurrency: deploy-blackwood
+    environment:
+      name: blackwood
+      url: https://${{ vars.APP_DOMAIN }}
+    steps: *deploy_cpanel
 
   release:
-    needs: [release_tag, deploy_qa, deploy_prod, deploy_beta, deploy_live]
+    needs: [release_tag, deploy_qa, deploy_prod, deploy_nsw_beta, deploy_nsw, deploy_blackwood_beta, deploy_blackwood]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -171,7 +161,7 @@ jobs:
           generate_release_notes: true
 
   docs:
-    needs: [deploy_prod, deploy_beta, deploy_live]
+    needs: [deploy_prod, deploy_nsw_beta, deploy_nsw, deploy_blackwood_beta, deploy_blackwood]
     runs-on: ubuntu-24.04
     concurrency: deploy-docs
     environment:
