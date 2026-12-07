@@ -22,9 +22,19 @@ test('reset password link can be requested', function () {
     $this->followingRedirects()
         ->from('/forgot-password')
         ->post('/forgot-password', ['email' => $user->email])
-        ->assertSee(__(Password::RESET_LINK_SENT));
+        ->assertSee(__('If :email belongs to an account, a password reset link has been sent to it.', ['email' => $user->email]));
 
     Notification::assertSentTo($user, EmailLink::class, fn (EmailLink $notification) => $notification->type === EmailLinkType::ResetPassword);
+});
+
+test('an unknown email gets the same answer as a known one', function () {
+    Notification::fake();
+
+    $this->post('/forgot-password', ['email' => 'nobody@example.org'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', __('If :email belongs to an account, a password reset link has been sent to it.', ['email' => 'nobody@example.org']));
+
+    Notification::assertNothingSent();
 });
 
 test('reset password screen can be rendered', function () {
@@ -94,7 +104,9 @@ test('shared ensemble logins cannot get or use a password reset link', function 
     Notification::fake();
     $shared = User::factory()->create(['role' => UserRole::Ensemble]);
 
-    $this->post('/forgot-password', ['email' => $shared->email])->assertSessionHasErrors('email');
+    $this->post('/forgot-password', ['email' => $shared->email])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status');
     Notification::assertNothingSent();
 
     // Even with a valid token, for instance from a link sent before the account became shared.

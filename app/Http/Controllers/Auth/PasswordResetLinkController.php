@@ -33,9 +33,6 @@ class PasswordResetLinkController extends Controller
             Log::warning('Password reset link not sent', ['status' => $status]);
         }
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        return back()->with('status', __('If :email belongs to an account, a password reset link has been sent to it.', ['email' => $request->email]));
     }
 }

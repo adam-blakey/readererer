@@ -249,6 +249,7 @@
     "Html path": "Html path",
     "I forgot password": "I forgot password",
     "ID": "ID",
+    "If :email belongs to an account, a password reset link has been sent to it.": "If :email belongs to an account, a password reset link has been sent to it.",
     "If :email belongs to a member's account, a login link has been sent to it.": "If :email belongs to a member's account, a login link has been sent to it.",
     "If this affects you, please double-check your plans for this date.": "If this affects you, please double-check your plans for this date.",
     "If you did not ask for a login link, then please ignore this message.": "If you did not ask for a login link, then please ignore this message.",
