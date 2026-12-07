@@ -966,5 +966,7 @@
     "Date names": "Date names",
     "Lets a date have its own name, such as \"Christmas concert\", shown in place of its date and time and alongside them where both are needed. It applies to everyone whatever roles or ensembles are chosen, because the names also appear in emails.": "Lets a date have its own name, such as \"Christmas concert\", shown in place of its date and time and alongside them where both are needed. It applies to everyone whatever roles or ensembles are chosen, because the names also appear in emails.",
     "e.g. Christmas concert": "e.g. Christmas concert",
-    "Leave empty to use the date and time.": "Leave empty to use the date and time."
+    "Leave empty to use the date and time.": "Leave empty to use the date and time.",
+    "Deployment :number, deployed :time": "Deployment :number, deployed :time",
+    "Last deployed :time": "Last deployed :time"
 }
