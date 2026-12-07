@@ -106,13 +106,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const changedIndicator = userEl.querySelector('.seating-position-changed');
                 if (changedIndicator) {
-                    changedIndicator.style.display = changed ? 'inline' : 'none';
+                    changedIndicator.classList.toggle('d-none', !changed);
                 }
 
                 const originalPositionEl = userEl.querySelector('.seating-position-original');
                 if (originalPositionEl) {
                     originalPositionEl.textContent = originalRow ? `${originalRow}${originalColumn}` : '';
-                    originalPositionEl.style.display = (changed && originalRow) ? 'inline-block' : 'none';
+                    originalPositionEl.classList.toggle('d-none', !(changed && originalRow));
                 }
 
                 if (changed) {
@@ -273,7 +273,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
 
-            noResults.style.display = visible ? 'none' : '';
+            noResults.classList.toggle('d-none', visible > 0);
         }
 
         searchInput.addEventListener('input', applyDownloadFilter);

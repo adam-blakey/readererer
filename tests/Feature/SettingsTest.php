@@ -294,7 +294,7 @@ test('the featured colour themes every page and the maintenance illustration', f
     $this->get('/test-unavailable')
         ->assertStatus(503)
         ->assertSee('data-bs-theme-primary="red"', false)
-        ->assertSee('var(--tblr-primary', false);
+        ->assertSee('class="tblr-illustrations-primary"', false);
 });
 
 test('the Google login settings are saved, with the client secret encrypted', function () {
