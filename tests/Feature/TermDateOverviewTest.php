@@ -51,3 +51,19 @@ test('the term page links each date to its overview', function () {
     $this->actingAs(make_user(UserRole::Moderator))->get(route('terms.show', $termDate->term))
         ->assertSee(route('term-dates.show', $termDate));
 });
+
+test('only members and above see when reminders go out', function (UserRole $role, bool $sees) {
+    config(['app.readererer_reminder_minutes' => 60]);
+    $ensemble = Ensemble::factory()->create();
+    $user = make_user($role);
+    join_ensemble($user, $ensemble);
+    $termDate = make_term_date(null, $ensemble);
+    $badge = __('Reminders :time', ['time' => $termDate->remindersDueAt()->diffForHumans()]);
+
+    $response = $this->actingAs($user)->get(route('term-dates.show', $termDate))->assertOk();
+    $sees ? $response->assertSee($badge) : $response->assertDontSee($badge);
+})->with([
+    'guest' => [UserRole::Guest, false],
+    'ensemble' => [UserRole::Ensemble, false],
+    'member' => [UserRole::Member, true],
+]);

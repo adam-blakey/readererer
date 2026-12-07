@@ -1,6 +1,7 @@
 @props(['term_date', 'ensembles', 'show_attendance', 'last_updated'])
 
 @use('App\Enums\AttendanceStatus')
+@use('App\Enums\UserRole')
 
 @php
 	$show_setup_groups = config('app.readererer_setup_groups');
@@ -39,7 +40,7 @@
 									@endcan
 								</span>
 								<span class="list-inline-item"><x-icon name="map-pin" /> <x-location-link :location="$term_date->inferred_location" /></span>
-								@if ($term_date->remindersDueAt())
+								@if ($term_date->remindersDueAt() && auth()->user()->role->value >= UserRole::Member->value)
 									<span class="list-inline-item" title="{{ $term_date->remindersDueAt() }}"><x-icon name="bell" /> {{ __('Reminders :time', ['time' => $term_date->remindersDueAt()->diffForHumans()]) }}</span>
 								@endif
 								@if ($term_date->isLockedByReminders())
