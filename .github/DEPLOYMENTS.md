@@ -97,8 +97,8 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      fails (for up to 30 minutes).
    - `.cpanel.yml` works out the site from the clone it runs in, so the same
      file serves every site. It extracts the commit (`git archive`) into
-     `~/readererer-build/<domain>` (which keeps
-     `vendor` and `node_modules` between deploys), writes `VERSION`, runs
+     `~/readererer-build/<domain>` (emptied at the start of each deploy and
+     deleted at the end, to save inodes), writes `VERSION`, runs
      `composer install --no-dev --no-scripts` (the host disables
      `proc_open`, which Composer scripts need), checks the site's `.env` has a
      valid `APP_KEY` (as above), then `npm ci` and `npm run build`.
