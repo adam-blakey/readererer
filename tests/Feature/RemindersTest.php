@@ -130,6 +130,44 @@ test('changes after the reminder time are emailed to that ensemble\'s admins whe
         && $mail->changes === [['name' => $member->name, 'from' => 'Unknown', 'to' => 'Attending']]);
 });
 
+test('a reply that repeats the latest one is not saved again', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+    $termDate = make_term_date_in(48);
+
+    $this->actingAs($member);
+    post_poll($ensemble, $termDate, $member, AttendanceStatus::Attending);
+    post_poll($ensemble, $termDate, $member, AttendanceStatus::Attending);
+    expect(Attendance::count())->toBe(1);
+
+    post_poll($ensemble, $termDate, $member, AttendanceStatus::NotAttending);
+    post_poll($ensemble, $termDate, $member, AttendanceStatus::Attending);
+    expect(Attendance::count())->toBe(3);
+});
+
+test('a member flipping a reply emails the ensemble\'s admins only once within the debounce window', function () {
+    config(['app.readererer_after_reminders' => 'follow_up']);
+    $ensemble = Ensemble::factory()->create();
+    $ensemble->admins()->attach(make_user(UserRole::Member)->id);
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+    $soon = make_term_date_in(12);
+
+    $this->actingAs($member);
+    post_poll($ensemble, $soon, $member, AttendanceStatus::Attending);
+    post_poll($ensemble, $soon, $member, AttendanceStatus::NotAttending);
+    post_poll($ensemble, $soon, $member, AttendanceStatus::Attending);
+
+    Mail::assertSentCount(1);
+    expect(Attendance::count())->toBe(3);
+
+    $this->travel(16)->minutes();
+    post_poll($ensemble, $soon, $member, AttendanceStatus::NotAttending);
+
+    Mail::assertSentCount(2);
+});
+
 test('the attendance changed email renders', function () {
     $termDate = make_term_date_in(12);
     $ensemble = Ensemble::factory()->create(['name' => 'Wind Band']);
