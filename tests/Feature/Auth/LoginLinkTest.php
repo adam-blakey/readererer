@@ -2,13 +2,10 @@
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
-use App\Features\ChangePasswordAfterLoginLink;
 use App\Models\User;
 use App\Notifications\EmailLink;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
-use Laravel\Pennant\Feature;
 
 function requestLoginLink(User $user): string
 {
@@ -92,32 +89,4 @@ test('an unknown email gets the same answer as a known one', function () {
         ->assertSessionHas('status')
         ->assertSessionHasNoErrors();
     Notification::assertNothingSent();
-});
-
-test('a member who logged in with a link can change their password without the current one', function () {
-    Notification::fake();
-    config(['app.readererer_feature_flags' => [ChangePasswordAfterLoginLink::class => ['enabled' => true]]]);
-    Feature::flushCache();
-    $user = User::factory()->create(['role' => UserRole::Member]);
-
-    $this->post(route('login-link.login', requestLoginLink($user)), ['email' => $user->email]);
-
-    $this->get(route('password.edit'))->assertOk()->assertDontSee('name="current_password"', false);
-    $this->from(route('password.edit'))
-        ->put(route('password.update'), ['password' => 'new-password', 'password_confirmation' => 'new-password'])
-        ->assertSessionHasNoErrors();
-    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
-
-    $this->get(route('password.edit'))->assertSee('name="current_password"', false);
-});
-
-test('a link login still needs the current password while the flag is off', function () {
-    Notification::fake();
-    $user = User::factory()->create(['role' => UserRole::Member]);
-
-    $this->post(route('login-link.login', requestLoginLink($user)), ['email' => $user->email]);
-
-    $this->get(route('password.edit'))->assertSee('name="current_password"', false);
-    $this->put(route('password.update'), ['password' => 'new-password', 'password_confirmation' => 'new-password'])
-        ->assertSessionHasErrors('current_password');
 });

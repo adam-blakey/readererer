@@ -60,7 +60,6 @@ class LoginLinkController extends Controller
         Password::deleteToken($user);
         Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->put('password.via_login_link', true);
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

@@ -10,7 +10,6 @@ test('password can be updated', function () {
         ->actingAs($user)
         ->from('/profile')
         ->put('/password', [
-            'current_password' => 'password',
             'password' => 'new-password',
             'password_confirmation' => 'new-password',
         ]);
@@ -22,40 +21,22 @@ test('password can be updated', function () {
     $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
 });
 
-test('correct password must be provided to update password', function () {
-    $user = User::factory()->create();
-
-    $response = $this
-        ->actingAs($user)
-        ->from('/profile')
-        ->put('/password', [
-            'current_password' => 'wrong-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
-        ]);
-
-    $response
-        ->assertSessionHasErrors('current_password')
-        ->assertRedirect('/profile');
-});
-
 test('the new password must differ from the current one', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->from(route('password.edit'))
         ->put('/password', [
-            'current_password' => 'password',
             'password' => 'password',
             'password_confirmation' => 'password',
         ])
         ->assertSessionHasErrors('password');
 });
 
-test('the change password page asks for the current password and is linked from the user menu', function () {
+test('the change password page never asks for the current password and is linked from the user menu', function () {
     $this->actingAs(make_user())
         ->get(route('password.edit'))
         ->assertOk()
-        ->assertSee('name="current_password"', false)
+        ->assertDontSee('name="current_password"', false)
         ->assertSee('href="'.route('password.edit').'"', false);
 });

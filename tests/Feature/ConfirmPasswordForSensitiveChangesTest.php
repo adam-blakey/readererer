@@ -133,3 +133,10 @@ test('a wrong password does not save the change', function () {
 
     expect($user->fresh()->email)->toBe($email);
 });
+
+test('the confirm page sends a forgotten password to the change password page', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('password.confirm'))
+        ->assertSee('href="'.route('password.edit').'"', false)
+        ->assertDontSee('href="'.route('password.request').'"', false);
+});
