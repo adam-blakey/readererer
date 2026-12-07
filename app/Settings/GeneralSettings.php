@@ -4,6 +4,7 @@ namespace App\Settings;
 
 use Illuminate\Database\QueryException;
 use Illuminate\Database\SQLiteDatabaseDoesNotExistException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelSettings\Exceptions\MissingSettings;
@@ -185,7 +186,9 @@ class GeneralSettings extends Settings
         } catch (SQLiteDatabaseDoesNotExistException|MissingSettings) {
             return; // Not migrated yet, e.g. during the first deploy.
         } catch (QueryException $exception) {
-            if (rescue(fn () => Schema::hasTable('settings'), true, false)) {
+            $reachable = rescue(fn () => (bool) DB::connection()->getPdo(), false, false);
+
+            if ($reachable && rescue(fn () => Schema::hasTable('settings'), true, false)) {
                 throw $exception;
             }
 
