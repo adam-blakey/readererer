@@ -157,7 +157,7 @@ jobs:
     steps: *deploy_cpanel
 
   docs:
-    needs: [deploy_nsw, deploy_blackwood]
+    needs: deploy_prod
     runs-on: ubuntu-24.04
     concurrency: deploy-docs
     environment:
