@@ -7,6 +7,7 @@ use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Timebox;
 
 test('reset password link screen can be rendered', function () {
     $response = $this->get('/forgot-password');
@@ -119,3 +120,14 @@ test('shared ensemble logins cannot get or use a password reset link', function 
 
     expect(Hash::check('new-password', $shared->fresh()->password))->toBeFalse();
 });
+
+test('login and reset link requests take the same minimum time whether or not the address has an account', function (string $url) {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->post($url, ['email' => $user->email]);
+    $this->post($url, ['email' => 'nobody@example.org']);
+
+    expect(app(Timebox::class)->durations)->toBe([EmailLinkType::MINIMUM_REQUEST_MICROSECONDS, EmailLinkType::MINIMUM_REQUEST_MICROSECONDS]);
+    Notification::assertSentToTimes($user, EmailLink::class, 1);
+})->with(['/forgot-password', '/login/email']);
