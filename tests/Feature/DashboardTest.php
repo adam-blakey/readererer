@@ -3,6 +3,7 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
+use App\Features\RegisterPrompt;
 use App\Mail\AttendanceListMail;
 use App\Models\Attendance;
 use App\Models\EmailLog;
@@ -12,6 +13,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use Laravel\Pennant\Feature;
 
 test('the dashboard shows the part and seat for each ensemble', function () {
     $member = make_user(UserRole::Member);
@@ -288,3 +290,71 @@ test('the dashboard tables sort by their own query parameters without disturbing
         ->assertSeeInOrder(['Member Alpha', 'Member Bravo'])
         ->assertSeeInOrder(['Subject Bravo', 'Subject Alpha']);
 });
+
+function register_prompt_date(string $start, string $end, bool $concertFor = false, ?Ensemble $ensemble = null): TermDate
+{
+    $termDate = TermDate::forceCreate([
+        'term_id' => Term::factory()->create()->id,
+        'start_datetime' => now()->modify($start),
+        'end_datetime' => now()->modify($end),
+    ]);
+
+    if ($ensemble) {
+        $termDate->concert_ensembles()->attach($ensemble);
+    }
+
+    return $termDate;
+}
+
+function turn_on_register_prompt(): void
+{
+    config(['app.readererer_feature_flags' => [RegisterPrompt::class => ['enabled' => true]]]);
+    Feature::flushCache();
+}
+
+test('moderators are asked to take the register from reminder time until an hour after the end, for clashing dates too', function () {
+    turn_on_register_prompt();
+    config(['app.readererer_reminder_minutes' => 120]);
+    $ensemble = Ensemble::factory()->create();
+    $other = Ensemble::factory()->create();
+
+    $soon = register_prompt_date('+90 minutes', '+3 hours');
+    $concert = register_prompt_date('-2 hours', '-30 minutes', ensemble: $ensemble);
+    $tooEarly = register_prompt_date('+3 hours', '+5 hours');
+    $over = register_prompt_date('-4 hours', '-2 hours');
+
+    $due = $this->actingAs(make_user(UserRole::Moderator))->get('/dashboard')->assertOk()
+        ->assertSee(route('attendance.register.show', ['ensemble' => $ensemble, 'termDate' => $concert]))
+        ->assertDontSee(route('attendance.register.show', ['ensemble' => $other, 'termDate' => $concert]))
+        ->assertSee(route('attendance.register.show', ['ensemble' => $other, 'termDate' => $soon]))
+        ->viewData('registersDue');
+
+    expect($due->pluck('term_date.id')->all())->toBe([$concert->id, $soon->id]);
+});
+
+test('with reminders off the register prompt starts when the date starts', function () {
+    turn_on_register_prompt();
+    config(['app.readererer_reminder_minutes' => 0]);
+    Ensemble::factory()->create();
+    $started = register_prompt_date('-10 minutes', '+2 hours');
+    register_prompt_date('+10 minutes', '+2 hours');
+
+    $due = $this->actingAs(make_user(UserRole::Admin))->get('/dashboard')->viewData('registersDue');
+
+    expect($due->pluck('term_date.id')->all())->toBe([$started->id]);
+});
+
+test('members and sites without the flag see no register prompt', function (UserRole $role, bool $flag) {
+    if ($flag) {
+        turn_on_register_prompt();
+    }
+    $ensemble = Ensemble::factory()->create();
+    $user = make_user($role);
+    join_ensemble($user, $ensemble);
+    register_prompt_date('-10 minutes', '+2 hours');
+
+    expect($this->actingAs($user)->get('/dashboard')->viewData('registersDue'))->toBeEmpty();
+})->with([
+    'member with the flag' => [UserRole::Member, true],
+    'moderator without the flag' => [UserRole::Moderator, false],
+]);

@@ -1,7 +1,27 @@
-@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => []])
+@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect()])
 
 <x-layout>
 	<div class="container-xl">
+		@foreach($registersDue as $due)
+			<div class="alert alert-info" role="alert">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<x-icon name="list-check" />
+					<div class="flex-fill">
+						<h4 class="alert-title">{{ __('Take the register for :date', ['date' => $due['term_date']->display_name]) }}</h4>
+						<div class="text-secondary">
+							{{ $due['term_date']->is_concert ? $due['term_date']->concert_label : __('Rehearsal') }}@if($due['term_date']->custom_name), {{ $due['term_date']->schedule_label }}@endif
+						</div>
+					</div>
+					<div class="btn-list">
+						@foreach($due['ensembles'] as $ensemble)
+							<a class="btn btn-primary" href="{{ route('attendance.register.show', ['ensemble' => $ensemble, 'termDate' => $due['term_date']]) }}">
+								{{ config('app.readererer_single_ensemble') ? __('Take the register') : $ensemble->short_label }}
+							</a>
+						@endforeach
+					</div>
+				</div>
+			</div>
+		@endforeach
 		<x-card-row>
 			@foreach($managementCards as $card)
 				<div class="col-6 col-md-4 col-lg">

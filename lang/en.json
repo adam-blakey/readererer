@@ -968,5 +968,9 @@
     "e.g. Christmas concert": "e.g. Christmas concert",
     "Leave empty to use the date and time.": "Leave empty to use the date and time.",
     "Deployment :number, deployed :time": "Deployment :number, deployed :time",
-    "Last deployed :time": "Last deployed :time"
+    "Last deployed :time": "Last deployed :time",
+    "Register prompt on the dashboard": "Register prompt on the dashboard",
+    "Asks moderators and admins on the dashboard to take the register for each date that is under way: from when its reminders go out (or its start, with reminders off) until an hour after it ends.": "Asks moderators and admins on the dashboard to take the register for each date that is under way: from when its reminders go out (or its start, with reminders off) until an hour after it ends.",
+    "Take the register for :date": "Take the register for :date",
+    "Take the register": "Take the register"
 }

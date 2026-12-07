@@ -3,17 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\RegisterPrompt;
 use App\Models\Attendance;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
+use App\Models\RegisterEntry;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Traits\ShowEnsemble;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Laravel\Pennant\Feature;
 
 class DashboardController extends Controller
 {
@@ -40,9 +45,10 @@ class DashboardController extends Controller
         $notifications = $user->can('view.notifications')
             ? EmailLog::with(['recipients', 'termDate'])->newestOrSorted()->limit(5)->get()
             : null;
+        $registersDue = $this->registersDue($user);
 
         if ($ensembles->isEmpty()) {
-            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards'));
+            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue'));
         }
 
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
@@ -91,7 +97,32 @@ class DashboardController extends Controller
             'attendanceUpdates',
             'notifications',
             'managementCards',
+            'registersDue',
         ));
+    }
+
+    /** Each date under way, with the ensembles whose register the user can take for it. */
+    private function registersDue(User $user): Collection
+    {
+        if (! $user->can('create', RegisterEntry::class) || ! Feature::active(RegisterPrompt::class)) {
+            return collect();
+        }
+
+        $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
+        $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
+
+        return TermDate::with('concert_ensembles')
+            ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
+            ->where('end_datetime', '>=', now()->subDay())
+            ->orderBy('start_datetime')
+            ->get()
+            ->filter->isRegisterDue()
+            ->map(fn (TermDate $termDate) => [
+                'term_date' => $termDate,
+                'ensembles' => $ensembles->filter(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble))->values(),
+            ])
+            ->filter(fn (array $due) => $due['ensembles']->isNotEmpty())
+            ->values();
     }
 
     private function managementCards(User $user): array
