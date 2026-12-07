@@ -56,3 +56,24 @@ test('emails show an icon for each social link that is set, and only those', fun
         ->not->toContain('alt="Instagram"')
         ->not->toContain('alt="X"');
 });
+
+test('names that contain Markdown do not become links or images in emails', function () {
+    $name = '[Log in again](https://phish.example) ![](https://tracker.example/p.png) https://phish.example www.phish.example a@phish.example';
+    $user = make_user(attributes: ['first_name' => $name, 'last_name' => $name]);
+    $group = SetupGroup::factory()->create(['name' => $name]);
+    $termDate = make_term_date();
+
+    $html = [
+        (string) (new SetupReminderMail($termDate, $group))->render(),
+        (string) (new VanDriverReminderMail($termDate, $user))->render(),
+        (string) (new VanDriverDatesChangedMail($user, collect([$termDate])))->render(),
+        (string) (new AttendanceChangedMail($termDate, Ensemble::factory()->create(['name' => $name]), [['name' => $user->name, 'from' => 'Unknown', 'to' => 'Attending']]))->render(),
+    ];
+
+    foreach ($html as $body) {
+        expect($body)->not->toContain('href="https://phish')
+            ->not->toContain('href="http://www.phish')
+            ->not->toContain('mailto:a@phish')
+            ->not->toContain('src="https://tracker');
+    }
+});

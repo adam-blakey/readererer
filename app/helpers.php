@@ -447,6 +447,12 @@ function redact_personal_data(string $text): string
     return preg_replace(['/ \(Connection: .*\)$/s', '/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/'], ['', '[email]'], $text);
 }
 
+/** Backslash-escapes the characters Markdown treats as syntax, so text from the database stays text in a Markdown email. */
+function markdown_escape(?string $text): string
+{
+    return preg_replace('/[\\\\`*_\[\]()!#|~:@]|(?<=www)\./', '\\\\$0', (string) $text);
+}
+
 /** The PHP date format for a time of day, following the site's 12- or 24-hour setting. */
 function time_format(): string
 {

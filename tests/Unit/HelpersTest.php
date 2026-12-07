@@ -260,3 +260,10 @@ test('normalise_time turns 12-hour times into 24 hours and leaves anything else 
     ['13:00pm', '13:00pm'],
     [null, null],
 ]);
+
+test('markdown_escape leaves plain text alone and escapes Markdown syntax', function () {
+    expect(markdown_escape('Ann O\'Brien-Smith'))->toBe('Ann O\'Brien-Smith')
+        ->and(markdown_escape('[Log in](https://phish.example)'))->toBe('\[Log in\]\(https\://phish.example\)')
+        ->and(markdown_escape('![](x) *a* _b_ `c` \\ www.x.com'))->toBe('\!\[\]\(x\) \*a\* \_b\_ \`c\` \\\\ www\.x.com')
+        ->and(markdown_escape(null))->toBe('');
+});
