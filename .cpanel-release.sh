@@ -16,7 +16,8 @@ release=$APP/releases/$n
 test ! -e "$release"
 echo "$n" > "$APP/.dep/latest_release"
 
-rsync -a --exclude=/node_modules --exclude=/storage "$BUILD/" "$release/"
+# Files unchanged since the current release are hard links to it, so they use no more inodes.
+rsync -rlpD --checksum --link-dest="$APP/current/" --exclude=/node_modules --exclude=/storage "$BUILD/" "$release/"
 ln -s "$APP/shared/.env" "$release/.env"
 ln -s "$APP/shared/storage" "$release/storage"
 

@@ -64,7 +64,8 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      down the live release), migrates (`migrate:fresh --seed` on dev), runs
      `optimize` and `event:cache` in the new release, points `current` at it,
      brings the app back up, runs `queue:restart` and deletes all but the
-     last three releases;
+     last three releases (files unchanged since the previous release are
+     hard links to it, so each release adds few inodes);
    - on failure, brings the app back up and leaves `current` on the previous
      release;
    - checks the site answers (below).
@@ -97,11 +98,12 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      fails (for up to 30 minutes).
    - `.cpanel.yml` works out the site from the clone it runs in, so the same
      file serves every site. It extracts the commit (`git archive`) into
-     `~/readererer-build/<domain>` (which keeps
-     `vendor` and `node_modules` between deploys), writes `VERSION`, runs
+     `~/readererer-build/<domain>` (emptied at the start of each deploy and
+     deleted at the end, to save inodes), writes `VERSION`, runs
      `composer install --no-dev --no-scripts` (the host disables
      `proc_open`, which Composer scripts need), checks the site's `.env` has a
-     valid `APP_KEY` (as above), then `npm ci` and `npm run build`.
+     valid `APP_KEY` (as above), then `npm ci` (with its cache inside the build folder) and `npm run build`,
+     and deletes `node_modules` and that cache.
      What happens next depends on whether the site's folder has
      `shared/.env` (see "Moving a production site to releases"). Without
      it the site is deployed in place, as follows.
@@ -121,7 +123,8 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    - With `shared/.env`, `.cpanel-release.sh` deploys the build as a new
      release, in the same layout Deployer uses for dev and qa (Deployer
      itself cannot run there, as it needs `proc_open`): it copies the build
-     into `releases/<n>`, links `.env` and `storage` from `shared/`, runs
+     into `releases/<n>` (hard-linking files unchanged since the current
+     release, as Deployer does), links `.env` and `storage` from `shared/`, runs
      `package:discover`, puts the app in maintenance mode, migrates, runs
      `optimize` and `event:cache`, points `current` (the document root is
      `current/public`) at the new release, runs `queue:restart`, brings the
