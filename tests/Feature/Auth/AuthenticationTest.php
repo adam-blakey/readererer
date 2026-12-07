@@ -131,3 +131,23 @@ test('there is no public sign-up page', function () {
     $this->get('/register')->assertNotFound();
     $this->post('/register', ['email' => 'new@example.com'])->assertNotFound();
 });
+
+test('failed logins against one account from many addresses lock it, whether the username or the email was typed', function () {
+    enableLoginWithEmail();
+    $user = make_user(attributes: ['email' => 'member@example.com']);
+
+    foreach (range(1, 50) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.'.intdiv($i, 250).'.'.$i])
+            ->post('/login', ['username' => $i % 2 ? $user->username : 'member@example.com', 'password' => 'wrong']);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])
+        ->post('/login', ['username' => 'member@example.com', 'password' => 'password'])
+        ->assertSessionHasErrors('username');
+    $this->assertGuest();
+
+    $other = make_user();
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])
+        ->post('/login', ['username' => $other->username, 'password' => 'password']);
+    $this->assertAuthenticatedAs($other);
+});

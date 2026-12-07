@@ -39,6 +39,10 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
             RateLimiter::hit($this->ipThrottleKey());
 
+            if ($key = $this->accountThrottleKey()) {
+                RateLimiter::hit($key, 3600);
+            }
+
             throw ValidationException::withMessages([
                 'username' => trans('auth.failed'),
             ]);
@@ -56,18 +60,40 @@ class LoginRequest extends FormRequest
             return $credentials;
         }
 
-        $ids = User::whereRaw('lower(email) = ?', [Str::lower($credentials['username'])])
+        $id = $this->accountIdByEmail();
+
+        return $id ? ['id' => $id, 'password' => $credentials['password']] : $credentials;
+    }
+
+    private function accountIdByEmail(): ?int
+    {
+        $ids = User::whereRaw('lower(email) = ?', [Str::lower($this->string('username'))])
             ->where('role', '!=', UserRole::Ensemble)
             ->limit(2)
             ->pluck('id');
 
-        return $ids->count() === 1 ? ['id' => $ids->first(), 'password' => $credentials['password']] : $credentials;
+        return $ids->count() === 1 ? $ids->first() : null;
+    }
+
+    // Failures against one account from any address, whether the username or the email was typed. The hourly window is long and the cap high so an attacker cannot easily lock a member out.
+    public function accountThrottleKey(): ?string
+    {
+        $id = User::where('username', $this->string('username'))->value('id')
+            ?? (Feature::active(LoginWithEmail::class) ? $this->accountIdByEmail() : null);
+
+        return $id ? 'login-failures|user|'.$id : null;
     }
 
     /** @throws ValidationException */
     public function ensureIsNotRateLimited(): void
     {
-        $key = collect([$this->throttleKey() => 5, $this->ipThrottleKey() => 20])
+        $limits = [$this->throttleKey() => 5, $this->ipThrottleKey() => 20];
+
+        if ($account_key = $this->accountThrottleKey()) {
+            $limits[$account_key] = 50;
+        }
+
+        $key = collect($limits)
             ->search(fn (int $max_attempts, string $key) => RateLimiter::tooManyAttempts($key, $max_attempts));
 
         if ($key === false) {
