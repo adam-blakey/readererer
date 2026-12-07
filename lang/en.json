@@ -964,5 +964,7 @@
     "Encrypt personal data": "Encrypt personal data",
     "Encrypt members' addresses, phone numbers, dates of birth and emergency contacts, register notes, deps' names, email recipients and sessions in the database. It applies to everyone whatever roles or ensembles are chosen; stored data is converted within the hour, and turning it on or off signs everyone out once.": "Encrypt members' addresses, phone numbers, dates of birth and emergency contacts, register notes, deps' names, email recipients and sessions in the database. It applies to everyone whatever roles or ensembles are chosen; stored data is converted within the hour, and turning it on or off signs everyone out once.",
     "Lock passed dates": "Lock passed dates",
-    "Closes poll replies for everyone, moderators and admins included, once a date has started, and strikes out and greys the date on the poll.": "Closes poll replies for everyone, moderators and admins included, once a date has started, and strikes out and greys the date on the poll."
+    "Closes poll replies for everyone, moderators and admins included, once a date has started, and strikes out and greys the date on the poll.": "Closes poll replies for everyone, moderators and admins included, once a date has started, and strikes out and greys the date on the poll.",
+    "Change password after a login link": "Change password after a login link",
+    "Lets a member who logged in with an emailed link change their password without entering their current one.": "Lets a member who logged in with an emailed link change their password without entering their current one."
 }
