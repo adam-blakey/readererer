@@ -101,7 +101,8 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
      deleted at the end, to save inodes), writes `VERSION`, runs
      `composer install --no-dev --no-scripts` (the host disables
      `proc_open`, which Composer scripts need), checks the site's `.env` has a
-     valid `APP_KEY` (as above), then `npm ci` and `npm run build`.
+     valid `APP_KEY` (as above), then `npm ci` (with its cache inside the build folder) and `npm run build`,
+     and deletes `node_modules` and that cache.
      What happens next depends on whether the site's folder has
      `shared/.env` (see "Moving a production site to releases"). Without
      it the site is deployed in place, as follows.
