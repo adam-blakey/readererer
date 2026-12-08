@@ -55,6 +55,7 @@ class TwoFactorController extends Controller
             'two_factor_recovery_codes' => $recovery_codes,
         ])->save();
 
+        $request->user()->endSessions($request->session()->getId());
         $request->session()->forget('two_factor.setup_secret');
         Log::notice('Two-factor authentication turned on', ['user_id' => $request->user()->id]);
 

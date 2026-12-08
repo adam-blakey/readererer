@@ -15,10 +15,13 @@ use App\Services\EmailDispatcher;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class AttendanceController extends Controller
 {
+    private const FOLLOW_UP_DEBOUNCE_MINUTES = 15;
+
     public function index()
     {
         $attendances = Attendance::latestUpdates()->paginate(per_page())->withQueryString();
@@ -154,14 +157,21 @@ class AttendanceController extends Controller
             $member = $members[(int) $ids[2]];
             $dep_name = $status === AttendanceStatus::Depping ? $request->input("dep-t{$ids[1]}m{$ids[2]}") : null;
 
-            if ($this->sendsFollowUps($term_date)) {
-                $previous = (Attendance::where([
-                    'user_id' => $member->id,
-                    'term_date_id' => $term_date->id,
-                    'ensemble_id' => $ensemble->id,
-                ])->latest()->latest('id')->value('status') ?? AttendanceStatus::Unknown)->effective();
+            $latest = Attendance::where([
+                'user_id' => $member->id,
+                'term_date_id' => $term_date->id,
+                'ensemble_id' => $ensemble->id,
+            ])->latest()->latest('id')->first();
 
-                if ($previous !== $status->effective()) {
+            if ($latest?->status === $status && $latest->dep_name === $dep_name) {
+                continue;
+            }
+
+            if ($this->sendsFollowUps($term_date)) {
+                $previous = ($latest?->status ?? AttendanceStatus::Unknown)->effective();
+
+                if ($previous !== $status->effective()
+                    && Cache::add("attendance-follow-up:{$ensemble->id}:{$term_date->id}:{$member->id}", true, now()->addMinutes(self::FOLLOW_UP_DEBOUNCE_MINUTES))) {
                     $changes[$term_date->id][] = ['name' => $member->name, 'from' => $previous->label(), 'to' => $status->label()];
                 }
             }
