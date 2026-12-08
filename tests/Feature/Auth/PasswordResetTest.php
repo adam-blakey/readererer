@@ -28,6 +28,21 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, EmailLink::class, fn (EmailLink $notification) => $notification->type === EmailLinkType::ResetPassword);
 });
 
+test('email links use the site address, not the request host', function () {
+    Notification::fake();
+    config(['app.url' => 'https://site.example']);
+
+    $user = User::factory()->create();
+
+    $this->withServerVariables(['HTTP_HOST' => 'evil.tld'])->post('/forgot-password', ['email' => $user->email]);
+
+    Notification::assertSentTo($user, EmailLink::class, function (EmailLink $notification) use ($user) {
+        $url = $notification->type->url('token', $user->email);
+
+        return str_starts_with($url, 'https://site.example/') && ! str_contains($url, 'evil.tld');
+    });
+});
+
 test('an unknown email gets the same answer as a known one', function () {
     Notification::fake();
 

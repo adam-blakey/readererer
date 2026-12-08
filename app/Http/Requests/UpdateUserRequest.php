@@ -35,7 +35,7 @@ class UpdateUserRequest extends FormRequest
             'date_of_birth' => ['nullable', 'date', 'before:tomorrow'],
             'has_photo_permission' => ['sometimes', 'boolean'],
             'is_gift_aiding_subs' => ['sometimes', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'dimensions:max_width=6000,max_height=6000', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_image' => ['sometimes', 'boolean'],
         ];
 

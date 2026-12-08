@@ -31,10 +31,12 @@ enum EmailLinkType
 
     public function url(string $token, string $email): string
     {
-        return route(match ($this) {
+        $path = route(match ($this) {
             self::ResetPassword => 'password.reset',
             self::LoginLink => 'login-link.show',
-        }, ['token' => $token, 'email' => $email]);
+        }, ['token' => $token, 'email' => $email], false);
+
+        return rtrim((string) config('app.url'), '/').$path;
     }
 
     /** @return array<int|string, mixed> */
