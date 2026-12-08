@@ -304,7 +304,7 @@ test('the Google login settings are saved, with the client secret encrypted', fu
         'google_client_id' => 'client-id',
         'google_client_secret' => 'client-secret',
         'google_register_domain' => 'Example.org',
-        'google_register_role' => (string) UserRole::Moderator->value,
+        'google_register_role' => (string) UserRole::Member->value,
     ];
 
     $this->actingAs($admin)->put(route('settings.update'), settings_payload($google))->assertSessionHasNoErrors();
@@ -317,7 +317,7 @@ test('the Google login settings are saved, with the client secret encrypted', fu
         ->and(config('services.google.client_id'))->toBe('client-id')
         ->and(config('services.google.client_secret'))->toBe('client-secret')
         ->and(config('app.readererer_google_register_domain'))->toBe('example.org')
-        ->and(config('app.readererer_google_register_role'))->toBe(UserRole::Moderator->value);
+        ->and(config('app.readererer_google_register_role'))->toBe(UserRole::Member->value);
 
     $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('client-secret');
 
@@ -418,4 +418,20 @@ test('backup settings reject invalid values', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->put(route('settings.update'), settings_payload(['backup_time' => '25:00', 'backup_keep_days' => '0', 'backup_email' => 'not an email']))
         ->assertSessionHasErrors(['backup_time', 'backup_keep_days', 'backup_email']);
+});
+
+test('Google registration is limited to the guest and member roles on a domain of its own', function () {
+    $admin = make_user(UserRole::Admin);
+
+    foreach ([UserRole::Moderator, UserRole::Admin] as $role) {
+        $this->actingAs($admin)
+            ->put(route('settings.update'), settings_payload(['google_register_domain' => 'example.org', 'google_register_role' => (string) $role->value]))
+            ->assertSessionHasErrors('google_register_role');
+    }
+
+    $this->actingAs($admin)
+        ->put(route('settings.update'), settings_payload(['google_register_domain' => 'gmail.com', 'google_register_role' => (string) UserRole::Member->value]))
+        ->assertSessionHasErrors(['google_register_domain' => __('Public email providers cannot be used, because anyone can have an address there. Use your organisation\'s own domain.')]);
+
+    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('value="'.UserRole::Admin->value.'" @selected', false);
 });

@@ -69,6 +69,7 @@ Route::get('/attendance/poll/{ensemble:slug}/{term:slug}', [AttendanceController
 Route::post('/attendance/poll/{ensemble:slug}/{term:slug}', [AttendanceController::class, 'poll_store'])
     ->withoutScopedBindings()
     ->name('attendance.poll.store')
+    ->middleware('throttle:30,1,attendance.poll.store')
     ->can('create', [Attendance::class, 'ensemble']);
 Route::put('/attendance/poll/view', [AttendanceController::class, 'poll_view'])
     ->name('attendance.poll.view')
