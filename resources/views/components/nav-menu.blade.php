@@ -78,7 +78,9 @@
                         @can('view', Auth::user())
                             <x-a class="dropdown-item" :route="'users.show'" :user="Auth::user()">{{ __('My profile') }}</x-a>
                         @endcan
-                        <x-a class="dropdown-item" :route="'password.edit'">{{ __('Change password') }}</x-a>
+                        @can('changePassword', App\Models\User::class)
+                            <x-a class="dropdown-item" :route="'password.edit'">{{ __('Change password') }}</x-a>
+                        @endcan
                         @can('useTwoFactor', App\Models\User::class)
                             <x-a class="dropdown-item" :route="'two-factor.edit'">{{ __('Two-factor authentication') }}</x-a>
                         @endcan

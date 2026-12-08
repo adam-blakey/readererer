@@ -12,6 +12,8 @@ enum UserRole: int
     case Moderator = 3; // View and edit of most things; can't change important config settings.
     case Admin = 4; // Full access to everything.
 
+    public const array GOOGLE_REGISTRATION_ROLES = [self::Guest, self::Member];
+
     /** @return list<self> Shared ensemble logins are only made with their ensemble, so no one can assign that role. */
     public static function assignableBy(User $user): array
     {

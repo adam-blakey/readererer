@@ -19,10 +19,7 @@ class ConfirmablePasswordController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        if (! Auth::guard('web')->validate([
-            'email' => $request->user()->email,
-            'password' => $request->password,
-        ])) {
+        if (! Auth::guard('web')->getProvider()->validateCredentials($request->user(), ['password' => $request->password])) {
             Log::warning('Password confirmation failed');
             throw ValidationException::withMessages([
                 'password' => __('auth.password'),

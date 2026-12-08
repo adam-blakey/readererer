@@ -27,7 +27,7 @@
 			'abbreviate_surnames' => [__('Shorten surnames in seating plan PDFs'), __('Shows each member by their first name and the initials of their surname, such as "Adam B".')],
 		],
 		__('Email') => [
-			'log_emails' => [__('Log emails instead of sending them'), __('Writes emails to storage/logs/emails.log rather than sending them. Use this on test sites so members are not emailed.')],
+			'log_emails' => [__('Log emails instead of sending them'), __('Writes emails to storage/logs/emails-*.log rather than sending them. Use this on test sites so members are not emailed.')],
 			'email_previews' => [__('Preview emails before sending them'), __('The buttons that send an email for a date first show the email in a popup, with a button there to send it.')],
 		],
 		__('Analytics') => [
@@ -284,7 +284,7 @@
 								<span class="input-group-text">@</span>
 								<input class="form-control @error('google_register_domain') is-invalid @enderror" id="google_register_domain" maxlength="255" name="google_register_domain" placeholder="example.org" type="text" value="{{ old('google_register_domain', config('app.readererer_google_register_domain')) }}">
 							</div>
-							<div class="form-hint">{{ __('Someone logging in with a Google account on this domain who has no account yet gets one with the role below. Leave empty to only let existing users log in.') }}</div>
+							<div class="form-hint">{{ __('Someone logging in with a Google Workspace account on this domain who has no account yet gets one with the role below. Leave empty to only let existing users log in.') }}</div>
 							@error('google_register_domain')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -294,7 +294,7 @@
 							<select class="form-select @error('google_register_role') is-invalid @enderror" id="google_register_role" name="google_register_role">
 								<option value="">{{ __('None') }}</option>
 								@foreach (UserRole::cases() as $role)
-									@continue($role === UserRole::Ensemble)
+									@continue(! in_array($role, UserRole::GOOGLE_REGISTRATION_ROLES, true))
 									<option value="{{ $role->value }}" @selected((string) old('google_register_role', config('app.readererer_google_register_role')) === (string) $role->value)>{{ $role->label() }}</option>
 								@endforeach
 							</select>

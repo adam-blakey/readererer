@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +11,7 @@ class EnsurePasswordIsChanged
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()?->must_change_password || $request->routeIs('password.edit', 'password.update', 'two-factor.challenge', 'two-factor.verify', 'logout')) {
+        if (! $request->user()?->must_change_password || $request->user()->cannot('changePassword', User::class) || $request->routeIs('password.edit', 'password.update', 'two-factor.challenge', 'two-factor.verify', 'logout')) {
             return $next($request);
         }
 

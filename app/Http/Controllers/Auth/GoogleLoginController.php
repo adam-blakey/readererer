@@ -78,7 +78,11 @@ class GoogleLoginController extends Controller
         $domain = config('app.readererer_google_register_domain');
         $role = config('app.readererer_google_register_role');
 
-        if (blank($domain) || blank($role) || Str::after($email, '@') !== Str::lower($domain)) {
+        $role = blank($role) ? null : UserRole::tryFrom((int) $role);
+
+        if (blank($domain) || ! in_array($role, UserRole::GOOGLE_REGISTRATION_ROLES, true)
+            || Str::after($email, '@') !== Str::lower($domain)
+            || Str::lower((string) ($google->getRaw()['hd'] ?? '')) !== Str::lower($domain)) {
             return null;
         }
 
@@ -92,7 +96,7 @@ class GoogleLoginController extends Controller
             'username' => User::generateUniqueUsername($first_name, $last_name),
             'email' => $email,
             'password' => Str::password(16),
-            'role' => UserRole::from((int) $role),
+            'role' => $role,
         ]), when: fn (Throwable $exception) => $exception instanceof UniqueConstraintViolationException);
     }
 

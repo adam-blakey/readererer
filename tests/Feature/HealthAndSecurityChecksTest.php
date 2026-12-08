@@ -99,3 +99,16 @@ test('the checks sit above the settings while one fails and below them once all 
     'a check fails' => [false, ['Health and security checks', 'Save settings']],
     'all checks pass' => [true, ['Save settings', 'Health and security checks']],
 ]);
+
+test('the backup check appears only while backups are on and passes once an archive password is set', function () {
+    $check = fn () => collect(SystemChecks::all())->firstWhere(0, 'Backups are encrypted');
+
+    config(['app.readererer_backups' => false]);
+    expect($check())->toBeNull();
+
+    config(['app.readererer_backups' => true, 'backup.backup.password' => null]);
+    expect($check()[1])->toBeFalse();
+
+    config(['backup.backup.password' => 'secret']);
+    expect($check()[1])->toBeTrue();
+});

@@ -63,23 +63,25 @@ class NightwatchRedaction
         ));
     }
 
-    public static function logRecord(LogRecord $record): LogRecord
+    public static function logRecord(LogRecord $record, bool $primary = false): LogRecord
     {
         return $record->with(
             message: redact_personal_data($record->message),
-            context: self::values($record->context),
-            extra: self::values($record->extra),
+            context: self::values($record->context, $primary),
+            extra: self::values($record->extra, $primary),
         );
     }
 
-    private static function values(array $values): array
+    private static function values(array $values, bool $primary = false): array
     {
-        unset($values['ip']);
+        if (! $primary) {
+            unset($values['ip']);
+        }
 
         return array_map(fn ($value) => match (true) {
             is_string($value) => redact_personal_data($value),
-            is_array($value) => self::values($value),
-            $value instanceof Throwable => ['class' => $value::class, 'message' => redact_personal_data($value->getMessage()), 'file' => $value->getFile().':'.$value->getLine()],
+            is_array($value) => self::values($value, $primary),
+            $value instanceof Throwable => ['class' => $value::class, 'message' => redact_personal_data($value->getMessage()), 'file' => $value->getFile().':'.$value->getLine()] + ($primary ? ['trace' => $value->getTraceAsString()] : []),
             default => $value,
         }, $values);
     }
