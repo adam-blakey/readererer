@@ -23,3 +23,17 @@ test('password is not confirmed with an invalid password', function () {
         ->post('/confirm-password', ['password' => 'wrong-password'])
         ->assertSessionHasErrors('password');
 });
+
+test('a user with no email confirms their own password, not a shared login\'s', function () {
+    User::factory()->create(['role' => UserRole::Ensemble, 'email' => null, 'password' => 'shared-password']);
+    $admin = User::factory()->create(['role' => UserRole::Admin, 'email' => null, 'must_change_password' => false]);
+
+    $this->actingAs($admin)
+        ->post('/confirm-password', ['password' => 'shared-password'])
+        ->assertSessionHasErrors('password');
+
+    $this->actingAs($admin)
+        ->post('/confirm-password', ['password' => 'password'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('auth.password_confirmed_at');
+});
