@@ -230,6 +230,7 @@ test('a reminder that failed for every recipient is sent again on the next run',
     Mail::assertNothingSent();
 
     app()->bind(EmailSender::class, SmtpEmailSender::class);
+    $this->travel(16)->minutes();
     $this->artisan('reminders:send')->assertSuccessful();
     $this->artisan('reminders:send')->assertSuccessful();
 
@@ -260,4 +261,28 @@ test('the attendance list shows members with no reply as attending when attendin
     $html = render_attendance_list($termDate);
 
     expect($html)->toMatch('/>Not yet responded \(1\)<\/h2>.*Silent Sam/s');
+});
+
+test('failing reminder emails back off and stop after three attempts', function () {
+    app()->bind(EmailSender::class, fn () => new class implements EmailSender
+    {
+        public function send(User $recipient, Mailable $mailable): void
+        {
+            throw new RuntimeException('SMTP down');
+        }
+    });
+    $ensemble = Ensemble::factory()->create();
+    $ensemble->admins()->attach(make_user(UserRole::Member)->id);
+    $termDate = make_term_date_in(12);
+
+    $this->artisan('reminders:send')->assertSuccessful();
+    $this->artisan('reminders:send')->assertSuccessful();
+    expect($termDate->email_logs()->count())->toBe(1);
+
+    foreach ([1, 2, 3] as $_) {
+        $this->travel(16)->minutes();
+        $this->artisan('reminders:send')->assertSuccessful();
+    }
+
+    expect($termDate->email_logs()->count())->toBe(3);
 });
