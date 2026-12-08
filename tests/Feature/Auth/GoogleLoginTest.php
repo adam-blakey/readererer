@@ -14,10 +14,10 @@ function enable_google_login(array $config = []): void
     ], $config));
 }
 
-function google_returns(string $email, bool $verified = true): void
+function google_returns(string $email, bool $verified = true, ?string $hd = 'example.org'): void
 {
     $user = (new SocialiteUser)
-        ->setRaw(['email' => $email, 'email_verified' => $verified, 'given_name' => 'Ada', 'family_name' => 'Lovelace'])
+        ->setRaw(['email' => $email, 'email_verified' => $verified, 'given_name' => 'Ada', 'family_name' => 'Lovelace'] + ($hd ? ['hd' => $hd] : []))
         ->map(['email' => $email, 'name' => 'Ada Lovelace']);
 
     Socialite::shouldReceive('driver->user')->andReturn($user);
@@ -84,15 +84,15 @@ test('an unknown email address is refused when auto-registration is off', functi
     expect(User::where('email', 'ada@example.org')->exists())->toBeFalse();
 });
 
-test('a new email address on the registration domain gets an account with the chosen role', function () {
-    enable_google_login(['app.readererer_google_register_domain' => 'example.org', 'app.readererer_google_register_role' => UserRole::Moderator->value]);
+test('a new email address on the registration domain gets an account with the member role', function () {
+    enable_google_login(['app.readererer_google_register_domain' => 'example.org', 'app.readererer_google_register_role' => UserRole::Member->value]);
     google_returns('ada@example.org');
 
     $this->get(route('google.callback'))->assertRedirect(route('dashboard', absolute: false));
 
     $user = User::where('email', 'ada@example.org')->sole();
     $this->assertAuthenticatedAs($user);
-    expect($user->role)->toBe(UserRole::Moderator)
+    expect($user->role)->toBe(UserRole::Member)
         ->and($user->first_name)->toBe('Ada')
         ->and($user->last_name)->toBe('Lovelace')
         ->and($user->username)->toBe('ada.lovelace');
@@ -129,3 +129,23 @@ test('a removed account on the registration domain is refused rather than regist
     $this->assertGuest();
     expect(User::withTrashed()->where('email', 'ada@example.org')->count())->toBe(1);
 });
+
+test('an address without a matching Google Workspace domain gets no account', function (?string $hd) {
+    enable_google_login(['app.readererer_google_register_domain' => 'example.org', 'app.readererer_google_register_role' => UserRole::Member->value]);
+    google_returns('ada@example.org', hd: $hd);
+
+    $this->get(route('google.callback'))->assertSessionHasErrors('username');
+
+    $this->assertGuest();
+    expect(User::where('email', 'ada@example.org')->exists())->toBeFalse();
+})->with([null, 'other.org']);
+
+test('a stored role above member is never given to a new Google account', function (UserRole $role) {
+    enable_google_login(['app.readererer_google_register_domain' => 'example.org', 'app.readererer_google_register_role' => $role->value]);
+    google_returns('ada@example.org');
+
+    $this->get(route('google.callback'))->assertSessionHasErrors('username');
+
+    $this->assertGuest();
+    expect(User::where('email', 'ada@example.org')->exists())->toBeFalse();
+})->with([UserRole::Moderator, UserRole::Admin]);

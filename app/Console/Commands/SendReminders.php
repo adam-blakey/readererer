@@ -9,9 +9,15 @@ use App\Models\TermDate;
 use App\Models\User;
 use App\Services\EmailDispatcher;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class SendReminders extends Command
 {
+    private const MAX_ATTEMPTS = 3;
+
+    private const RETRY_MINUTES = 15;
+
     protected $signature = 'reminders:send';
 
     protected $description = 'Send the attendance list and setup and van driver reminders for dates whose reminder time has come';
@@ -31,27 +37,53 @@ class SendReminders extends Command
             ->reject->sendsNoEmails();
 
         foreach ($termDates as $termDate) {
-            $sent = $termDate->email_logs
-                ->where('created_at', '>=', $termDate->remindersDueAt())
-                ->filter->wasDelivered()
-                ->pluck('mailable_class');
-
-            if (! $sent->contains(AttendanceListMail::class) && ($recipients = $termDate->attendanceListRecipients())->isNotEmpty()) {
-                $dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $recipient));
-            }
-
-            if (config('app.readererer_setup_groups') && ! $sent->contains(SetupReminderMail::class)
-                && ($recipients = $termDate->setupReminderRecipients())->isNotEmpty()) {
-                $dispatcher->send($termDate, $recipients, fn () => new SetupReminderMail($termDate, $termDate->setup_group));
-            }
-
-            $driver = config('app.readererer_van_drivers') ? $termDate->inferred_van_driver : null;
-
-            if (filled($driver?->email) && ! $sent->contains(VanDriverReminderMail::class)) {
-                $dispatcher->send($termDate, collect([$driver]), fn () => new VanDriverReminderMail($termDate, $driver));
+            try {
+                $this->sendFor($termDate, $dispatcher);
+            } catch (Throwable $exception) {
+                report($exception);
             }
         }
 
         return self::SUCCESS;
+    }
+
+    private function sendFor(TermDate $termDate, EmailDispatcher $dispatcher): void
+    {
+        $logs = $termDate->email_logs->where('created_at', '>=', $termDate->remindersDueAt());
+        $sent = $logs->filter->wasDelivered()->pluck('mailable_class');
+
+        $due = function (string $mailable) use ($logs, $sent): bool {
+            if ($sent->contains($mailable)) {
+                return false;
+            }
+
+            $attempts = $logs->where('mailable_class', $mailable);
+
+            return $attempts->count() < self::MAX_ATTEMPTS
+                && ! $attempts->contains(fn ($log) => $log->created_at->gt(now()->subMinutes(self::RETRY_MINUTES)));
+        };
+
+        $send = function (string $mailable, callable $send) use ($termDate, $logs): void {
+            $send();
+
+            if ($logs->where('mailable_class', $mailable)->count() + 1 === self::MAX_ATTEMPTS) {
+                Log::error('Reminder email failed repeatedly and will not be retried.', ['term_date_id' => $termDate->id, 'mailable' => $mailable]);
+            }
+        };
+
+        if ($due(AttendanceListMail::class) && ($recipients = $termDate->attendanceListRecipients())->isNotEmpty()) {
+            $send(AttendanceListMail::class, fn () => $dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $recipient)));
+        }
+
+        if (config('app.readererer_setup_groups') && $due(SetupReminderMail::class)
+            && ($recipients = $termDate->setupReminderRecipients())->isNotEmpty()) {
+            $send(SetupReminderMail::class, fn () => $dispatcher->send($termDate, $recipients, fn () => new SetupReminderMail($termDate, $termDate->setup_group)));
+        }
+
+        $driver = config('app.readererer_van_drivers') ? $termDate->inferred_van_driver : null;
+
+        if (filled($driver?->email) && $due(VanDriverReminderMail::class)) {
+            $send(VanDriverReminderMail::class, fn () => $dispatcher->send($termDate, collect([$driver]), fn () => new VanDriverReminderMail($termDate, $driver)));
+        }
     }
 }
