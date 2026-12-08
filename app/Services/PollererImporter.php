@@ -13,8 +13,10 @@ use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Closure;
 use DateTime;
 use DateTimeZone;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,9 @@ use Throwable;
 /** Imports the JSON file that Pollererer's admin export downloads into an empty site. */
 class PollererImporter
 {
+    /** @var (Closure(string): list<string>)|null Replaces DNS lookups of image hosts (tests). */
+    public static ?Closure $hostResolver = null;
+
     public const COLUMNS = [
         'ensembles' => ['ID', 'safe_name', 'name', 'admin_email', 'image', 'hidden'],
         'members' => ['ID', 'first_name', 'last_name', 'instrument', 'row', 'seat', 'user_level', 'setup_group', 'deleted'],
@@ -778,26 +783,46 @@ class PollererImporter
 
     private function download(string $url, string $directory): ?string
     {
+        if (! $this->isPublicHost((string) parse_url($url, PHP_URL_HOST))) {
+            return null;
+        }
+
+        $max = config('app.readererer_image_max_kilobytes') * 1024;
+
         try {
-            $response = Http::timeout(15)->get($url);
+            $response = Http::timeout(15)->withoutRedirecting()->withOptions(['stream' => true])->get($url);
+
+            if (! $response->successful() || (int) $response->header('Content-Length') > $max) {
+                return null;
+            }
+
+            $body = Utils::copyToString($response->toPsrResponse()->getBody(), $max + 1);
         } catch (Throwable) {
             return null;
         }
 
         $type = strtolower(trim(Str::before((string) $response->header('Content-Type'), ';')));
-        $body = $response->body();
 
-        if (! $response->successful()
-            || ! isset(self::IMAGE_EXTENSIONS[$type])
-            || strlen($body) > config('app.readererer_image_max_kilobytes') * 1024
+        if (! isset(self::IMAGE_EXTENSIONS[$type])
+            || strlen($body) > $max
             || @getimagesizefromstring($body) === false) {
             return null;
         }
 
         $path = $directory.'/'.Str::random(40).'.'.self::IMAGE_EXTENSIONS[$type];
-        Storage::disk('public')->put($path, $body);
 
-        return $path;
+        return Storage::disk('public')->put($path, $body) ? $path : null;
+    }
+
+    private function isPublicHost(string $host): bool
+    {
+        $host = trim($host, '[]');
+        $addresses = filter_var($host, FILTER_VALIDATE_IP)
+            ? [$host]
+            : (self::$hostResolver ? (self::$hostResolver)($host) : (gethostbynamel($host) ?: []));
+
+        return $addresses !== []
+            && collect($addresses)->every(fn ($ip) => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false);
     }
 
     /** Rehearsals that start at one local time all year shift by an hour in the site's timezone when the two differ. */

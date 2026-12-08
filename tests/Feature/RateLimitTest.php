@@ -30,6 +30,7 @@ test('routes that check a password or send emails are throttled', function (stri
     'term-dates.send-setup-reminder',
     'term-dates.send-van-driver-reminder',
     'users.password-reset-link',
+    'attendance.poll.store',
 ]);
 
 test('failed logins from one address are limited across usernames', function () {
@@ -79,4 +80,14 @@ test('a throttled login link request gets the same answer as a sent one', functi
         ->assertSessionHasNoErrors();
 
     Notification::assertCount(1);
+});
+
+test('poll saves are limited per user', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 30) as $attempt) {
+        $this->actingAs($user)->post('/attendance/poll/nobody/nothing')->assertNotFound();
+    }
+
+    $this->actingAs($user)->post('/attendance/poll/nobody/nothing')->assertTooManyRequests();
 });

@@ -10,6 +10,7 @@ use App\Models\Ensemble;
 use App\Models\RegisterEntry;
 use App\Models\SetupGroup;
 use App\Models\User;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -129,6 +130,38 @@ test('a soft-deleted user can be shown and erased', function () {
         ->assertDontSee(__('Reset password'));
 
     erase($admin, $user)->assertRedirect(route('users.index'));
+
+    expect(User::withTrashed()->find($user->id)->email)->toBeNull();
+});
+
+test('erasing deletes email snapshots naming the user, and a failing snapshot scan does not fail the request', function () {
+    Storage::fake('local');
+    $admin = make_user(UserRole::Admin);
+    $user = make_user(UserRole::Member);
+    $log = EmailLog::create(['mailable_class' => 'X', 'status' => EmailStatus::Sent]);
+    $own = $log->recipients()->create(['user_id' => $user->id, 'status' => EmailStatus::Sent, 'view_uuid' => 'own-uuid']);
+    $other = $log->recipients()->create(['user_id' => $admin->id, 'status' => EmailStatus::Sent, 'view_uuid' => 'other-uuid']);
+    $unrelated = $log->recipients()->create(['user_id' => $admin->id, 'status' => EmailStatus::Sent, 'view_uuid' => 'unrelated-uuid']);
+    Storage::disk('local')->put('emails/own-uuid.html', 'x');
+    Storage::disk('local')->put('emails/other-uuid.html', 'List: '.$user->name);
+    Storage::disk('local')->put('emails/unrelated-uuid.html', 'Nothing');
+
+    erase($admin, $user)->assertSessionHas('status', __('Personal data erased.'));
+
+    Storage::disk('local')->assertMissing('emails/own-uuid.html');
+    Storage::disk('local')->assertMissing('emails/other-uuid.html');
+    Storage::disk('local')->assertExists('emails/unrelated-uuid.html');
+    expect($own->fresh()->view_uuid)->toBeNull()->and($other->fresh()->view_uuid)->toBeNull()->and($unrelated->fresh()->view_uuid)->toBe('unrelated-uuid');
+});
+
+test('a failing snapshot scan still erases the user and warns the admin', function () {
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('files')->andThrow(new RuntimeException('disk gone'));
+    Storage::set('local', $disk);
+    $admin = make_user(UserRole::Admin);
+    $user = make_user(UserRole::Member);
+
+    erase($admin, $user)->assertRedirect(route('users.index'))->assertSessionHas('status', fn ($s) => str_contains($s, 'could not be checked'));
 
     expect(User::withTrashed()->find($user->id)->email)->toBeNull();
 });

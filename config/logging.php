@@ -1,6 +1,7 @@
 <?php
 
 use App\Logging\NightwatchRedaction;
+use App\Logging\RedactPersonalData;
 use Laravel\Nightwatch\Factories\Logger;
 use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
@@ -66,12 +67,14 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+            'tap' => [RedactPersonalData::class],
         ],
 
         'emails' => [
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/emails.log'),
             'level' => 'debug',
+            'days' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
         ],
 
@@ -82,6 +85,7 @@ return [
             'days' => env('LOG_DAILY_DAYS', 14),
             'formatter' => env('LOG_DAILY_JSON', true) ? JsonFormatter::class : null,
             'replace_placeholders' => true,
+            'tap' => [RedactPersonalData::class],
         ],
 
         'slack' => [
