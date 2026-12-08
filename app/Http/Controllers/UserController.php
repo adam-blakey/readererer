@@ -287,14 +287,31 @@ class UserController extends Controller
             }
         }));
 
-        $mentioned = collect(Storage::disk('local')->files('emails'))
-            ->filter(fn (string $path) => Str::contains((string) Storage::disk('local')->get($path), [$name, e($name)]))
-            ->map(fn (string $path) => basename($path, '.html'));
-        EmailRecipient::deleteSnapshots(EmailRecipient::where(fn ($query) => $query->where('user_id', $user->id)->orWhereIn('view_uuid', $mentioned)));
+        $incomplete = false;
+        try {
+            $disk = Storage::disk('local');
+            $mentioned = [];
+            foreach ($disk->files('emails') as $path) {
+                try {
+                    if (Str::contains((string) $disk->get($path), [$name, e($name)])) {
+                        $mentioned[] = basename($path, '.html');
+                    }
+                } catch (Throwable $e) {
+                    $incomplete = true;
+                    report($e);
+                }
+            }
+            EmailRecipient::deleteSnapshots(EmailRecipient::where(fn ($query) => $query->where('user_id', $user->id)->orWhereIn('view_uuid', $mentioned)));
+        } catch (Throwable $e) {
+            $incomplete = true;
+            report($e);
+        }
 
         Log::notice('User personal data erased', ['user_id' => $user->id]);
 
-        return to_route('users.index')->with('status', __('Personal data erased.'));
+        return to_route('users.index')->with('status', $incomplete
+            ? __('Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person\'s name. See the logs.')
+            : __('Personal data erased.'));
     }
 
     public function sendPasswordResetLink(User $user): RedirectResponse
@@ -326,7 +343,6 @@ class UserController extends Controller
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),
-            'remember_token' => Str::random(60),
             'must_change_password' => $request->boolean('must_change_password'),
         ])->save();
 

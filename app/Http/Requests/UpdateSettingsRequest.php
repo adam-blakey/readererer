@@ -12,6 +12,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateSettingsRequest extends FormRequest
 {
+    private const array PUBLIC_EMAIL_DOMAINS = [
+        'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'hotmail.co.uk', 'live.com', 'live.co.uk', 'msn.com',
+        'yahoo.com', 'yahoo.co.uk', 'ymail.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me', 'protonmail.com',
+        'gmx.com', 'gmx.co.uk', 'mail.com', 'btinternet.com', 'sky.com', 'virginmedia.com', 'talktalk.net',
+    ];
+
     public function authorize(): bool
     {
         return $this->user()->can('edit.settings');
@@ -60,8 +66,8 @@ class UpdateSettingsRequest extends FormRequest
             'google_login' => ['sometimes', 'boolean'],
             'google_client_id' => ['nullable', 'string', 'max:255', 'required_if_accepted:google_login'],
             'google_client_secret' => ['nullable', 'string', 'max:255', Rule::requiredIf(fn () => $this->boolean('google_login') && blank(app(GeneralSettings::class)->google_client_secret))],
-            'google_register_domain' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i', 'required_with:google_register_role'],
-            'google_register_role' => ['nullable', Rule::enum(UserRole::class)->except(UserRole::Ensemble), 'required_with:google_register_domain'],
+            'google_register_domain' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i', Rule::notIn(self::PUBLIC_EMAIL_DOMAINS), 'required_with:google_register_role'],
+            'google_register_role' => ['nullable', Rule::enum(UserRole::class)->only(UserRole::GOOGLE_REGISTRATION_ROLES), 'required_with:google_register_domain'],
         ];
     }
 
@@ -73,6 +79,7 @@ class UpdateSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'google_register_domain.not_in' => __('Public email providers cannot be used, because anyone can have an address there. Use your organisation\'s own domain.'),
             'google_register_domain.regex' => __('Enter a domain name such as example.org, without the @.'),
             'single_ensemble.declined' => __('Single-ensemble mode needs a site with at most one ensemble.'),
         ];

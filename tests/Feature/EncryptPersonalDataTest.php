@@ -5,11 +5,18 @@ use App\Enums\AttendanceStatus;
 use App\Features\EncryptPersonalData;
 use App\Models\Attendance;
 use App\Models\User;
+use App\Settings\GeneralSettings;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Pennant\Feature;
+
+beforeEach(function () {
+    GeneralSettings::applyToConfig();
+});
 
 function set_encryption(bool $enabled): void
 {
@@ -102,4 +109,34 @@ test('the flag ignores roles and ensembles because stored data is shared', funct
     Feature::flushCache();
 
     expect(Feature::active(EncryptPersonalData::class))->toBeTrue();
+});
+
+test('the command refuses to run when the settings did not load', function () {
+    set_encryption(true);
+    $user = make_user(attributes: ['phone_number' => '07700 900123']);
+    set_encryption(false);
+    Schema::drop('settings');
+    app()->forgetInstance(GeneralSettings::class);
+    GeneralSettings::applyToConfig();
+    Log::spy();
+
+    $this->artisan('data:encrypt')->assertFailed();
+
+    expect(Encrypted::isEncrypted(stored($user, 'phone_number')))->toBeTrue();
+    Log::shouldHaveReceived('error')->with('Personal data not converted because the settings did not load')->once();
+});
+
+test('the command skips rows it cannot decrypt and converts the rest', function () {
+    $broken = make_user();
+    $foreign = (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString('secret');
+    DB::table('users')->where('id', $broken->id)->update(['phone_number' => Encrypted::PREFIX.$foreign]);
+    $user = make_user(attributes: ['phone_number' => '07700 900123']);
+    set_encryption(true);
+    Log::spy();
+
+    $this->artisan('data:encrypt')->expectsOutputToContain('Skipped 1 rows')->assertFailed();
+
+    expect(Encrypted::isEncrypted(stored($user, 'phone_number')))->toBeTrue()
+        ->and(stored($broken, 'phone_number'))->toBe(Encrypted::PREFIX.$foreign);
+    Log::shouldHaveReceived('error')->with('Personal data could not be decrypted', ['table' => 'users', 'id' => $broken->id])->once();
 });
