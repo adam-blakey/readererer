@@ -53,6 +53,40 @@ test('a shared ensemble login has no user page to view or edit', function () {
         ->and($login->fresh()->email)->toBeNull();
 });
 
+test('a moderator cannot add a shared ensemble login to another ensemble or delete it', function () {
+    $login = make_user(UserRole::Ensemble, ['email' => null]);
+    $other = Ensemble::factory()->create();
+    $this->actingAs(make_user(UserRole::Moderator));
+
+    $this->post(route('users.ensembles.store', $login), [
+        'ensemble_id' => $other->id,
+        'instrument_family_id' => make_instrument_family()->id,
+    ])->assertNotFound();
+    $this->delete(route('users.destroy', $login))->assertNotFound();
+
+    expect($login->fresh()->ensembles)->toBeEmpty()
+        ->and($login->fresh()->trashed())->toBeFalse();
+});
+
+test('a shared ensemble login cannot change its own password', function () {
+    $login = make_user(UserRole::Ensemble, ['email' => null]);
+    $password = $login->password;
+    $this->actingAs($login);
+
+    $this->get(route('password.edit'))->assertForbidden();
+    $this->put(route('password.update'), ['password' => 'a-new-Password-1', 'password_confirmation' => 'a-new-Password-1'])->assertForbidden();
+
+    expect($login->fresh()->password)->toBe($password);
+});
+
+test('a shared ensemble login told to change its password is not held on that page', function () {
+    $ensemble = Ensemble::factory()->create();
+    $login = make_user(UserRole::Ensemble, ['email' => null, 'must_change_password' => true]);
+    $login->ensembles()->attach($ensemble);
+
+    $this->actingAs($login)->get(route('dashboard'))->assertOk()->assertDontSee('Change password');
+});
+
 test('creating an ensemble creates its shared login', function () {
     $this->actingAs(make_user(UserRole::Admin))->post(route('ensembles.store'), ['name' => 'Wind Band']);
 

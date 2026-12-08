@@ -266,11 +266,16 @@ class User extends Authenticatable
      * A unique dotted-slug username: "john.smith", then "john.smith.2", ...
      * Soft-deleted users count too, as their rows still hold the unique value.
      */
-    public function endSessions(): void
+    public function endSessions(?string $except = null): void
     {
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
+
         // shortcut: only database sessions are ended, switch to the auth.session middleware if another driver is used.
         if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $this->id)->delete();
+            DB::connection(config('session.connection'))->table(config('session.table'))
+                ->where('user_id', $this->id)
+                ->when($except, fn ($query) => $query->where('id', '!=', $except))
+                ->delete();
         }
     }
 
