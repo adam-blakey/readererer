@@ -39,6 +39,7 @@ class PasswordController extends Controller
         ])->save();
 
         $request->session()->regenerate();
+        $user->endSessions($request->session()->getId());
 
         if ($was_forced) {
             return redirect()->intended(route('dashboard', absolute: false));

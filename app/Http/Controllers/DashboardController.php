@@ -55,12 +55,14 @@ class DashboardController extends Controller
         $vanDriverGroupIds = config('app.readererer_setup_groups') ? $user->van_driver_groups->modelKeys() : [];
 
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
+            ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
             ->first();
 
         $nextConcerts = TermDate::with('concert_ensembles')
             ->whereHas('concert_ensembles', fn ($query) => $query->whereKey($ensembles->pluck('id')))
+            ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
             ->limit(3)

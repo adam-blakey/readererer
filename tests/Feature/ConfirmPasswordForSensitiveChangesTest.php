@@ -140,3 +140,77 @@ test('the confirm page sends a forgotten password to the change password page', 
         ->assertSee('href="'.route('password.edit').'"', false)
         ->assertDontSee('href="'.route('password.request').'"', false);
 });
+
+test('an admin with no email confirms with their own password, not a shared login\'s', function () {
+    make_user(UserRole::Ensemble, ['email' => null, 'password' => 'shared-password']);
+    $admin = make_user(UserRole::Admin, ['email' => null]);
+    $user = make_user();
+    $input = ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => 'changed@example.com', 'role' => $user->role->value];
+
+    $this->actingAs($admin)
+        ->put(route('users.update', $user), $input)
+        ->assertRedirect(route('password.confirm'));
+
+    submit_confirm_password_form($this, 'shared-password')
+        ->assertRedirect(route('password.confirm'))
+        ->assertSessionHasErrors('password');
+
+    expect($user->fresh()->email)->not->toBe('changed@example.com');
+
+    submit_confirm_password_form($this, 'password')
+        ->assertRedirect(route('users.show', $user));
+
+    expect($user->fresh()->email)->toBe('changed@example.com');
+});
+
+test('secrets in a refused change are not kept in the session', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->from(route('settings.edit'))
+        ->put(route('settings.update'), ['typed' => 'kept', 'google_client_secret' => 'client-secret', 'membermojo_password' => 'mojo', 'Api_Token' => 'token'])
+        ->assertRedirect(route('password.confirm'))
+        ->assertSessionHas('password_confirm', fn (array $pending) => $pending['input'] === ['typed' => 'kept'] && $pending['url'] === null);
+
+    submit_confirm_password_form($this, 'password')
+        ->assertRedirect(route('settings.edit'))
+        ->assertSessionHasInput('typed', 'kept')
+        ->assertSessionMissing('_old_input.google_client_secret');
+});
+
+test('an empty secret field does not stop a change being saved after confirming', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('feature-flags.update'), ['google_client_secret' => ''])
+        ->assertSessionHas('password_confirm.url', route('feature-flags.update'));
+});
+
+test('a change waiting for the password is not saved once it has expired', function () {
+    $moderator = make_user(UserRole::Moderator);
+    $user = make_user();
+    $email = $user->email;
+
+    $this->actingAs($moderator)
+        ->put(route('users.update', $user), ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => 'changed@example.com', 'role' => $user->role->value])
+        ->assertRedirect(route('password.confirm'));
+
+    $this->travel(11)->minutes();
+
+    $this->put(route('users.update', $user), ['confirm_password' => 'password'])
+        ->assertRedirect(route('password.confirm'))
+        ->assertSessionMissing('password_confirm');
+
+    expect($user->fresh()->email)->toBe($email);
+});
+
+test('a change waiting for the password is only saved with the same method', function () {
+    $moderator = make_user(UserRole::Moderator);
+    $user = make_user();
+    $email = $user->email;
+
+    $this->actingAs($moderator)
+        ->put(route('users.update', $user), ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => 'changed@example.com', 'role' => $user->role->value])
+        ->assertRedirect(route('password.confirm'));
+
+    $this->patch(route('users.update', $user), ['confirm_password' => 'password'])
+        ->assertRedirect(route('password.confirm'));
+
+    expect($user->fresh()->email)->toBe($email);
+});
