@@ -20,8 +20,11 @@ runs:
         AUTH: cpanel ${{ inputs.user }}:${{ inputs.token }}
         API: https://${{ inputs.host }}:2083/execute
         REPO: /home/${{ inputs.user }}/domains/${{ inputs.domain }}
+        CPANEL_HOST: ${{ inputs.host }}
+        CPANEL_USER: ${{ inputs.user }}
+        DOMAIN: ${{ inputs.domain }}
       run: |
-        test -n '${{ inputs.host }}' -a -n '${{ inputs.user }}' -a -n '${{ inputs.domain }}'
+        test -n "$CPANEL_HOST" -a -n "$CPANEL_USER" -a -n "$DOMAIN"
         call() {
           for wait in 30 60 0; do
             curl -sS --fail-with-body --retry 3 -H "Authorization: $AUTH" "$API/$1" > response || { cat response; return 1; }

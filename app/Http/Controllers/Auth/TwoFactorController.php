@@ -55,6 +55,7 @@ class TwoFactorController extends Controller
             'two_factor_recovery_codes' => $recovery_codes,
         ])->save();
 
+        $request->user()->endSessions($request->session()->getId());
         $request->session()->forget('two_factor.setup_secret');
         Log::notice('Two-factor authentication turned on', ['user_id' => $request->user()->id]);
 
@@ -68,6 +69,8 @@ class TwoFactorController extends Controller
         $request->validate(['code' => ['required', 'string']]);
 
         if (! $request->user()->verifyTwoFactorCode($request->code)) {
+            Log::warning('Two-factor code was incorrect when turning it off', ['user_id' => $request->user()->id]);
+
             throw ValidationException::withMessages(['code' => __('The code is incorrect.')]);
         }
 
@@ -97,6 +100,7 @@ class TwoFactorController extends Controller
         }
 
         $request->session()->forget('two_factor.pending');
+        Log::info('Two-factor challenge passed', ['user_id' => $request->user()->id]);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));

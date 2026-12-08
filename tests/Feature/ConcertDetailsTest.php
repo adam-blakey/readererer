@@ -63,7 +63,7 @@ test('members can open a date\'s page for its details, without seeing attendance
         ->assertSee(__('Emails sent'))->assertSee($bandmate->name)->assertSee('Concert blacks');
 
     $date->term->update(['hidden' => true]);
-    $this->actingAs($member)->get(route('term-dates.show', $date))->assertForbidden();
+    $this->actingAs($member)->get(route('term-dates.show', $date))->assertNotFound();
 });
 
 test('poll date headings link to the date\'s page', function () {
@@ -74,4 +74,22 @@ test('poll date headings link to the date\'s page', function () {
     $poll = route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]);
 
     $this->actingAs(make_user(UserRole::Admin))->get($poll)->assertOk()->assertSee(route('term-dates.show', $date));
+});
+
+test('guests and shared logins only open the dates of the polls they can see', function (UserRole $role) {
+    $ensemble = Ensemble::factory()->create();
+    $user = make_user($role);
+    join_ensemble($user, $ensemble);
+    $term = Term::factory()->create();
+
+    $this->actingAs($user)->get(route('term-dates.show', make_term_date($term)))->assertOk();
+    $this->get(route('term-dates.show', make_term_date($term, $ensemble)))->assertOk();
+    $this->get(route('term-dates.show', make_term_date($term, Ensemble::factory()->create())))->assertForbidden();
+})->with([UserRole::Guest, UserRole::Ensemble]);
+
+test('a guest with no instrument in any ensemble cannot open a date', function () {
+    $user = make_user(UserRole::Guest);
+    join_ensemble_without_instrument($user, Ensemble::factory()->create());
+
+    $this->actingAs($user)->get(route('term-dates.show', make_term_date()))->assertForbidden();
 });

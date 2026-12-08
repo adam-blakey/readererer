@@ -113,7 +113,7 @@ class EnsembleController extends Controller
         $login->forceFill($request->safe()->only(['username']));
 
         if ($request->filled('password')) {
-            $login->forceFill(['password' => $request->validated('password'), 'remember_token' => Str::random(60)]);
+            $login->forceFill(['password' => $request->validated('password')]);
         }
 
         $login->save();

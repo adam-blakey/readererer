@@ -431,3 +431,12 @@ test('seating plan row names are ignored while the flag is off and refused for a
         ->assertSessionHasErrors('row_names');
     expect($ensemble->refresh()->seat_row_names)->toBeNull();
 });
+
+test('the seating plan pdf is not found for another ensemble\'s concert', function () {
+    $ensemble = Ensemble::factory()->create();
+    $concert = make_term_date(null, Ensemble::factory()->create());
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => $concert]))
+        ->assertNotFound();
+});
