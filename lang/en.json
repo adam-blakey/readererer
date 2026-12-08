@@ -443,6 +443,7 @@
     "Pending": "Pending",
     "Period": "Period",
     "Personal data erased.": "Personal data erased.",
+    "Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person's name. See the logs.": "Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person's name. See the logs.",
     "Personal details": "Personal details",
     "Phone number": "Phone number",
     "Photograph permission": "Photograph permission",
