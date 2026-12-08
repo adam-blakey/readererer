@@ -102,6 +102,11 @@
 								</div>
 								<div class="card-body">
 									<div class="mb-2">
+										<x-icon name="id" />
+										{{ __('ID') }}:
+										<strong>{{ $user->id }}</strong>
+									</div>
+									<div class="mb-2">
 										<x-icon name="user" />
 										{{ __('Name') }}:
 										<strong>{{ $user->name }}</strong>
