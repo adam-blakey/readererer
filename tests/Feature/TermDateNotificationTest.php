@@ -528,7 +528,7 @@ test('a roster change alert names the previous setup group', function () {
 test('with email logging on, emails are written to the email log file instead of sent', function () {
     Mail::fake();
     config(['app.readererer_log_emails' => true]);
-    $path = storage_path('logs/emails.log');
+    $path = storage_path('logs/emails-'.now()->format('Y-m-d').'.log');
     @unlink($path);
 
     $driver = make_user(UserRole::Member);

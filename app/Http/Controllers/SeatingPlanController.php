@@ -125,6 +125,8 @@ class SeatingPlanController extends Controller
 
     public function download(Ensemble $ensemble, ?TermDate $termDate = null)
     {
+        abort_if($termDate && ! $termDate->appliesToEnsemble($ensemble), 404);
+
         return $ensemble->seatingPlanPdf($termDate)->stream();
     }
 }

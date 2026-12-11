@@ -7,7 +7,7 @@
 <div class="mb-3">
 	<label class="form-label" for="image">{{ $label }}</label>
 	<div class="d-flex gap-3 align-items-center">
-		<span class="rounded avatar avatar-lg" style="background-image: url({{ $model->image_url }})"></span>
+		<span class="rounded avatar avatar-lg" style="background-image: url('{{ $model->image_url }}')"></span>
 		<div class="flex-fill">
 			<input data-scale-image accept="image/jpeg,image/png,image/webp" class="form-control @error('image') is-invalid @enderror" id="image" name="image" type="file">
 			@error('image')

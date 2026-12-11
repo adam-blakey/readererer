@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Timebox;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -12,5 +13,18 @@ abstract class TestCase extends BaseTestCase
 
         // Views reference the Vite manifest; tests should not require built assets.
         $this->withoutVite();
+
+        $this->app->instance(Timebox::class, new class extends Timebox
+        {
+            /** @var list<int> */
+            public array $durations = [];
+
+            public function call(callable $callback, int $microseconds)
+            {
+                $this->durations[] = $microseconds;
+
+                return $callback($this);
+            }
+        });
     }
 }

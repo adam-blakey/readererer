@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
+use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,11 +36,11 @@ class UpdateUserRequest extends FormRequest
             'date_of_birth' => ['nullable', 'date', 'before:tomorrow'],
             'has_photo_permission' => ['sometimes', 'boolean'],
             'is_gift_aiding_subs' => ['sometimes', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'dimensions:max_width=6000,max_height=6000', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_image' => ['sometimes', 'boolean'],
         ];
 
-        $rules['email'] = ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))];
+        $rules['email'] = ['required', 'email', 'max:255', new UniqueEmail($this->route('user'))];
 
         if ($this->user()->can('manage', $this->route('user'))) {
             if ($this->user()->isNot($this->route('user'))) {

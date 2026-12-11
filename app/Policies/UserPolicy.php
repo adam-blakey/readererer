@@ -54,6 +54,10 @@ class UserPolicy
 
     public function manage(User $user, User $user_)
     {
+        if ($user_->role === UserRole::Ensemble) {
+            return Response::denyAsNotFound();
+        }
+
         if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
             return Response::allow();
         }
@@ -63,6 +67,10 @@ class UserPolicy
 
     public function delete(User $user, User $user_)
     {
+        if ($user_->role === UserRole::Ensemble) {
+            return Response::denyAsNotFound();
+        }
+
         if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
             return Response::allow();
         }
@@ -98,6 +106,11 @@ class UserPolicy
     }
 
     public function useTwoFactor(User $user)
+    {
+        return $user->role === UserRole::Ensemble ? Response::deny() : Response::allow();
+    }
+
+    public function changePassword(User $user)
     {
         return $user->role === UserRole::Ensemble ? Response::deny() : Response::allow();
     }

@@ -4,7 +4,7 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col-auto">
-                <span class="rounded avatar avatar-lg" style="background-image: url({{ $piece->image }})"></span>
+                <span class="rounded avatar avatar-lg" style="background-image: url('{{ $piece->image }}')"></span>
             </div>
             <div class="col">
                 <h1 class="my-0 font-bold">{{ $piece->name }}</h1>

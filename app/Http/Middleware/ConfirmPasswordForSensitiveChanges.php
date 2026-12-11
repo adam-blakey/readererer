@@ -8,10 +8,15 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class ConfirmPasswordForSensitiveChanges
 {
+    private const PENDING_SECONDS = 600;
+
+    private const NOT_SECRET = ['_token', 'must_change_password'];
+
     public function __construct(private RequirePassword $requirePassword, private ThrottleRequests $throttle) {}
 
     public function handle(Request $request, Closure $next, ?string $ability = null): Response
@@ -27,13 +32,14 @@ class ConfirmPasswordForSensitiveChanges
         $response = $this->requirePassword->handle($request, $next);
 
         if ($response->isRedirect(route('password.confirm'))) {
-            $secrets = ['password', 'password_confirmation', 'current_password'];
+            $secrets = array_diff(preg_grep('/password|secret|token/i', array_keys($request->post())), self::NOT_SECRET);
             $request->session()->put('password_confirm', [
                 'input' => Arr::except($request->post(), $secrets),
-                // Files and passwords are not kept, so a form with one is refilled for another submit instead of saved.
-                'url' => $request->allFiles() || $request->hasAny($secrets) ? null : $request->fullUrl(),
+                // Files and secrets are not kept, so a form with one is refilled for another submit instead of saved.
+                'url' => $request->allFiles() || array_filter(Arr::only($request->post(), $secrets), 'filled') ? null : $request->fullUrl(),
                 'method' => $request->method(),
                 'previous' => url()->previous(),
+                'at' => now()->getTimestamp(),
             ]);
         }
 
@@ -44,11 +50,15 @@ class ConfirmPasswordForSensitiveChanges
     {
         $pending = $request->session()->get('password_confirm', []);
 
-        if (($pending['url'] ?? null) !== $request->fullUrl()) {
+        if (($pending['url'] ?? null) !== $request->fullUrl() || $pending['method'] !== $request->method() || ($pending['at'] ?? 0) < now()->getTimestamp() - self::PENDING_SECONDS) {
+            $request->session()->forget('password_confirm');
+
             return redirect()->route('password.confirm');
         }
 
-        if (! Auth::guard('web')->validate(['email' => $request->user()->email, 'password' => $request->confirm_password])) {
+        if (! Auth::guard('web')->getProvider()->validateCredentials($request->user(), ['password' => $request->confirm_password])) {
+            Log::warning('Password confirmation failed');
+
             return redirect()->route('password.confirm')->withErrors(['password' => __('auth.password')]);
         }
 

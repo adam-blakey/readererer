@@ -56,7 +56,7 @@
 									<div class="col-12 col-sm-6 col-md-4">
 										<x-a route="ensembles.show" :$ensemble class="card text-center">
 											<div class="card-body p-3">
-												<span class="avatar avatar-xl mb-2" style="background-image: url({{ $ensemble->image_url }})"></span>
+												<span class="avatar avatar-xl mb-2" style="background-image: url('{{ $ensemble->image_url }}')"></span>
 												<div class="fw-medium">{{ $ensemble->name }}</div>
 												<div class="text-muted small">{{ $instrumentFamilies[$ensemble->pivot->instrument_family_id]->name ?? __('No part') }}</div>
 												@if($ensemble->pivot->seat_row !== null && $ensemble->pivot->seat_column !== null)

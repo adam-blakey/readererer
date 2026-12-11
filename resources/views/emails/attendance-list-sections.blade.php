@@ -19,7 +19,7 @@ $font = 'font-family: Open Sans, -apple-system, BlinkMacSystemFont, Roboto, Helv
 <x-mail::message>
 # {{ __('Attendance list') }}
 
-{{ __('Here is the current attendance for') }} **{{ $termDate->full_name }}**.
+{{ __('Here is the current attendance for') }} **{{ markdown_escape($termDate->full_name) }}**.
 
 <p style="{{ $font }} color: #9eb0b7; font-size: 13px;">{{ __('Sent :time', ['time' => $sentAt->format('l, jS F Y, '.time_format())]) }}</p>
 
