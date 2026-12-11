@@ -175,7 +175,7 @@
 								<div class="input-group">
 									<input class="form-control @error($key.'_hours') is-invalid @enderror" id="{{ $key }}_hours" max="720" min="0" name="{{ $key }}_hours" type="number" value="{{ old($key.'_hours', intdiv($minutes, 60) ?: '') }}">
 									<span class="input-group-text">{{ __('hours') }}</span>
-									<input aria-label="{{ __('Minutes') }}" class="form-control @error($key.'_minutes') is-invalid @enderror" max="59" min="0" name="{{ $key }}_minutes" type="number" value="{{ old($key.'_minutes', $minutes % 60 ?: '') }}">
+									<input aria-label="{{ __('Minutes') }}" class="form-control @error($key.'_minutes') is-invalid @enderror" data-zero-with="{{ $key }}_hours" max="59" min="0" name="{{ $key }}_minutes" type="number" value="{{ old($key.'_minutes', $minutes ? $minutes % 60 : '') }}">
 									<span class="input-group-text">{{ __('minutes') }}</span>
 								</div>
 								<div class="form-hint">{{ $hint }}</div>

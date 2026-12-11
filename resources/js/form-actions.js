@@ -41,3 +41,15 @@ document.addEventListener('change', (event) => {
         element.hidden = !element.dataset.showValues.split(',').includes(event.target.value);
     });
 });
+
+document.addEventListener('input', (event) => {
+    const filled = Number(event.target.value) > 0;
+
+    document.querySelectorAll(`[data-zero-with="${event.target.id}"]`).forEach((input) => {
+        if (filled && input.value === '') {
+            input.value = '0';
+        } else if (!filled && input.value === '0') {
+            input.value = '';
+        }
+    });
+});

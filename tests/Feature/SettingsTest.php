@@ -75,6 +75,19 @@ test('saved settings show on the settings page', function () {
         ->assertSee('value="practices"', false);
 });
 
+test('a reminder time in whole hours shows zero minutes', function () {
+    $admin = make_user(UserRole::Admin);
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['reminder_hours' => '24', 'reminder_minutes' => null, 'concert_reminder_hours' => null, 'concert_reminder_minutes' => null]));
+
+    reload_settings();
+
+    expect(config('app.readererer_reminder_minutes'))->toBe(24 * 60);
+
+    $this->actingAs($admin)->get(route('settings.edit'))
+        ->assertSee('name="reminder_minutes" type="number" value="0"', false)
+        ->assertSee('name="concert_reminder_minutes" type="number" value=""', false);
+});
+
 test('the wording setting renames words in translated text', function () {
     app(GeneralSettings::class)->fill(['terminology' => ['rehearsal' => 'practice', 'rehearsals' => 'practices', 'member' => 'player', 'concert' => 'gig']])->save();
     reload_settings();
