@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Support\SystemChecks;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ViewErrorBag;
@@ -34,17 +35,22 @@ test('moderators do not see the checks', function () {
         ->assertDontSee('Health and security checks');
 });
 
-test('the scheduler check passes only after the scheduler has run recently', function () {
-    $scheduler = fn () => collect(SystemChecks::all())->firstWhere(0, 'The scheduler is running')[1];
+test('the scheduler check shows when it last ran and fails after five missed minutes', function () {
+    $scheduler = fn () => collect(SystemChecks::all())->first(fn ($check) => str_starts_with($check[0], 'The scheduler'));
 
     Cache::forget(SystemChecks::SCHEDULER_HEARTBEAT);
-    expect($scheduler())->toBeFalse();
+    expect($scheduler())->sequence('The scheduler has not run yet', false, fn ($fix) => $fix->toContain('schedule:run'));
 
+    $this->travelTo(Carbon::parse('2026-12-07 14:05', config('app.timezone')));
     Artisan::call('schedule:test', ['--name' => 'scheduler-heartbeat']);
-    expect($scheduler())->toBeTrue();
+    expect($scheduler()[0])->toBe('The scheduler last ran 7 December 2026, 14:05')
+        ->and($scheduler()[1])->toBeTrue();
 
-    $this->travel(10)->minutes();
-    expect($scheduler())->toBeFalse();
+    $this->travel(5)->minutes();
+    expect($scheduler()[1])->toBeTrue();
+
+    $this->travel(1)->minutes();
+    expect($scheduler()[1])->toBeFalse();
 });
 
 test('the Redis check shows how Redis is reached, only while the site uses Redis', function (array $redis, string $label, bool $passed) {
