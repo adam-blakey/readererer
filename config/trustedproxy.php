@@ -9,9 +9,16 @@ $cloudflare = [
     '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
 ];
 
+$fetched = __DIR__.'/../bootstrap/cache/cloudflare-ips.php';
+
+if (is_file($fetched) && is_array($ranges = require $fetched) && $ranges !== []) {
+    $cloudflare = $ranges;
+}
+
+$entries = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
 $proxies = [];
 
-foreach (array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '')))) as $entry) {
+foreach ($entries as $entry) {
     if ($entry === '*' || $entry === '**') {
         continue;
     }
@@ -21,4 +28,6 @@ foreach (array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXI
 
 return [
     'proxies' => array_values(array_unique($proxies)),
+    'cloudflare' => in_array('cloudflare', $entries, true),
+    'cloudflare_ranges_file' => $fetched,
 ];

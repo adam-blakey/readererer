@@ -55,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
     {
         GeneralSettings::applyToConfig();
         DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
+        $this->optimizes(optimize: 'cloudflare:refresh-ips', key: 'cloudflare');
 
         if (EncryptPersonalData::released()) {
             config(['session.encrypt' => true]);

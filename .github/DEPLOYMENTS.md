@@ -257,9 +257,10 @@ then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
 ### Trusted proxies, once per site behind Cloudflare
 
 The app trusts no proxy unless the site's `.env` sets `TRUSTED_PROXIES`: a comma-separated list of IP
-addresses or CIDR ranges, or the keyword `cloudflare` for Cloudflare's published ranges
-(`config/trustedproxy.php`; compare them with https://www.cloudflare.com/ips-v4 and `ips-v6`). `*` is
-ignored. Only `X-Forwarded-For`, `-Proto` and `-Port` are believed, from those addresses. Without it,
+addresses or CIDR ranges, or the keyword `cloudflare` for Cloudflare's published ranges, which
+`php artisan optimize` (run by every deploy) fetches from `api.cloudflare.com` into
+`bootstrap/cache/cloudflare-ips.php`. If that fetch fails, the deploy carries on with the last list
+fetched, or the one bundled in `config/trustedproxy.php`. `*` is ignored. Only `X-Forwarded-For`, `-Proto` and `-Port` are believed, from those addresses. Without it,
 a site behind Cloudflare sees Cloudflare's address as every visitor's, so the per-IP login lockout and
 `throttle:` limits are shared by everyone on that edge and logs and `attendances.edit_ip` record the
 wrong address. Set `TRUSTED_PROXIES=cloudflare` in each such site's `shared/.env` (or `.env`), then
