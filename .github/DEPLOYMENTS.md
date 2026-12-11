@@ -258,8 +258,8 @@ then delete `production`. Its `UNIX_USERNAME`, `SERVER_DOMAIN` and
 
 The app trusts no proxy unless the site's `.env` sets `TRUSTED_PROXIES`: a comma-separated list of IP
 addresses or CIDR ranges, or the keyword `cloudflare` for Cloudflare's published ranges, which
-`php artisan optimize` (run by every deploy) fetches from `api.cloudflare.com` into
-`bootstrap/cache/cloudflare-ips.php`. If that fetch fails, the deploy carries on with the last list
+`php artisan optimize` (run by every deploy) and the scheduler (daily) fetch from
+`api.cloudflare.com` into `bootstrap/cache/cloudflare-ips.php`. If that fetch fails, the deploy carries on with the last list
 fetched, or the one bundled in `config/trustedproxy.php`. `*` is ignored. Only `X-Forwarded-For`, `-Proto` and `-Port` are believed, from those addresses. Without it,
 a site behind Cloudflare sees Cloudflare's address as every visitor's, so the per-IP login lockout and
 `throttle:` limits are shared by everyone on that edge and logs and `attendances.edit_ip` record the

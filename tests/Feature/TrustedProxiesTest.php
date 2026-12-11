@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -85,5 +86,9 @@ describe('Cloudflare ranges', function () {
 
     test('are refreshed whenever the app is optimised', function () {
         expect(ServiceProvider::$optimizeCommands)->toContain('cloudflare:refresh-ips');
+    });
+
+    test('are refreshed daily', function () {
+        expect(collect(app(Schedule::class)->events())->pluck('command')->implode(' '))->toContain('cloudflare:refresh-ips');
     });
 });

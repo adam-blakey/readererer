@@ -11,7 +11,7 @@ class RefreshCloudflareIps extends Command
 {
     protected $signature = 'cloudflare:refresh-ips';
 
-    protected $description = 'Fetch Cloudflare\'s published IP ranges for TRUSTED_PROXIES=cloudflare (runs during optimize)';
+    protected $description = 'Fetch Cloudflare\'s published IP ranges for TRUSTED_PROXIES=cloudflare (runs during optimize and daily)';
 
     public function handle(): int
     {
@@ -31,7 +31,13 @@ class RefreshCloudflareIps extends Command
         }
 
         $file = config('trustedproxy.cloudflare_ranges_file');
-        file_put_contents($file.'.tmp', '<?php return '.var_export(array_values($ranges), true).';'.PHP_EOL);
+        $contents = '<?php return '.var_export(array_values($ranges), true).';'.PHP_EOL;
+
+        if (is_file($file) && file_get_contents($file) === $contents) {
+            return self::SUCCESS;
+        }
+
+        file_put_contents($file.'.tmp', $contents);
         rename($file.'.tmp', $file);
 
         if ($this->laravel->configurationIsCached()) {
