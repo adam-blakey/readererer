@@ -65,7 +65,10 @@
 				</x-card>
 			</div>
 
-			@if ($term_date->description || $term_date->dress_code || $term_date->concert_order)
+			@php
+				$show_day_times = \Laravel\Pennant\Feature::active(\App\Features\ConcertDayRehearsals::class) && ($term_date->arrival_time || $term_date->rehearsal_label);
+			@endphp
+			@if ($term_date->description || $term_date->dress_code || $term_date->concert_order || $show_day_times)
 				<div class="col-12">
 					<x-card>
 						<div class="card-header">
@@ -73,6 +76,18 @@
 						</div>
 						<div class="card-body">
 							<div class="datagrid">
+								@if ($show_day_times && $term_date->arrival_time)
+									<div class="datagrid-item">
+										<div class="datagrid-title"><x-icon name="door-enter" /> {{ __('Arrival') }}</div>
+										<div class="datagrid-content">{{ display_time($term_date->arrival_time) }}</div>
+									</div>
+								@endif
+								@if ($show_day_times && $term_date->rehearsal_label)
+									<div class="datagrid-item">
+										<div class="datagrid-title"><x-icon name="music" /> {{ __('Rehearsal') }}</div>
+										<div class="datagrid-content">{{ $term_date->rehearsal_label }}</div>
+									</div>
+								@endif
 								@if ($term_date->description)
 									<div class="datagrid-item">
 										<div class="datagrid-title"><x-icon name="align-left" /> {{ __('Description') }}</div>

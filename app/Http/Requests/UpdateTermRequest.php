@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
+use App\Models\TermDate;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,6 +13,13 @@ class UpdateTermRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()->can('update', $this->term);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_array($this->input('term_dates'))) {
+            $this->merge(['term_dates' => normalise_row_times($this->input('term_dates'), TermDate::DAY_TIMES)]);
+        }
     }
 
     /** @return array<string, ValidationRule|array<mixed>|string> */
@@ -39,6 +47,9 @@ class UpdateTermRequest extends FormRequest
             'term_dates.*.description' => 'nullable|string|max:5000',
             'term_dates.*.concert_order' => 'nullable|string|max:5000',
             'term_dates.*.dress_code_id' => 'nullable|integer|exists:dress_codes,id',
+            'term_dates.*.arrival_time' => 'nullable|date_format:H:i',
+            'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
+            'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
         ];
     }
 }

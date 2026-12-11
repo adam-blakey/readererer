@@ -116,6 +116,22 @@
                 </div>
             @endif
         </div>
+        @feature(\App\Features\ConcertDayRehearsals::class)
+            <div class="row g-3 mt-0 align-items-start">
+                @foreach (['arrival_time' => __('Arrival'), 'rehearsal_start_time' => __('Rehearsal start'), 'rehearsal_end_time' => __('Rehearsal end')] as $field => $label)
+                    <div class="col-sm-4 col-xl-2">
+                        <label class="form-label">{{ $label }}</label>
+                        <x-forms.time-input :initial="$orig?->{$field} ?? ''" :invalid="$errors->has('term_dates.'.$i.'.'.$field)" :name="'term_dates['.$i.']['.$field.']'" :value="$date[$field] ?? ''" />
+                        @error('term_dates.'.$i.'.'.$field)
+                            <x-forms.input-error :messages="$message" />
+                        @enderror
+                    </div>
+                @endforeach
+                <div class="col-12 mt-1">
+                    <small class="form-hint">{{ __('Optional times earlier on the same day, such as a rehearsal before a concert.') }}</small>
+                </div>
+            </div>
+        @endfeature
         <div class="row g-3 mt-0 align-items-start">
             <div class="col-md-6 col-xl-3">
                 <label class="form-label">{{ __('Dress code') }}</label>
