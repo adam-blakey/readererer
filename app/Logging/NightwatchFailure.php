@@ -12,6 +12,8 @@ class NightwatchFailure
 
     public const THROTTLE_MINUTES = 5;
 
+    public const SHOW_MINUTES = 15;
+
     public static function note(Throwable $e): void
     {
         if (! Cache::add(self::CACHE_KEY.'.throttle', true, now()->addMinutes(self::THROTTLE_MINUTES))) {
@@ -20,7 +22,7 @@ class NightwatchFailure
 
         $reason = redact_personal_data($e->getMessage());
 
-        Cache::forever(self::CACHE_KEY, ['at' => now()->getTimestamp(), 'reason' => $reason]);
+        Cache::put(self::CACHE_KEY, ['at' => now()->getTimestamp(), 'reason' => $reason], now()->addMinutes(self::SHOW_MINUTES));
 
         // The daily channel, not the default stack, which may include the Nightwatch channel that just failed.
         Log::channel('daily')->warning('Sending metrics to Nightwatch failed', ['exception' => $e::class, 'reason' => $reason]);
