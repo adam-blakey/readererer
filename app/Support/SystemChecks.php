@@ -13,8 +13,6 @@ class SystemChecks
 
     public static function all(): array
     {
-        $heartbeat = Cache::get(self::SCHEDULER_HEARTBEAT);
-
         return array_values(array_filter([
             self::deploymentCheck(),
             [__('The PHP curl extension is installed'), extension_loaded('curl'), __('Enable the curl extension in php.ini, which outgoing requests such as Google login, Membermojo and geocoding use.')],
@@ -26,7 +24,7 @@ class SystemChecks
             [__('Session cookies are only sent over HTTPS'), (bool) config('session.secure'), __('Set SESSION_SECURE_COOKIE=true in the site\'s .env.')],
             [__('Uploaded images can be served'), file_exists(public_path('storage')), __('Run php artisan storage:link.')],
             [__('Storage folders are writable'), is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')), __('Let the web server write to storage and bootstrap/cache.')],
-            [__('The scheduler is running'), $heartbeat && Carbon::parse($heartbeat)->gt(now()->subMinutes(5)), __('Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.')],
+            self::schedulerCheck(),
             self::databaseCheck(),
             self::redisCheck(),
         ]));
@@ -45,6 +43,19 @@ class SystemChecks
         $number = basename(dirname($path)) === 'releases' ? basename($path) : null;
 
         return [$number ? __('Deployment :number, deployed :time', ['number' => $number, 'time' => $time]) : __('Last deployed :time', ['time' => $time]), true, ''];
+    }
+
+    /** The heartbeat runs every minute, so the check fails once five runs in a row are missed. */
+    private static function schedulerCheck(): array
+    {
+        $heartbeat = Cache::get(self::SCHEDULER_HEARTBEAT);
+        $lastRun = $heartbeat ? Carbon::parse($heartbeat)->timezone(config('app.timezone')) : null;
+
+        return [
+            $lastRun ? __('The scheduler last ran :time', ['time' => $lastRun->format('j F Y, '.time_format())]) : __('The scheduler has not run yet'),
+            (bool) $lastRun?->gte(now()->subMinutes(5)),
+            __('Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.'),
+        ];
     }
 
     private static function databaseCheck(): array
