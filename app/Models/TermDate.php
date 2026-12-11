@@ -23,6 +23,9 @@ class TermDate extends Model
     use HasFactory;
     use SoftDeletes;
 
+    /** The "H:i" times of the day before the date itself, such as a rehearsal before a concert. */
+    public const DAY_TIMES = ['arrival_time', 'rehearsal_start_time', 'rehearsal_end_time'];
+
     protected $fillable = [
         'name',
         'start_datetime',
@@ -34,6 +37,9 @@ class TermDate extends Model
         'description',
         'concert_order',
         'dress_code_id',
+        'arrival_time',
+        'rehearsal_start_time',
+        'rehearsal_end_time',
     ];
 
     /** A date whose time is to be confirmed starts and ends at midnight, so its reminders go out relative to the start of the day. */
@@ -315,6 +321,16 @@ class TermDate extends Model
         }
 
         return $this->start_datetime->format('D, j M Y, '.time_format()).' – '.$this->end_datetime->format('D, j M Y, '.time_format());
+    }
+
+    /** The rehearsal before the date, e.g. "14:00–16:30", or just its start when it has no end. */
+    public function getRehearsalLabelAttribute(): ?string
+    {
+        if ($this->rehearsal_start_time === null) {
+            return null;
+        }
+
+        return display_time($this->rehearsal_start_time).($this->rehearsal_end_time ? '–'.display_time($this->rehearsal_end_time) : '');
     }
 
     /** The date's own location, else the term's default. */

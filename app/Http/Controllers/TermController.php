@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\ConcertDayRehearsals;
 use App\Features\TermDateNames;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
@@ -10,6 +11,7 @@ use App\Models\Ensemble;
 use App\Models\Location;
 use App\Models\SetupGroup;
 use App\Models\Term;
+use App\Models\TermDate;
 use App\Models\User;
 use App\Services\VanDriverRota;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +20,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 
 class TermController extends Controller
 {
@@ -70,6 +73,9 @@ class TermController extends Controller
     public function store(Request $request, VanDriverRota $rota): RedirectResponse
     {
         $single = single_ensemble();
+        if (is_array($request->input('term_dates'))) {
+            $request->merge(['term_dates' => normalise_row_times($request->input('term_dates'), TermDate::DAY_TIMES)]);
+        }
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:terms',
@@ -90,6 +96,9 @@ class TermController extends Controller
             'term_dates.*.description' => 'nullable|string|max:5000',
             'term_dates.*.concert_order' => 'nullable|string|max:5000',
             'term_dates.*.dress_code_id' => 'nullable|integer|exists:dress_codes,id',
+            'term_dates.*.arrival_time' => 'nullable|date_format:H:i',
+            'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
+            'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
         ]);
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
@@ -195,10 +204,14 @@ class TermController extends Controller
                 'description' => $row['description'] ?? null,
                 'concert_order' => $row['concert_order'] ?? null,
                 'dress_code_id' => $row['dress_code_id'] ?? null,
+                'arrival_time' => $row['arrival_time'] ?? null,
+                'rehearsal_start_time' => $row['rehearsal_start_time'] ?? null,
+                'rehearsal_end_time' => $row['rehearsal_end_time'] ?? null,
             ], fn (string $key) => match ($key) {
                 'setup_group_id' => config('app.readererer_setup_groups'),
                 'van_driver_id' => config('app.readererer_van_drivers'),
                 'name' => TermDateNames::released(),
+                'arrival_time', 'rehearsal_start_time', 'rehearsal_end_time' => Feature::active(ConcertDayRehearsals::class),
                 default => true,
             }, ARRAY_FILTER_USE_KEY);
 

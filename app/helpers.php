@@ -463,6 +463,12 @@ function normalise_time(?string $time): ?string
     return $time;
 }
 
+/** Runs normalise_time() over the given fields of each row, such as the term form's dates. */
+function normalise_row_times(array $rows, array $fields): array
+{
+    return array_map(fn ($row) => is_array($row) ? array_map(normalise_time(...), Arr::only($row, $fields)) + $row : $row, $rows);
+}
+
 /** Shows a stored "H:i" time in the site's 12- or 24-hour format; anything else is returned unchanged. */
 function display_time(?string $time): ?string
 {
