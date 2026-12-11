@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Logging\NightwatchFailure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -161,6 +162,12 @@ test('a failure sending metrics is logged once and shown on the page', function 
         ->assertOk()
         ->assertSee('Sending metrics to Nightwatch last failed')
         ->assertSee('Connection refused for [email]');
+
+    $this->travel(NightwatchFailure::SHOW_MINUTES + 1)->minutes();
+
+    $this->get(route('settings.monitoring'))
+        ->assertOk()
+        ->assertDontSee('Sending metrics to Nightwatch last failed');
 });
 
 test('the page warns when analytics is on without a Nightwatch token', function (?string $token, bool $warned) {
