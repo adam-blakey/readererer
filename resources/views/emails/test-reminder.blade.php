@@ -3,8 +3,10 @@
 
 {{ __('This test reminder was scheduled for :scheduled and sent by the scheduled reminders command at :sent.', ['scheduled' => $scheduledFor, 'sent' => $sentAt]) }}
 
-@if($reminderMinutes > 0)
-{{ trans_choice('Automatic reminders are sent :count minute before each date.|Automatic reminders are sent :count minutes before each date.', $reminderMinutes) }}
+@if($rehearsalLead || $concertLead)
+{{ $rehearsalLead ? __('Automatic reminders are sent :time before each rehearsal.', ['time' => $rehearsalLead]) : __('Automatic reminders are turned off for rehearsals.') }}
+
+{{ $concertLead ? __('Automatic reminders are sent :time before each concert.', ['time' => $concertLead]) : __('Automatic reminders are turned off for concerts.') }}
 @else
 {{ __('Automatic reminders are turned off, so date reminders are only sent by hand. Set a reminder time on the settings page to turn them on.') }}
 @endif
