@@ -1004,5 +1004,19 @@
     "Confirm email address": "Confirm email address",
     "If you did not ask to change your email address, then please ignore this message.": "If you did not ask to change your email address, then please ignore this message.",
     "We have emailed a link to :email. Your email address will change once you open it.": "We have emailed a link to :email. Your email address will change once you open it.",
-    "Your email address is now :email.": "Your email address is now :email."
+    "Your email address is now :email.": "Your email address is now :email.",
+    "Test reminders": "Test reminders",
+    "Lets admins schedule a test email on the settings page, which the scheduled reminders command sends at the chosen time, to check that scheduled reminders are working.": "Lets admins schedule a test email on the settings page, which the scheduled reminders command sends at the chosen time, to check that scheduled reminders are working.",
+    "Test reminder": "Test reminder",
+    "This test reminder was scheduled for :scheduled and sent by the scheduled reminders command at :sent.": "This test reminder was scheduled for :scheduled and sent by the scheduled reminders command at :sent.",
+    "Automatic reminders are sent :count minute before each date.|Automatic reminders are sent :count minutes before each date.": "Automatic reminders are sent :count minute before each date.|Automatic reminders are sent :count minutes before each date.",
+    "Automatic reminders are turned off, so date reminders are only sent by hand. Set a reminder time on the settings page to turn them on.": "Automatic reminders are turned off, so date reminders are only sent by hand. Set a reminder time on the settings page to turn them on.",
+    "Test reminder to :email scheduled for :time.": "Test reminder to :email scheduled for :time.",
+    "Sends a test email from the scheduled reminders command at the time you choose, to check that the scheduler is running and emails are sent.": "Sends a test email from the scheduled reminders command at the time you choose, to check that the scheduler is running and emails are sent.",
+    "A test reminder to :email is scheduled for :time.": "A test reminder to :email is scheduled for :time.",
+    "The last test reminder was sent to :email at :time.": "The last test reminder was sent to :email at :time.",
+    "The last test reminder to :email failed at :time. Check the logs.": "The last test reminder to :email failed at :time. Check the logs.",
+    "Send to": "Send to",
+    "Send at": "Send at",
+    "Schedule test reminder": "Schedule test reminder"
 }
