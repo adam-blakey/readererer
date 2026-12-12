@@ -13,6 +13,6 @@ class ClaimWithEmail extends FeatureFlag
 
     public function description(): string
     {
-        return __('On the shared ensemble login\'s "Set up your own account" page, members with no email address can enter their own, which is saved to their account and sent the login link.');
+        return __('On the shared ensemble login\'s "Set up your own account" page, members enter their email address to claim their account. A member with no address on file has the one entered saved; otherwise it must match the stored one. The login link is sent to it.');
     }
 }

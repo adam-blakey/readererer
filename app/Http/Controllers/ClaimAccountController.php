@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
+use App\Features\ClaimWithEmail;
 use App\Models\User;
 use App\Rules\UniqueEmail;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 
 class ClaimAccountController extends Controller
 {
@@ -30,6 +32,10 @@ class ClaimAccountController extends Controller
         if (blank($user->email)) {
             $user->forceFill($request->validate(['email' => ['required', 'email', 'max:255', new UniqueEmail]]))->save();
             Log::info('Claim account email address added', ['user_id' => $user->id]);
+        } elseif (Feature::active(ClaimWithEmail::class) && mb_strtolower($request->string('email')) !== mb_strtolower($user->email)) {
+            Log::info('Claim account email address did not match', ['user_id' => $user->id]);
+
+            return back()->withErrors(['email' => __('That is not the email address we have for :name. Ask an admin to update it.', ['name' => $user->name])]);
         }
 
         $status = EmailLinkType::LoginLink->send($user->email);
