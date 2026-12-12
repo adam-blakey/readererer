@@ -72,7 +72,7 @@ class EmailDispatcher
             } catch (Throwable $exception) {
                 $viewUuid = null;
                 $status = EmailStatus::Failed;
-                $error = $exception->getMessage();
+                $error = redact_personal_data($exception->getMessage());
                 $anyFailed = true;
 
                 Log::warning('Failed to send notification email to a recipient.', [

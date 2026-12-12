@@ -6,7 +6,7 @@
     <div class="container">
         <div class="row g-2 align-items-center">
             <div class="col-auto">
-                <span class="rounded avatar avatar-lg" style="background-image: url({{ $user->image_url }})"></span>
+                <span class="rounded avatar avatar-lg" style="background-image: url('{{ $user->image_url }}')"></span>
             </div>
             <div class="col">
                 <h1 class="my-0 font-bold">{{ $user->name }}</h1>
@@ -72,6 +72,9 @@
             <div class="mt-3 alert alert-success" role="alert">{{ session('status') }}</div>
         @endif
         @error('reset_link')
+            <div class="mt-3 alert alert-danger" role="alert">{{ $message }}</div>
+        @enderror
+        @error('email')
             <div class="mt-3 alert alert-danger" role="alert">{{ $message }}</div>
         @enderror
     </div>

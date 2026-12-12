@@ -74,11 +74,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1,password.confirm');
 
     Route::get('password', [PasswordController::class, 'edit'])
-        ->name('password.edit');
+        ->name('password.edit')
+        ->can('changePassword', User::class);
 
     Route::put('password', [PasswordController::class, 'update'])
         ->middleware('throttle:6,1,password.update')
-        ->name('password.update');
+        ->name('password.update')
+        ->can('changePassword', User::class);
 
     Route::get('two-factor/challenge', [TwoFactorController::class, 'challenge'])
         ->name('two-factor.challenge');

@@ -3,10 +3,10 @@
 
 {{ __('The setup arrangements for the following date have changed:') }}
 
-**{{ $termDate->full_name }}**
+**{{ markdown_escape($termDate->full_name) }}**
 
 @if($termDate->is_concert)
-{{ __('This is a concert for') }} **{{ $termDate->concert_ensemble_names }}**.
+{{ __('This is a concert for') }} **{{ markdown_escape($termDate->concert_ensemble_names) }}**.
 @else
 {{ __('This is a rehearsal.') }}
 @endif

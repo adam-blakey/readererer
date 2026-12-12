@@ -16,7 +16,7 @@ class AddSecurityHeaders
     {
         $parts = parse_url($url);
 
-        if (in_array($parts['scheme'] ?? null, ['http', 'https'], true) && preg_match('/^[a-z0-9.-]+$/i', $parts['host'] ?? '')) {
+        if (($parts['scheme'] ?? null) === 'https' && preg_match('/^[a-z0-9.-]+$/i', $parts['host'] ?? '')) {
             self::$imageOrigins[] = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
         }
 
@@ -45,6 +45,14 @@ class AddSecurityHeaders
             'Cross-Origin-Resource-Policy' => 'same-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
         ]);
+
+        if (! $response->headers->has('Referrer-Policy')) {
+            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        }
+
+        if ($request->isSecure() && ! app()->environment('local')) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
 
         // The Vite dev server and Laravel's debug error page load scripts the policy would block.
         if (! $response->headers->has('Content-Security-Policy') && ! Vite::isRunningHot() && ! (config('app.debug') && ($response->exception ?? null))) {

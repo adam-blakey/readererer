@@ -37,15 +37,15 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
 
         if ($groupChanged) {
             $changes[] = __('The setup group is now :new (was :old).', [
-                'new' => $newGroup?->name ?? __('unassigned'),
-                'old' => $oldGroup?->name ?? __('unassigned'),
+                'new' => $newGroup ? markdown_escape($newGroup->name) : __('unassigned'),
+                'old' => $oldGroup ? markdown_escape($oldGroup->name) : __('unassigned'),
             ]);
         }
 
         if ($driverChanged) {
             $changes[] = __('The van driver is now :new (was :old).', [
-                'new' => $newDriver?->name ?? __('unassigned'),
-                'old' => $oldDriver?->name ?? __('unassigned'),
+                'new' => $newDriver ? markdown_escape($newDriver->name) : __('unassigned'),
+                'old' => $oldDriver ? markdown_escape($oldDriver->name) : __('unassigned'),
             ]);
         }
 

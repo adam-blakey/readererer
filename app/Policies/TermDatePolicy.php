@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
+use App\Models\Ensemble;
 use App\Models\TermDate;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -24,7 +25,12 @@ class TermDatePolicy
             return Response::allow();
         }
 
-        if ($termDate->term && ! $termDate->term->hidden) {
+        if (! $termDate->term || $termDate->term->hidden) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($user->role->value >= UserRole::Member->value
+            || $user->ensembles->contains(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble) && $user->can('viewPoll', $ensemble))) {
             return Response::allow();
         }
 

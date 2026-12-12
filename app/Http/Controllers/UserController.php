@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
+use App\Features\VerifyEmailChanges;
 use App\Http\Requests\EraseUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -13,6 +14,8 @@ use App\Models\InstrumentFamily;
 use App\Models\SetupGroup;
 use App\Models\User;
 use App\Models\UserEnsemble;
+use App\Notifications\EmailChange;
+use App\Rules\UniqueEmail;
 use App\Services\VanDriverRota;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -21,11 +24,14 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 use Throwable;
 
 class UserController extends Controller
@@ -181,6 +187,17 @@ class UserController extends Controller
         $role = $user->role;
         $changes_setup_groups = $request->user()->can('manage', $user);
         $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
+        $status = null;
+
+        if ($request->user()->is($user) && $attributes['email'] !== $user->email && Feature::active(VerifyEmailChanges::class)) {
+            $email = Arr::pull($attributes, 'email');
+            Notification::route('mail', $email)->notify(new EmailChange($user, $email));
+            if (filled($user->email)) {
+                $user->notify(new EmailChange($user, $email));
+            }
+            Log::notice('User email change requested', ['user_id' => $user->id]);
+            $status = __('We have emailed a link to :email. Your email address will change once you open it.', ['email' => $email]);
+        }
 
         $user->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $user->update(Arr::except($attributes, ['image', 'remove_image']));
@@ -194,7 +211,21 @@ class UserController extends Controller
             Log::notice('User role changed', ['user_id' => $user->id, 'from' => $role->name, 'to' => $user->role->name]);
         }
 
-        return to_route('users.show', $user);
+        return to_route('users.show', $user)->with('status', $status);
+    }
+
+    public function confirmEmail(Request $request, User $user): RedirectResponse
+    {
+        $validator = Validator::make($request->only('email'), ['email' => ['required', 'email', 'max:255', new UniqueEmail($user)]]);
+
+        if ($validator->fails()) {
+            return to_route('users.show', $user)->withErrors($validator);
+        }
+
+        $user->update($validator->validated());
+        Log::notice('User email changed', ['user_id' => $user->id]);
+
+        return to_route('users.show', $user)->with('status', __('Your email address is now :email.', ['email' => $user->email]));
     }
 
     public function show(User $user)
@@ -287,14 +318,31 @@ class UserController extends Controller
             }
         }));
 
-        $mentioned = collect(Storage::disk('local')->files('emails'))
-            ->filter(fn (string $path) => Str::contains((string) Storage::disk('local')->get($path), [$name, e($name)]))
-            ->map(fn (string $path) => basename($path, '.html'));
-        EmailRecipient::deleteSnapshots(EmailRecipient::where(fn ($query) => $query->where('user_id', $user->id)->orWhereIn('view_uuid', $mentioned)));
+        $incomplete = false;
+        try {
+            $disk = Storage::disk('local');
+            $mentioned = [];
+            foreach ($disk->files('emails') as $path) {
+                try {
+                    if (Str::contains((string) $disk->get($path), [$name, e($name)])) {
+                        $mentioned[] = basename($path, '.html');
+                    }
+                } catch (Throwable $e) {
+                    $incomplete = true;
+                    report($e);
+                }
+            }
+            EmailRecipient::deleteSnapshots(EmailRecipient::where(fn ($query) => $query->where('user_id', $user->id)->orWhereIn('view_uuid', $mentioned)));
+        } catch (Throwable $e) {
+            $incomplete = true;
+            report($e);
+        }
 
         Log::notice('User personal data erased', ['user_id' => $user->id]);
 
-        return to_route('users.index')->with('status', __('Personal data erased.'));
+        return to_route('users.index')->with('status', $incomplete
+            ? __('Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person\'s name. See the logs.')
+            : __('Personal data erased.'));
     }
 
     public function sendPasswordResetLink(User $user): RedirectResponse
@@ -326,7 +374,6 @@ class UserController extends Controller
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),
-            'remember_token' => Str::random(60),
             'must_change_password' => $request->boolean('must_change_password'),
         ])->save();
 

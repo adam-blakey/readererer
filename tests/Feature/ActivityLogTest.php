@@ -17,7 +17,9 @@ test('logins are logged by user id, and failed logins without the username', fun
     $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password']);
     $this->post('/login', ['username' => $user->username, 'password' => 'password']);
 
-    Log::shouldHaveReceived('warning')->with('Login failed', ['user_id' => $user->id])->once();
+    Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => $message === 'Login failed'
+        && $context['user_id'] === $user->id
+        && ! str_contains(json_encode($context), $user->username))->once();
     Log::shouldHaveReceived('info')->with('Validation failed', ['fields' => ['username']])->once();
     Log::shouldHaveReceived('info')->with('User logged in', ['user_id' => $user->id, 'remember' => false])->once();
 });
