@@ -46,3 +46,16 @@ test('an admin can hide and unhide a term', function () {
     $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'hidden' => '0']);
     expect($term->fresh()->hidden)->toBeFalse();
 });
+
+test('the dashboard and date pages leave out the dates of a hidden term for members', function () {
+    [$ensemble, $term, $member] = hidden_term_setup();
+    $rehearsal = $term->term_dates()->sole();
+    $concert = make_term_date($term, $ensemble);
+
+    $this->actingAs($member)->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('nextRehearsal', null)
+        ->assertViewHas('nextConcerts', fn ($concerts) => $concerts->isEmpty());
+    $this->get(route('term-dates.show', $rehearsal))->assertNotFound();
+    $this->get(route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => $concert]))->assertNotFound();
+});

@@ -1,8 +1,10 @@
 <?php
 
 use App\Logging\NightwatchRedaction;
+use App\Logging\RedactPersonalData;
 use Illuminate\Log\Logger;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Nightwatch\Records\Command;
 use Laravel\Nightwatch\Records\Exception;
 use Laravel\Nightwatch\Records\OutgoingRequest;
@@ -88,4 +90,48 @@ test('the nightwatch log channel redacts its entries', function () {
         ->and($record->context)->not->toHaveKey('ip')
         ->and($record->context['error'])->toBe('Mailbox [email] unavailable')
         ->and($record->context['exception']['message'])->toBe('[email] bounced');
+});
+
+test('the application log channels redact entries but keep the ip and exception traces', function () {
+    foreach (['daily', 'single'] as $channel) {
+        expect(config("logging.channels.$channel.tap"))->toBe([RedactPersonalData::class]);
+    }
+
+    $handler = new TestHandler;
+    $logger = new Logger(new Monolog('test', [$handler]));
+    (new RedactPersonalData)($logger);
+
+    $logger->error('Failed for alice@example.com', ['ip' => '203.0.113.7', 'exception' => new RuntimeException('carol@example.com bounced')]);
+
+    $record = $handler->getRecords()[0];
+    expect($record->message)->toBe('Failed for [email]')
+        ->and($record->context['ip'])->toBe('203.0.113.7')
+        ->and($record->context['exception']['message'])->toBe('[email] bounced')
+        ->and($record->context['exception']['trace'])->toBeString();
+});
+
+test('the log mailer and the email log write to a rotating channel the log viewer does not read', function () {
+    expect(config('mail.mailers.log.channel'))->toBe('emails')
+        ->and(config('logging.channels.emails.driver'))->toBe('daily')
+        ->and(config('logging.channels.emails.days'))->toBe(config('logging.channels.daily.days'))
+        ->and(glob(dirname(config('logging.channels.emails.path')).'/laravel*.log'))->not->toContain(config('logging.channels.emails.path'))
+        ->and(basename(config('logging.channels.emails.path')))->not->toStartWith('laravel');
+});
+
+test('a password reset email sent through the log mailer never reaches the log the viewer reads', function () {
+    $dir = sys_get_temp_dir().'/readererer-mail-'.uniqid();
+    config([
+        'logging.channels.emails.path' => $dir.'/emails.log',
+        'logging.channels.daily.path' => $dir.'/laravel.log',
+        'mail.default' => 'log',
+    ]);
+    Log::forgetChannel('emails');
+    Log::forgetChannel('daily');
+
+    Mail::mailer('log')->raw('Reset at https://site.test/reset-password/SECRETTOKEN', fn ($message) => $message->to('alice@example.com')->subject('Reset'));
+    Log::channel('daily')->error('Failed for alice@example.com');
+
+    expect(glob($dir.'/emails-*.log'))->toHaveCount(1)
+        ->and(file_get_contents(glob($dir.'/emails-*.log')[0]))->toContain('SECRETTOKEN')
+        ->and(file_get_contents(glob($dir.'/laravel*.log')[0]))->not->toContain('SECRETTOKEN')->not->toContain('alice@example.com')->toContain('[email]');
 });

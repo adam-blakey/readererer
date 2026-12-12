@@ -31,7 +31,7 @@ class CheckHealth extends Command
             $httpStatus = $response->status();
             $error = $httpStatus < 400 ? null : 'HTTP '.$httpStatus;
         } catch (Throwable $e) {
-            $error = $e->getMessage();
+            $error = redact_personal_data($e->getMessage());
         }
 
         $duration = (int) round((hrtime(true) - $started) / 1_000_000);

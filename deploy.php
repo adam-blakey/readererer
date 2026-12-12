@@ -9,7 +9,7 @@ host('site')
     ->setPort((int) getenv('DEPLOY_SSH_PORT'))
     ->setRemoteUser((string) getenv('DEPLOY_SSH_USER'))
     ->setIdentityFile('~/.ssh/deploy')
-    ->setSshArguments(['-o StrictHostKeyChecking=no'])
+    ->setSshArguments(['-o StrictHostKeyChecking='.(getenv('SSH_HOST_KEY_CHECKING') ?: 'no')])
     ->set('deploy_path', fn () => run('echo $HOME').'/domains/'.getenv('APP_DOMAIN'));
 
 set('keep_releases', 3);

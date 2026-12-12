@@ -11,6 +11,9 @@ use Illuminate\Support\Str;
  */
 class EnsembleFactory extends Factory
 {
+    /** @var array<string, true> */
+    protected array $usedSlugs = [];
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
@@ -29,13 +32,17 @@ class EnsembleFactory extends Factory
     }
 
     /**
-     * Generate a name whose slug no existing ensemble has, without relying on Faker's bounded unique pool.
+     * Generate a name whose slug no existing ensemble, nor one made earlier in the same batch, has,
+     * without relying on Faker's bounded unique pool.
      */
     protected function uniqueName(): string
     {
         do {
             $name = ucfirst($this->faker->words(2, true));
-        } while (Ensemble::withTrashed()->where('slug', Str::slug($name))->exists());
+            $slug = Str::slug($name);
+        } while (isset($this->usedSlugs[$slug]) || Ensemble::withTrashed()->where('slug', $slug)->exists());
+
+        $this->usedSlugs[$slug] = true;
 
         return $name;
     }
