@@ -22,6 +22,12 @@
 				@if (session('status'))
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif
+				@if (filled($flags))
+					@php
+						$on = collect($flags)->filter(fn ($flag) => $flag::options()['enabled'])->count();
+					@endphp
+					<p class="text-secondary">{{ __(':on turned on, :off turned off.', ['on' => $on, 'off' => count($flags) - $on]) }}</p>
+				@endif
 
 				@forelse ($flags as $class => $flag)
 					@php

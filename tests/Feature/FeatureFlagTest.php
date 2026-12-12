@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Settings\GeneralSettings;
+use App\Support\FeatureFlag;
 use Laravel\Pennant\Feature;
 use Tests\Fixtures\ExampleFlag;
 
@@ -27,6 +28,14 @@ test('only admins can open the feature flags page and see its tab', function () 
         ->assertOk()
         ->assertSee('Example flag')
         ->assertSee('A flag used by the tests.');
+});
+
+test('the page counts the flags turned on and off', function () {
+    set_example_flag(['enabled' => true]);
+    $total = collect(Feature::defined())->filter(fn (string $name) => Feature::instance($name) instanceof FeatureFlag)->count();
+
+    $this->actingAs(make_user(UserRole::Admin))->get('/feature-flags')
+        ->assertSee('1 turned on, '.($total - 1).' turned off.');
 });
 
 test('saving the page stores each flag\'s options', function () {
