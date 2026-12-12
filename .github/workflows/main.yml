@@ -63,24 +63,26 @@ jobs:
 
   release_tag:
     if: github.ref == 'refs/heads/main'
-    needs: [build, codeql, dast, php_security]
+    needs: deploy_qa
     runs-on: ubuntu-24.04
     permissions:
       actions: write
       contents: write
-    concurrency: release
+    concurrency:
+      group: release
+      queue: max
     environment: release
     outputs:
       tag: ${{ steps.version.outputs.new_tag || steps.version.outputs.previous_tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Cancel if a newer run is on its way
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Cancel unless this is the latest commit on main
         run: |
-          newer=$(gh run list --workflow main.yml --branch main --json databaseId,status --jq 'map(select(.databaseId > ${{ github.run_id }} and .status != "completed")) | length')
-          if [ "$newer" -gt 0 ]; then
-            gh run cancel ${{ github.run_id }}
+          if [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "::notice::main has moved on, so the run for its latest commit releases these changes."
+            gh run cancel "$GITHUB_RUN_ID"
             sleep 300
           fi
       # Tagged before deploying: .cpanel.yml writes `git describe --tags` to VERSION.
@@ -89,9 +91,13 @@ jobs:
         with:
           github_token: ${{ github.token }}
           default_bump: minor
+      - name: Move the release branch, which the production sites pull, to the tagged commit
+        run: |
+          gh api -X PATCH "repos/$GH_REPO/git/refs/heads/release" -f sha="$GITHUB_SHA" \
+            || gh api "repos/$GH_REPO/git/refs" -f ref=refs/heads/release -f sha="$GITHUB_SHA"
 
   deploy_prod:
-    needs: [release_tag, deploy_qa]
+    needs: release_tag
     runs-on: ubuntu-24.04
     concurrency: deploy-prod
     environment:
