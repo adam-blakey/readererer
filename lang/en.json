@@ -1019,5 +1019,11 @@
     "The last test reminder to :email failed at :time. Check the logs.": "The last test reminder to :email failed at :time. Check the logs.",
     "Send to": "Send to",
     "Send at": "Send at",
-    "Schedule test reminder": "Schedule test reminder"
+    "Schedule test reminder": "Schedule test reminder",
+    "Claim accounts with a new email address": "Claim accounts with a new email address",
+    "On the shared ensemble login's \"Set up your own account\" page, members enter their email address to claim their account. A member with no address on file has the one entered saved; otherwise it must match the stored one. The login link is sent to it.": "On the shared ensemble login's \"Set up your own account\" page, members enter their email address to claim their account. A member with no address on file has the one entered saved; otherwise it must match the stored one. The login link is sent to it.",
+    "Email a login link to this address for :name?": "Email a login link to this address for :name?",
+    "That is not the email address we have for :name. Ask an admin to update it.": "That is not the email address we have for :name. Ask an admin to update it.",
+    "Your email address": "Your email address",
+    "Email address for :name": "Email address for :name"
 }

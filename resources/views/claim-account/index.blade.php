@@ -32,6 +32,12 @@
 										@if ($user->last_login_at)
 											<button type="button" class="btn btn-sm" disabled>{{ __('Claimed') }}</button>
 											<span class="ms-2 text-secondary">{{ $user->username }}</span>
+										@elseif (\Laravel\Pennant\Feature::active(\App\Features\ClaimWithEmail::class))
+											<form method="POST" action="{{ route('claim-account.store', $user) }}" class="d-flex gap-2" data-confirm="{{ __('Email a login link to this address for :name?', ['name' => $user->name]) }}">
+												@csrf
+												<input type="email" name="email" class="form-control form-control-sm w-auto" size="30" placeholder="{{ __('Your email address') }}" aria-label="{{ __('Email address for :name', ['name' => $user->name]) }}" maxlength="255" required>
+												<button type="submit" class="btn btn-primary btn-sm">{{ __('Claim') }}</button>
+											</form>
 										@elseif (blank($user->email))
 											<button type="button" class="btn btn-sm" disabled>{{ __('Claim') }}</button>
 											<span class="ms-2 text-secondary">{{ __('No email address: ask an admin') }}</span>
