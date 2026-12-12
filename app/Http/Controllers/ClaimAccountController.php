@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Rules\UniqueEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -24,8 +25,13 @@ class ClaimAccountController extends Controller
         ]);
     }
 
-    public function store(User $user): RedirectResponse
+    public function store(Request $request, User $user): RedirectResponse
     {
+        if (blank($user->email)) {
+            $user->forceFill($request->validate(['email' => ['required', 'email', 'max:255', new UniqueEmail]]))->save();
+            Log::info('Claim account email address added', ['user_id' => $user->id]);
+        }
+
         $status = EmailLinkType::LoginLink->send($user->email);
 
         if ($status !== Password::RESET_LINK_SENT) {

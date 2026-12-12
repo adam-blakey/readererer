@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\ClaimWithEmail;
 use App\Models\Ensemble;
 use App\Models\User;
 use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Notification;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->ensemble = Ensemble::factory()->create();
@@ -66,6 +68,28 @@ test('members who have logged in, have no email or are in another ensemble canno
 
     $this->actingAs(make_user(UserRole::Admin))->post(route('claim-account.store', claimable_member($this->ensemble)))->assertForbidden();
     Notification::assertNothingSent();
+});
+
+test('with the flag on, a member with no email address claims with their own', function () {
+    config(['app.readererer_feature_flags' => [ClaimWithEmail::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    Notification::fake();
+    $member = claimable_member($this->ensemble, ['email' => null]);
+    $other = claimable_member($this->ensemble, ['email' => 'stored@example.com']);
+    $taken = make_user(UserRole::Member, ['email' => 'taken@example.com']);
+
+    $this->actingAs($this->login)->get('/claim-account')->assertSee('name="email"', false);
+
+    $this->actingAs($this->login)->post(route('claim-account.store', $member), ['email' => 'TAKEN@example.com'])->assertSessionHasErrors('email');
+    $this->actingAs($this->login)->post(route('claim-account.store', $member))->assertSessionHasErrors('email');
+    Notification::assertNothingSent();
+
+    $this->actingAs($this->login)->post(route('claim-account.store', $member), ['email' => 'mine@example.com'])->assertSessionHas('status');
+    expect($member->fresh()->email)->toBe('mine@example.com');
+    Notification::assertSentTo($member, EmailLink::class);
+
+    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com']);
+    expect($other->fresh()->email)->toBe('stored@example.com');
 });
 
 test('logging in records the time', function () {
