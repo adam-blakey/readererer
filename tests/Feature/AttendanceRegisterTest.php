@@ -392,3 +392,35 @@ test('the index lists dates that have not ended soonest first and past dates beh
         ->assertSeeInOrder([$dates[1]->date_label, $dates[0]->date_label])
         ->assertDontSee($dates[2]->date_label);
 });
+
+test('filling the register from the poll marks deps present with a note and assumes unanswered members attend when the site does', function (bool $assume, string $unanswered) {
+    config(['app.readererer_assume_attending' => $assume, 'app.readererer_depping' => true]);
+
+    $ensemble = Ensemble::factory()->create();
+    $termDate = make_term_date(Term::factory()->create());
+    $moderator = make_user(UserRole::Moderator);
+
+    $silent = make_user(UserRole::Member);
+    $depping = make_user(UserRole::Member);
+    join_ensemble($silent, $ensemble);
+    join_ensemble($depping, $ensemble);
+
+    Attendance::create([
+        'user_id' => $depping->id,
+        'term_date_id' => $termDate->id,
+        'ensemble_id' => $ensemble->id,
+        'status' => AttendanceStatus::Depping,
+        'dep_name' => 'Jo Bloggs',
+        'edit_user_id' => $moderator->id,
+        'edit_ip' => '127.0.0.1',
+    ]);
+
+    $this->actingAs($moderator)
+        ->get(route('attendance.register.show', ['ensemble' => $ensemble->slug, 'termDate' => $termDate->id, 'sortby' => 'first_name']))
+        ->assertOk()
+        ->assertSee('<tr data-poll-status="'.RegisterStatus::Present->value.'"  data-poll-note="Dep: Jo Bloggs" >', false)
+        ->assertSee('<tr data-poll-status="'.$unanswered.'" >', false);
+})->with([
+    'assuming attendance' => [true, (string) RegisterStatus::Present->value],
+    'not assuming attendance' => [false, (string) RegisterStatus::Unmarked->value],
+]);
