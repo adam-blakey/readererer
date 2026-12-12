@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\TestReminders;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
 use App\Http\Controllers\ClaimAccountController;
@@ -33,6 +34,7 @@ use App\Models\Ensemble;
 use App\Models\RegisterEntry;
 use App\Models\Term;
 use Illuminate\Support\Facades\Route;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::get('/health', HealthCheckController::class)
     ->name('health');
@@ -114,6 +116,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit')->can('view.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
+    Route::post('/settings/test-reminder', [SettingController::class, 'scheduleTestReminder'])->name('settings.test-reminder')->can('edit.settings')->middleware(EnsureFeaturesAreActive::using(TestReminders::class));
     Route::get('/settings/monitoring', [MonitoringController::class, 'index'])->name('settings.monitoring')->can('edit.settings');
     Route::get('/settings/monitoring/logs', [MonitoringController::class, 'logs'])->name('settings.monitoring.logs')->can('edit.settings');
     Route::get('/settings/import', [PollererImportController::class, 'create'])->name('settings.import')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);

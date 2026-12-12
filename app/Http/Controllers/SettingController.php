@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Console\Commands\SendReminders;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Settings\GeneralSettings;
 use App\Support\SystemChecks;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +29,8 @@ class SettingController extends Controller
                 ->sortByDesc(fn ($backup) => $backup->date())
                 ->first(),
             'checks' => Gate::allows('edit.settings') ? SystemChecks::all() : [],
+            'test_reminder' => Cache::get(SendReminders::TEST_REMINDER),
+            'test_reminder_result' => Cache::get(SendReminders::TEST_REMINDER_RESULT),
         ]);
     }
 
@@ -73,5 +79,19 @@ class SettingController extends Controller
         Log::info('Site settings saved', ['changed' => array_keys(array_filter($settings->toArray(), fn ($value, $key) => $value !== ($before[$key] ?? null), ARRAY_FILTER_USE_BOTH))]);
 
         return redirect()->route('settings.edit')->with('status', __('Settings saved.'));
+    }
+
+    public function scheduleTestReminder(Request $request)
+    {
+        $validated = $request->validate([
+            'test_reminder_at' => ['required', 'date'],
+            'test_reminder_email' => ['required', 'email', 'max:255'],
+        ]);
+        $at = Carbon::parse($validated['test_reminder_at']);
+
+        Cache::forever(SendReminders::TEST_REMINDER, ['at' => $at->toIso8601String(), 'email' => $validated['test_reminder_email']]);
+
+        return redirect()->route('settings.edit')
+            ->with('status', __('Test reminder to :email scheduled for :time.', ['email' => $validated['test_reminder_email'], 'time' => $at->format('j F Y, '.time_format())]));
     }
 }
