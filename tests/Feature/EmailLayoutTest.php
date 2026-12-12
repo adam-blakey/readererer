@@ -77,3 +77,11 @@ test('names that contain Markdown do not become links or images in emails', func
             ->not->toContain('src="https://tracker');
     }
 });
+
+test('every email footer names the site and its host', function () {
+    config(['app.name' => 'Riverside Band', 'app.url' => 'https://qa.riverside.example']);
+
+    foreach (every_email() as $html) {
+        expect($html)->toContain('Riverside Band (qa.riverside.example). All rights reserved.');
+    }
+});

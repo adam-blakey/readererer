@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Ensemble;
+use Faker\Factory;
+use Faker\Generator;
+use Faker\Provider\Base;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 test('every factory creates its model', function (string $factory) {
@@ -25,4 +29,22 @@ dataset('models with factories', function () {
         ->filter(fn (string $model) => in_array(HasFactory::class, class_uses_recursive($model), true))
         ->values()
         ->all();
+});
+
+test('a batch of ensembles never repeats a slug when Faker repeats a name', function () {
+    $faker = Factory::create();
+    $faker->addProvider(new class($faker) extends Base
+    {
+        private int $calls = 0;
+
+        public function words($nb = 3, $asText = false): string
+        {
+            return ++$this->calls <= 2 ? 'ad sit' : 'other name '.$this->calls;
+        }
+    });
+    app()->instance(Generator::class, $faker);
+
+    $slugs = Ensemble::factory(2)->create()->pluck('slug');
+
+    expect($slugs->unique())->toHaveCount(2);
 });
