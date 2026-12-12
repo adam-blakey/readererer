@@ -38,7 +38,7 @@
 										@elseif (blank($user->email))
 											<form method="POST" action="{{ route('claim-account.store', $user) }}" class="d-flex gap-2" data-confirm="{{ __('Save this email address to :name and email a login link to it?', ['name' => $user->name]) }}">
 												@csrf
-												<input type="email" name="email" class="form-control form-control-sm" placeholder="{{ __('Your email address') }}" aria-label="{{ __('Email address for :name', ['name' => $user->name]) }}" maxlength="255" required>
+												<input type="email" name="email" class="form-control form-control-sm w-auto" size="30" placeholder="{{ __('Your email address') }}" aria-label="{{ __('Email address for :name', ['name' => $user->name]) }}" maxlength="255" required>
 												<button type="submit" class="btn btn-primary btn-sm">{{ __('Claim') }}</button>
 											</form>
 										@else
