@@ -46,14 +46,15 @@ runs:
           checking=no
         fi
         echo "SSH_HOST_KEY_CHECKING=$checking" >> "$GITHUB_ENV"
-        echo "SSH=ssh -i $HOME/.ssh/deploy -p $SSH_PORT -o StrictHostKeyChecking=$checking" >> "$GITHUB_ENV"
+        echo "SSH=ssh -i $HOME/.ssh/deploy -p $SSH_PORT -o ConnectTimeout=30 -o StrictHostKeyChecking=$checking" >> "$GITHUB_ENV"
         echo "HOST=$SSH_USER@$SSH_HOST" >> "$GITHUB_ENV"
     - id: layout
       shell: bash
       env:
         DOMAIN: ${{ inputs.domain }}
       run: |
-        method=$($SSH $HOST "test -s domains/$DOMAIN/shared/.env && echo deployer || echo classic")
+        source "$GITHUB_ACTION_PATH/retry.sh"
+        method=$(retry $SSH $HOST "test -s domains/$DOMAIN/shared/.env && echo deployer || echo classic")
         echo "Deploying with: $method"
         echo "method=$method" >> "$GITHUB_OUTPUT"
     - if: steps.layout.outputs.method == 'deployer'
@@ -72,12 +73,16 @@ runs:
         DEPLOY_SSH_PORT: ${{ inputs.ssh-port }}
         DEPLOY_SSH_USER: ${{ inputs.ssh-user }}
         FRESH_DATABASE: ${{ inputs.fresh-database }}
-      run: php "$RUNNER_TEMP/deployer.phar" deploy site --no-interaction -v
+      run: |
+        source "$GITHUB_ACTION_PATH/retry.sh"
+        retry php "$RUNNER_TEMP/deployer.phar" deploy site --no-interaction -v
     - if: steps.layout.outputs.method == 'classic'
       shell: bash
       env:
         DOMAIN: ${{ inputs.domain }}
-      run: rsync -rltz --delete -e "$SSH" vendor public/build --relative "$HOST:domains/$DOMAIN/"
+      run: |
+        source "$GITHUB_ACTION_PATH/retry.sh"
+        retry rsync -rltz --delete -e "$SSH" vendor public/build --relative "$HOST:domains/$DOMAIN/"
     - if: steps.layout.outputs.method == 'classic'
       shell: bash
       env:
@@ -88,7 +93,8 @@ runs:
         VERSION_SUFFIX: ${{ github.event.pull_request.number && format('+pr{0}', github.event.pull_request.number) || '' }}
         FRESH_DATABASE: ${{ inputs.fresh-database }}
       run: |
-        {
+        source "$GITHUB_ACTION_PATH/retry.sh"
+        script=$(
           printf 'DOMAIN=%q GIT_KEY=%q REPOSITORY=%q SHA=%q VERSION_SUFFIX=%q FRESH_DATABASE=%q\n' "$DOMAIN" "$GIT_KEY" "$REPOSITORY" "$SHA" "$VERSION_SUFFIX" "$FRESH_DATABASE"
           cat <<'EOF'
           set -e
@@ -116,7 +122,9 @@ runs:
           php artisan event:cache
           php artisan queue:restart
         EOF
-        } | $SSH $HOST bash -es
+        )
+        deploy() { $SSH $HOST bash -es <<<"$script"; }
+        retry deploy
     - uses: ./.github/actions/check-site
       with:
         domain: ${{ inputs.domain }}
