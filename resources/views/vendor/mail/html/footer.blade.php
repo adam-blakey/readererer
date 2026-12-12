@@ -31,7 +31,7 @@
 			</tr>
 			<tr>
 				<td class="pt-md" style="font-family: Open Sans, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; padding-top: 16px;">
-					© {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
+					© {{ date('Y') }} {{ config('app.name') }} ({{ parse_url(config('app.url'), PHP_URL_HOST) }}). {{ __('All rights reserved.') }}
 				</td>
 			</tr>
 		</table>
