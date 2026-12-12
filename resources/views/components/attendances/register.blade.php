@@ -16,11 +16,11 @@
 	    'instrument_family' => __('Instrument'),
 	];
 
-	// What the poll answer implies for the register, used by "Fill from poll".
+	// What the poll answer implies for the register, used by "Fill from poll"; a dep plays in the member's place.
 	$register_status_from_poll = [
 	    AttendanceStatus::Attending->value => RegisterStatus::Present,
 	    AttendanceStatus::NotAttending->value => RegisterStatus::Absent,
-	    AttendanceStatus::Depping->value => RegisterStatus::Absent,
+	    AttendanceStatus::Depping->value => RegisterStatus::Present,
 	];
 @endphp
 
@@ -104,10 +104,11 @@
 						$entry = $entries->get($member->id);
 						$status = $entry?->status ?? RegisterStatus::Unmarked;
 						$polled = $polled_statuses->get($member->id) ?? AttendanceStatus::Unknown;
-						$polled_register_status = $register_status_from_poll[$polled->value] ?? RegisterStatus::Unmarked;
+						$polled_register_status = $register_status_from_poll[$polled->effective()->value] ?? RegisterStatus::Unmarked;
+						$polled_dep_name = $polled === AttendanceStatus::Depping ? $polled_dep_names->get($member->id) : null;
 						$instrument_family = $instrument_families->get($member->pivot->instrument_family_id);
 					@endphp
-					<tr data-poll-status="{{ $polled_register_status->value }}">
+					<tr data-poll-status="{{ $polled_register_status->value }}" @if ($polled === AttendanceStatus::Depping) data-poll-note="{{ $polled_dep_name ? __('Dep: :name', ['name' => $polled_dep_name]) : __('Dep') }}" @endif>
 						<td>
 							<x-user-entry :add_route="false" :secondary_info="$instrument_family?->name ?? ''" :user="$member" show_setup_group="true" />
 						</td>
@@ -120,7 +121,7 @@
 									<span class="badge bg-red-lt">{{ __('Not attending') }}</span>
 									@break
 								@case (AttendanceStatus::Depping)
-									<span class="badge bg-lime-lt">{{ $polled_dep_names->get($member->id) ? __('Sending a dep: :name', ['name' => $polled_dep_names->get($member->id)]) : __('Sending a dep') }}</span>
+									<span class="badge bg-lime-lt">{{ $polled_dep_name ? __('Sending a dep: :name', ['name' => $polled_dep_name]) : __('Sending a dep') }}</span>
 									@break
 								@default
 									<span class="badge bg-secondary-lt">{{ __('No answer') }}</span>

@@ -139,6 +139,8 @@
     "Default location": "Default location",
     "Default: :location": "Default: :location",
     "Delete": "Delete",
+    "Dep": "Dep",
+    "Dep: :name": "Dep: :name",
     "Dep for :name": "Dep for :name",
     "Dep's name": "Dep's name",
     "depped by :name": "depped by :name",
