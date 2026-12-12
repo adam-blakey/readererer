@@ -99,3 +99,32 @@ test('an admin can turn off another user\'s two-factor authentication', function
 
     expect($user->fresh()->hasTwoFactor())->toBeFalse();
 });
+
+test('an authenticator code cannot be used twice', function () {
+    $user = make_two_factor_user();
+    $code = current_code($user->two_factor_secret);
+
+    expect($user->verifyTwoFactorCode($code))->toBeTrue()
+        ->and($user->fresh()->verifyTwoFactorCode($code))->toBeFalse();
+});
+
+test('the code used to turn on two-factor authentication cannot be replayed at login', function () {
+    $user = make_user();
+
+    $this->actingAs($user)->get(route('two-factor.edit'));
+    $secret = session('two_factor.setup_secret');
+    $code = current_code($secret);
+    $this->post(route('two-factor.store'), ['code' => $code]);
+
+    expect($user->fresh()->verifyTwoFactorCode($code))->toBeFalse();
+});
+
+test('too many wrong two-factor codes in an hour refuse even a correct code', function () {
+    $user = make_two_factor_user();
+
+    foreach (range(1, 20) as $i) {
+        expect($user->verifyTwoFactorCode('00000'.($i % 10)))->toBeFalse();
+    }
+
+    expect($user->verifyTwoFactorCode(current_code($user->two_factor_secret)))->toBeFalse();
+});

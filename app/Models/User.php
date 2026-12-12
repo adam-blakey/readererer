@@ -16,6 +16,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon as SupportCarbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
@@ -221,6 +222,7 @@ class User extends Authenticatable
             'settings' => 'array',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_last_timestep' => 'integer',
         ];
     }
 
@@ -234,14 +236,34 @@ class User extends Authenticatable
     {
         $code = preg_replace('/\s+/', '', $code);
 
+        $key = 'two-factor-failures|'.$this->id;
+
+        if (RateLimiter::tooManyAttempts($key, 20)) {
+            Log::warning('Two-factor attempts limit reached', ['user_id' => $this->id]);
+
+            return false;
+        }
+
         if (preg_match('/^\d{6}$/', $code)) {
-            return (bool) app(Google2FA::class)->verifyKey($this->two_factor_secret, $code);
+            $timestep = app(Google2FA::class)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_timestep ?? 0);
+
+            if ($timestep === false) {
+                RateLimiter::hit($key, 3600);
+
+                return false;
+            }
+
+            $this->forceFill(['two_factor_last_timestep' => $timestep])->save();
+
+            return true;
         }
 
         $recovery_codes = $this->two_factor_recovery_codes ?? [];
         $index = array_search(Str::lower($code), $recovery_codes, true);
 
         if ($index === false) {
+            RateLimiter::hit($key, 3600);
+
             return false;
         }
 

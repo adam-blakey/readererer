@@ -44,7 +44,9 @@ class TwoFactorController extends Controller
         $request->validate(['code' => ['required', 'string']]);
         $secret = $request->session()->get('two_factor.setup_secret');
 
-        if (! $secret || ! $google2fa->verifyKey($secret, preg_replace('/\s+/', '', $request->code))) {
+        $timestep = $secret ? $google2fa->verifyKeyNewer($secret, preg_replace('/\s+/', '', $request->code), 0) : false;
+
+        if ($timestep === false) {
             throw ValidationException::withMessages(['code' => __('The code is incorrect.')]);
         }
 
@@ -52,6 +54,7 @@ class TwoFactorController extends Controller
 
         $request->user()->forceFill([
             'two_factor_secret' => $secret,
+            'two_factor_last_timestep' => $timestep,
             'two_factor_recovery_codes' => $recovery_codes,
         ])->save();
 
