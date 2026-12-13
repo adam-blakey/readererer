@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Features\ConcertDayRehearsals;
+use App\Features\LocationTbc;
 use App\Features\TermDateNames;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
@@ -93,6 +94,7 @@ class TermController extends Controller
             'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'term_dates.*.time_tbc' => 'sometimes|boolean',
             'term_dates.*.location_id' => 'nullable|integer|exists:locations,id',
+            'term_dates.*.location_tbc' => 'sometimes|boolean',
             'term_dates.*.description' => 'nullable|string|max:5000',
             'term_dates.*.concert_order' => 'nullable|string|max:5000',
             'term_dates.*.dress_code_id' => 'nullable|integer|exists:dress_codes,id',
@@ -201,6 +203,7 @@ class TermController extends Controller
                 'van_driver_id' => $row['van_driver_id'] ?? null,
                 'time_tbc' => ! empty($row['time_tbc']),
                 'location_id' => $row['location_id'] ?? null,
+                'location_tbc' => ! empty($row['location_tbc']),
                 'description' => $row['description'] ?? null,
                 'concert_order' => $row['concert_order'] ?? null,
                 'dress_code_id' => $row['dress_code_id'] ?? null,
@@ -211,6 +214,7 @@ class TermController extends Controller
                 'setup_group_id' => config('app.readererer_setup_groups'),
                 'van_driver_id' => config('app.readererer_van_drivers'),
                 'name' => TermDateNames::released(),
+                'location_tbc' => LocationTbc::released(),
                 'arrival_time', 'rehearsal_start_time', 'rehearsal_end_time' => Feature::active(ConcertDayRehearsals::class),
                 default => true,
             }, ARRAY_FILTER_USE_KEY);

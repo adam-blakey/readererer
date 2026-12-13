@@ -1052,5 +1052,7 @@
     "Install the app": "Install the app",
     "Install :app on your phone or computer to open it from your home screen or desktop, like any other app.": "Install :app on your phone or computer to open it from your home screen or desktop, like any other app.",
     "Dismiss": "Dismiss",
-    "Dismissed notices": "Dismissed notices"
+    "Dismissed notices": "Dismissed notices",
+    "Location TBC": "Location TBC",
+    "Lets a date's location be marked as to be confirmed, shown as TBC in place of the term's default location. It applies to everyone whatever roles or ensembles are chosen, because locations also appear in emails.": "Lets a date's location be marked as to be confirmed, shown as TBC in place of the term's default location. It applies to everyone whatever roles or ensembles are chosen, because locations also appear in emails."
 }

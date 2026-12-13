@@ -74,6 +74,14 @@
                             @endif
                         </select>
                     </div>
+                    @feature(\App\Features\LocationTbc::class)
+                        <div class="col-sm-6 d-flex align-items-end">
+                            <label class="form-check mb-2">
+                                <input class="form-check-input" name="term_dates[{{ $i }}][location_tbc]" type="checkbox" value="1" data-initial="{{ $orig?->location_tbc ? '1' : '' }}" @checked(!empty($date['location_tbc']))>
+                                <span class="form-check-label">{{ __('Location TBC') }}</span>
+                            </label>
+                        </div>
+                    @endfeature
                     <div class="col-12">
                         @if ($single_ensemble)
                             <label class="form-label">{{ __('Type') }}</label>

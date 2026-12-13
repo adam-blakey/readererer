@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\LocationTbc;
 use App\Features\TermDateNames;
 use App\Models\Ensemble;
 use App\Models\Location;
@@ -7,6 +8,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use Laravel\Pennant\Feature;
 
 function term_date_at(string $start, string $end, array $attributes = []): TermDate
 {
@@ -252,4 +254,24 @@ test('the fair rota carries on past a date driven by someone outside the group',
 test('a driver joining the fair rota drives once and then takes turns', function () {
     expect(fair_rota(['A', 'B', 'C'], array_fill(0, 8, null), ['C' => 4]))
         ->toBe(['A', 'B', 'A', 'B', 'C', 'A', 'B', 'C']);
+});
+
+test('a date whose location is TBC shows TBC instead of the term\'s default', function () {
+    config(['app.readererer_feature_flags' => [LocationTbc::class => ['enabled' => true]]]);
+    Feature::flushCache();
+
+    $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', [
+        'location_id' => Location::factory()->create()->id,
+        'location_tbc' => true,
+    ]);
+    $termDate->term->update(['location_id' => Location::factory()->create(['name' => 'Term Hall'])->id]);
+    $termDate = $termDate->fresh();
+
+    expect($termDate->location_id)->toBeNull()
+        ->and($termDate->location_label)->toBe('TBC');
+
+    config(['app.readererer_feature_flags' => []]);
+    Feature::flushCache();
+
+    expect($termDate->location_label)->toBe('Term Hall');
 });
