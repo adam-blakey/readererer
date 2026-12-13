@@ -163,7 +163,7 @@
 @endif
 
 <div class="table-responsive">
-	<form action="{{ route('attendance.poll.store', ['ensemble' => $ensemble, 'term' => $term]) }}" method="POST" data-dirty-check>
+	<form action="{{ route('attendance.poll.store', ['ensemble' => $ensemble, 'term' => $term]) }}" method="POST" data-dirty-check @feature(\App\Features\LinkedDates::class) data-linked-dates @endfeature>
 		@csrf
 		@if ($errors->any())
 			<div class="card-body">
@@ -186,7 +186,7 @@
 						$attendance = $shown->latestAttendanceFor($term_date, $ensemble);
 					@endphp
 					<tr>
-						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
+						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}" data-term-date="{{ $term_date->id }}">
 							<span @class(['text-secondary text-decoration-line-through' => $term_date->isPassedFor(auth()->user())])>{{ $term_date->full_name }}</span>
 							@if ($symbol = $location_symbols[$term_date->inferred_location?->id] ?? null)
 								<strong title="{{ $term_date->location_label }}">{{ $symbol }}</strong>
@@ -201,7 +201,7 @@
 								<span class="ms-1 badge rounded-pill bg-secondary text-secondary-fg"><x-icon name="truck" /> {{ __('Van driver') }}</span>
 							@endif
 						</td>
-						<td class="w-1 text-center {{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
+						<td class="w-1 text-center {{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}" data-term-date="{{ $term_date->id }}">
 							<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :member_id="$shown->id" :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$term_date->id" :$setup_group :$is_van_driver :locked="$locked_ids->contains($term_date->id)" />
 						</td>
 					</tr>
@@ -241,7 +241,7 @@
 						<tr>
 							<td>{{ $sort_value }}</td>
 							@foreach ($date_cells as $cell)
-                                <td class="w-1 {{ $cell['class'] }}"></td>
+                                <td class="w-1 {{ $cell['class'] }}" data-term-date="{{ $cell['id'] }}"></td>
 							@endforeach
 						</tr>
 					@endif
@@ -269,7 +269,7 @@
 							$member_id = $member->id;
 						@endphp
 						@foreach ($date_cells as $cell)
-                            <td class="w-1 {{ $cell['class'] }}">
+                            <td class="w-1 {{ $cell['class'] }}" data-term-date="{{ $cell['id'] }}">
 								@php
 									$attendance = $member->latestAttendanceFor($cell['term_date'], $ensemble);
 									$setup_group = $cell['setup_group_id'] === null ? null : $member->setup_groups->find($cell['setup_group_id']);

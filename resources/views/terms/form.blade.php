@@ -393,6 +393,14 @@
 			document.getElementById('expand-term-dates').addEventListener('click', () => list.querySelectorAll('.term-date-row').forEach(row => setOpen(row, true)));
 			document.getElementById('collapse-term-dates').addEventListener('click', () => list.querySelectorAll('.term-date-row').forEach(row => setOpen(row, false)));
 
+			@feature(\App\Features\LinkedDates::class)
+				const linkedRow = location.hash.startsWith('#date-') ? document.getElementById(location.hash.slice(1)) : null;
+				if (linkedRow?.matches('.term-date-row')) {
+					setOpen(linkedRow, true);
+					linkedRow.scrollIntoView({ block: 'start' });
+				}
+			@endfeature
+
 			const repeatError = document.getElementById('repeat-dates-error');
 			document.getElementById('term-repeat-dates').addEventListener('submit', event => {
 				event.preventDefault();

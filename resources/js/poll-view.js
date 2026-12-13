@@ -18,3 +18,11 @@ if (view) {
         window.location.replace(url);
     }
 }
+
+const linkedDate = document.querySelector('[data-linked-dates]') && window.location.hash.match(/^#date-(\d+)$/);
+
+if (linkedDate) {
+    const cells = document.querySelectorAll(`[data-term-date="${linkedDate[1]}"]`);
+    cells.forEach(cell => cell.classList.add('poll-flash'));
+    cells[0]?.scrollIntoView({ block: 'center', inline: 'nearest' });
+}
