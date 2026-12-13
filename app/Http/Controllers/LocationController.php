@@ -58,7 +58,7 @@ class LocationController extends Controller
             return response()->json($location->only('id', 'name'), 201);
         }
 
-        return to_route('locations.show', $location);
+        return to_route('locations.show', $location)->with('status', __('Record created.'));
     }
 
     public function show(Location $location)
@@ -98,7 +98,7 @@ class LocationController extends Controller
         $location->geocode();
         $location->save();
 
-        return to_route('locations.show', $location);
+        return to_route('locations.show', $location)->with('status', __('Changes saved.'));
     }
 
     public function destroy(Location $location)

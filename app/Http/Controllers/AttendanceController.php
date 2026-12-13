@@ -203,7 +203,9 @@ class AttendanceController extends Controller
             }
         }
 
-        return redirect()->route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]);
+        return redirect()->route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term])
+            ->with('status', __('Replies saved.'))
+            ->with('warning', $locked ? trans_choice(':count reply was not saved because its date is closed.|:count replies were not saved because their dates are closed.', $locked) : null);
     }
 
     private function sendsFollowUps(TermDate $term_date): bool

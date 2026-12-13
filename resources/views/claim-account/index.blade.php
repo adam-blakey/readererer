@@ -4,9 +4,6 @@
 	<div class="page-body">
 		<div class="container-xl">
 			<x-forms.error-summary :fields="[]" />
-			@if (session('status'))
-				<div class="alert alert-success" role="alert">{{ session('status') }}</div>
-			@endif
 			<div class="card">
 				<div class="card-header">
 					<div>

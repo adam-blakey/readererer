@@ -53,9 +53,6 @@
 
 			<fieldset class="card-body" @disabled(! $can_edit)>
 				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email']" />
-				@if (session('status'))
-					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
-				@endif
 
 				<div class="row g-5">
 					<div class="col-xl-6">

@@ -82,7 +82,7 @@ test('sending the attendance list with no ensemble admins is a no-op with a mess
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-attendance-list', $termDate))
         ->assertRedirect()
-        ->assertSessionHas('status');
+        ->assertSessionHas('warning');
 
     Mail::assertNothingSent();
     expect(EmailLog::count())->toBe(0);
@@ -142,7 +142,7 @@ test('a setup reminder for a date with no setup group is a no-op', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-setup-reminder', $termDate))
         ->assertRedirect()
-        ->assertSessionHas('status');
+        ->assertSessionHas('warning');
 
     Mail::assertNothingSent();
     expect(EmailLog::count())->toBe(0);
@@ -293,7 +293,7 @@ test('a van driver reminder for a date with no driver is a no-op', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-van-driver-reminder', $termDate))
         ->assertRedirect()
-        ->assertSessionHas('status');
+        ->assertSessionHas('warning');
 
     Mail::assertNothingSent();
     expect(EmailLog::count())->toBe(0);

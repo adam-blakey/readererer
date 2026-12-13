@@ -46,7 +46,7 @@ class DressCodeController extends Controller
     {
         $dress_code = DressCode::create($request->validated());
 
-        return to_route('dresscodes.show', $dress_code);
+        return to_route('dresscodes.show', $dress_code)->with('status', __('Record created.'));
     }
 
     public function show(DressCode $dressCode)
@@ -76,7 +76,7 @@ class DressCodeController extends Controller
     {
         $dressCode->update($request->validated());
 
-        return to_route('dresscodes.show', $dressCode);
+        return to_route('dresscodes.show', $dressCode)->with('status', __('Changes saved.'));
     }
 
     public function destroy(DressCode $dressCode)

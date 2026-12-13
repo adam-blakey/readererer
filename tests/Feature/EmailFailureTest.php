@@ -61,7 +61,8 @@ test('a transport failure is recorded on the log and every recipient', function 
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-van-driver-reminder', $termDate))
         ->assertRedirect()
-        ->assertSessionHas('status');
+        ->assertSessionMissing('status')
+        ->assertSessionHas('error');
 
     $log = EmailLog::where('term_date_id', $termDate->id)->first();
     expect($log->status)->toBe(EmailStatus::Failed);
