@@ -41,8 +41,8 @@
 											<input class="form-control" disabled id="id" name="id" type="text" value="{{ $ensemble->id }}">
 										</div>
 										<div class="mb-3">
-											<label class="form-label" for="name">{{ __('Name') }}</label>
-											<input class="form-control @error('name') is-invalid @enderror" id="name" name="name" placeholder="{{ __('Ensemble name') }}" type="text" value="{{ old('name', $ensemble->name) }}">
+											<label class="form-label required" for="name">{{ __('Name') }}</label>
+											<input class="form-control @error('name') is-invalid @enderror" id="name" name="name" placeholder="{{ __('Ensemble name') }}" required type="text" value="{{ old('name', $ensemble->name) }}">
 											@error('name')
 												<x-forms.input-error :messages="$message" />
 											@enderror
@@ -56,8 +56,8 @@
 											@enderror
 										</div>
 										<div class="mb-3">
-											<label class="form-label" for="slug">{{ __('Slug') }}</label>
-											<input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" placeholder="ensemble_slug" type="text" value="{{ old('slug', $ensemble->slug) }}" data-initial="{{ $ensemble->slug }}">
+											<label class="form-label required" for="slug">{{ __('Slug') }}</label>
+											<input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" placeholder="ensemble_slug" required type="text" value="{{ old('slug', $ensemble->slug) }}" data-initial="{{ $ensemble->slug }}">
 											<div class="form-hint">{{ __('Used in attendance links, so changing it breaks any link already shared.') }}</div>
 											@error('slug')
 												<x-forms.input-error :messages="$message" />

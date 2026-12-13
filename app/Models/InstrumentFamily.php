@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Attributes\Icon;
 use App\Enums\Color;
 use App\Traits\HasPropertyIcons;
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,7 +20,10 @@ class InstrumentFamily extends Model
     use AutoSortable;
     use HasFactory;
     use HasPropertyIcons;
+    use Searchable;
     use SoftDeletes;
+
+    public array $searchable = ['name'];
 
     protected $visible = [
         'name',

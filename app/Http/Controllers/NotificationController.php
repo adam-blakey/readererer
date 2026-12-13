@@ -12,6 +12,7 @@ class NotificationController extends Controller
     public function index()
     {
         $logs = EmailLog::with(['recipients', 'termDate'])
+            ->search(request('search'))
             ->newestOrSorted()
             ->paginate(per_page(15))
             ->withQueryString();

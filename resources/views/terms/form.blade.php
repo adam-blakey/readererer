@@ -41,15 +41,15 @@
 									<div class="col-xl-12">
 										<div class="row">
 										<div class="mb-3 col-md-6">
-											<label class="form-label" for="name">{{ __('Name') }}</label>
-   								            <input class="form-control" id="name" name="name" placeholder="{{ __('Term name') }}" type="text" value="{{ old('name', $term->name) }}" data-initial="{{ $term->name }}">
+											<label class="form-label required" for="name">{{ __('Name') }}</label>
+   								            <input class="form-control" id="name" name="name" placeholder="{{ __('Term name') }}" required type="text" value="{{ old('name', $term->name) }}" data-initial="{{ $term->name }}">
 											@error('name')
 												<x-forms.input-error :messages="$message" />
 											@enderror
 										</div>
 										<div class="mb-3 col-md-6">
-											<label class="form-label" for="slug">{{ __('Slug') }}</label>
-   								            <input class="form-control" id="slug" name="slug" placeholder="term-slug" type="text" value="{{ old('slug', $term->slug) }}" data-initial="{{ $term->slug }}">
+											<label class="form-label required" for="slug">{{ __('Slug') }}</label>
+   								            <input class="form-control" id="slug" name="slug" placeholder="term-slug" required type="text" value="{{ old('slug', $term->slug) }}" data-initial="{{ $term->slug }}">
 											@error('slug')
 												<x-forms.input-error :messages="$message" />
 											@enderror

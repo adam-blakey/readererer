@@ -44,7 +44,7 @@ class UserController extends Controller
     public function index()
     {
         $query = User::withoutSharedLogins();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $ensemble_options = Ensemble::orderBy('name')->pluck('name', 'id')->all() + ['none' => __('No ensemble')];
         $chosen = array_intersect(array_keys($ensemble_options), array_map('strval', Arr::wrap(request('ensembles'))));
         if (count($chosen) > 0 && count($chosen) < count($ensemble_options)) {
@@ -189,7 +189,7 @@ class UserController extends Controller
         $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
         $status = null;
 
-        if ($request->user()->is($user) && $attributes['email'] !== $user->email && Feature::active(VerifyEmailChanges::class)) {
+        if ($request->user()->is($user) && filled($attributes['email'] ?? null) && $attributes['email'] !== $user->email && Feature::active(VerifyEmailChanges::class)) {
             $email = Arr::pull($attributes, 'email');
             Notification::route('mail', $email)->notify(new EmailChange($user, $email));
             if (filled($user->email)) {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,10 @@ class Composer extends Model
 {
     use AutoSortable;
     use HasFactory;
+    use Searchable;
     use SoftDeletes;
+
+    public array $searchable = ['first_name', 'last_name'];
 
     protected $visible = [
         'first_name',

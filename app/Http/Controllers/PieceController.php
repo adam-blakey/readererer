@@ -14,7 +14,7 @@ class PieceController extends Controller
     public function index()
     {
         $query = Piece::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $pieces = $query->with(['composer'])->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

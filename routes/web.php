@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\Search;
 use App\Features\TestReminders;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
@@ -11,7 +12,6 @@ use App\Http\Controllers\EmailSnapshotController;
 use App\Http\Controllers\EnsembleController;
 use App\Http\Controllers\FeatureFlagController;
 use App\Http\Controllers\HealthCheckController;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstrumentFamilyController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ManifestController;
@@ -20,6 +20,7 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PieceController;
 use App\Http\Controllers\PollererImportController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeatingPlanController;
 use App\Http\Controllers\SetlistController;
 use App\Http\Controllers\SettingController;
@@ -47,8 +48,9 @@ Route::get('/emails/{emailRecipient:view_uuid}', EmailSnapshotController::class)
 Route::get('/manifest.webmanifest', ManifestController::class)
     ->name('manifest');
 
-Route::get('/', HomeController::class)
-    ->name('home');
+Route::get('/', [DashboardController::class, 'index'])
+    ->name('home')
+    ->can('view.dashboard');
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard')
     ->can('view.dashboard');
@@ -106,6 +108,11 @@ Route::get('/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController
     ->can('view', 'ensemble');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/search', SearchController::class)
+        ->name('search')
+        ->can('view.dashboard')
+        ->middleware(EnsureFeaturesAreActive::using(Search::class));
+
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index')
         ->can('view.notifications');

@@ -18,13 +18,6 @@ function soon_term_date(Ensemble ...$concertEnsembles): TermDate
     return $termDate;
 }
 
-test('the home page leaves out hidden ensembles', function () {
-    Ensemble::factory()->create(['name' => 'Shown Band']);
-    Ensemble::factory()->hidden()->create(['name' => 'Hidden Band']);
-
-    $this->get(route('home'))->assertSee('Shown Band')->assertDontSee('Hidden Band');
-});
-
 test('the dashboard leaves out a hidden ensemble the user belongs to', function () {
     $member = make_user(UserRole::Member);
     join_ensemble($member, Ensemble::factory()->create(['name' => 'Shown Band']));

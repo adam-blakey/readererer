@@ -315,7 +315,6 @@
     "Send": "Send",
     "Log in": "Log in",
     "Log in as :email.": "Log in as :email.",
-    "Log in to reply to a poll.": "Log in to reply to a poll.",
     "Log level": "Log level",
     "Log out": "Log out",
     "Logging in with Google failed. Please try again.": "Logging in with Google failed. Please try again.",
@@ -1035,5 +1034,11 @@
     "Clicking a member's name on a poll shows only that member, with the dates in rows. This browser remembers the choice for the ensemble's other polls until \"Show everyone\" is clicked or the member leaves the poll.": "Clicking a member's name on a poll shows only that member, with the dates in rows. This browser remembers the choice for the ensemble's other polls until \"Show everyone\" is clicked or the member leaves the poll.",
     "Showing only :name.": "Showing only :name.",
     "Show everyone": "Show everyone",
-    "Show only :name": "Show only :name"
+    "Show only :name": "Show only :name",
+    "Search": "Search",
+    "Search…": "Search…",
+    "Search everything…": "Search everything…",
+    "Pages and settings": "Pages and settings",
+    "Dates": "Dates",
+    "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open.": "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open."
 }

@@ -32,7 +32,7 @@ class TermController extends Controller
     public function index()
     {
         $query = Term::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         if (! request('with_past')) {
             $query = $query->current();
         }

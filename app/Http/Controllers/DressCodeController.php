@@ -17,7 +17,7 @@ class DressCodeController extends Controller
     public function index()
     {
         $query = DressCode::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $dress_codes = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

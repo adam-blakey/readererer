@@ -17,6 +17,14 @@
 							@endforeach
 						</ul>
 					</div>
+					@feature(\App\Features\Search::class)
+						<form method="GET" action="{{ url()->current() }}" class="card-body border-bottom py-3">
+							@if ($past)
+								<input name="past" type="hidden" value="1">
+							@endif
+							<x-forms.search-input />
+						</form>
+					@endfeature
 					<x-attendances.registers-table :$ensembles :$term_dates />
 				</x-card>
 			</div>

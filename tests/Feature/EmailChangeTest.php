@@ -128,3 +128,19 @@ test('a signed-out member opening the link logs in and comes back to it', functi
 
     expect($member->fresh()->email)->toBe('new@example.com');
 });
+
+test('an email address can be removed', function (UserRole $role, bool $own) {
+    verify_email_changes();
+    Notification::fake();
+    $editor = make_user($role, ['email' => 'ada@example.com']);
+    $user = $own ? $editor : make_user(UserRole::Member, ['email' => 'grace@example.com']);
+
+    $this->actingAs($editor)->put(route('users.update', $user), profile_fields($user, ['email' => '']))
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->email)->toBeNull();
+    Notification::assertNothingSent();
+})->with([
+    'own profile' => [UserRole::Member, true],
+    'managed user' => [UserRole::Admin, false],
+]);

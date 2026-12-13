@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Features\LockPassedDates;
 use App\Features\TermDateNames;
 use App\Observers\TermDateObserver;
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,10 @@ use Laravel\Pennant\Feature;
 class TermDate extends Model
 {
     use HasFactory;
+    use Searchable;
     use SoftDeletes;
+
+    public array $searchable = ['name', 'term.name'];
 
     /** The "H:i" times of the day before the date itself, such as a rehearsal before a concert. */
     public const DAY_TIMES = ['arrival_time', 'rehearsal_start_time', 'rehearsal_end_time'];

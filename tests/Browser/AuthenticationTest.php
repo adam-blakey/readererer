@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\Ensemble;
-use App\Models\Term;
 use App\Models\User;
 use Database\Seeders\SetupGroupSeeder;
 use Database\Seeders\UserSeeder;
@@ -73,23 +71,17 @@ test('a logged-in user can log out from the user menu', function () {
         ->assertPathIs('/dashboard')
         ->click('[aria-label="Open user menu"]')
         ->click('Logout')
-        ->assertPathIs('/')
-        ->assertVisible('.navbar a[href$="/login"]');
+        ->assertPathIs('/login');
 
     $this->assertGuest();
 });
 
-test('a guest who opens a poll from the home page lands on it after logging in', function () {
-    $ensemble = Ensemble::factory()->create();
-    $term = Term::factory()->create(['name' => 'Spring term']);
-    make_term_date($term);
-
+test('a guest who opens the home page lands on the dashboard after logging in', function () {
     visit('/')
-        ->click('Spring term')
         ->assertPathIs('/login')
-        ->assertVisible('#username')
         ->type('username', 'admin')
         ->type('password', 'password')
         ->click('button[type="submit"]')
-        ->assertPathIs(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term], absolute: false));
+        ->assertPathIs('/')
+        ->assertNoJavaScriptErrors();
 });

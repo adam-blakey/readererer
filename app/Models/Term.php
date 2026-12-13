@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +17,10 @@ class Term extends Model
 {
     use AutoSortable;
     use HasFactory;
+    use Searchable;
     use SoftDeletes;
+
+    public array $searchable = ['name'];
 
     protected $visible = [
         'name',
