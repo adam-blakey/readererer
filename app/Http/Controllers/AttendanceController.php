@@ -24,7 +24,7 @@ class AttendanceController extends Controller
 
     public function index()
     {
-        $attendances = Attendance::latestUpdates()->paginate(per_page())->withQueryString();
+        $attendances = Attendance::latestUpdates()->search(request('search'))->paginate(per_page())->withQueryString();
 
         return view('attendances.index', [
             'attendances' => $attendances,

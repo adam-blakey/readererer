@@ -44,7 +44,7 @@ class UserController extends Controller
     public function index()
     {
         $query = User::withoutSharedLogins();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $ensemble_options = Ensemble::orderBy('name')->pluck('name', 'id')->all() + ['none' => __('No ensemble')];
         $chosen = array_intersect(array_keys($ensemble_options), array_map('strval', Arr::wrap(request('ensembles'))));
         if (count($chosen) > 0 && count($chosen) < count($ensemble_options)) {

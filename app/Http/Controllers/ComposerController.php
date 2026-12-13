@@ -14,7 +14,7 @@ class ComposerController extends Controller
     public function index()
     {
         $query = Composer::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $composers = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

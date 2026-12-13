@@ -20,7 +20,7 @@ class LocationController extends Controller
     public function index()
     {
         $query = Location::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $locations = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

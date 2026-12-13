@@ -9,6 +9,7 @@ use App\Mail\RosterChangedMail;
 use App\Mail\SetupReminderMail;
 use App\Mail\VanDriverDatesChangedMail;
 use App\Mail\VanDriverReminderMail;
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,9 @@ use SDamian\Larasort\AutoSortable;
 class EmailLog extends Model
 {
     use AutoSortable;
+    use Searchable;
+
+    public array $searchable = ['subject'];
 
     public array $sortables = ['created_at', 'subject', 'status'];
 

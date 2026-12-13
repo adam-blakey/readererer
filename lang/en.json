@@ -1030,5 +1030,11 @@
     "Email a login link to this address for :name?": "Email a login link to this address for :name?",
     "That is not the email address we have for :name. Ask an admin to update it.": "That is not the email address we have for :name. Ask an admin to update it.",
     "Your email address": "Your email address",
-    "Email address for :name": "Email address for :name"
+    "Email address for :name": "Email address for :name",
+    "Search": "Search",
+    "Search…": "Search…",
+    "Search everything…": "Search everything…",
+    "Pages and settings": "Pages and settings",
+    "Dates": "Dates",
+    "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open.": "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open."
 }

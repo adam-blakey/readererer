@@ -1,4 +1,4 @@
-@props(['page_name', 'has_uploaded_logo', 'has_uploaded_favicon', 'has_google_client_secret', 'latest_backup', 'checks'])
+@props(['page_name', 'has_uploaded_logo', 'has_uploaded_favicon', 'has_google_client_secret', 'latest_backup', 'checks', 'switch_groups'])
 
 @php
 	use App\Enums\Color;
@@ -7,33 +7,6 @@
 
 	$terminology = config('app.readererer_terminology');
 	$social_links = config('app.readererer_social_links') ?? [];
-	$switch_groups = [
-		__('Attendance polls') => [
-			'assume_attending' => [__('Assume members are attending'), __('Members who have not replied to a poll count as attending.')],
-			'allow_change_to_unknown' => [__('Allow changing a reply back to unknown'), __('Lets members clear their poll reply once they have given one.')],
-			'repeating_headings' => [__('Repeat headings in polls'), __('Groups the poll by section, repeating the date headings above each group.')],
-			'depping' => [__('Allow sending a dep'), __('Adds a fourth poll reply for members sending someone in their place, with the name of who is coming. A dep counts as attending.')],
-			'hide_past_dates' => [__('Hide past dates in polls'), __('Leaves dates that have finished out of the poll.')],
-		],
-		__('Features') => [
-			'setup_groups' => [__('Use setup groups'), __('Shows setup groups, their badges and setup reminders. Turning this off hides them but keeps their data.')],
-			'van_drivers' => [__('Use van drivers'), __('Shows van drivers and van driver reminders. Turning this off hides them but keeps their data.')],
-			'single_ensemble' => [__('Single ensemble'), __('For a site with one ensemble: new users join it when they are created. Needs a site with at most one ensemble, and stops more being added.')],
-		],
-		__('Times') => [
-			'twenty_four_hour_clock' => [__('Use 24-hour times'), __('Shows and asks for times as 19:30 rather than 7:30pm.')],
-		],
-		__('Seating plans') => [
-			'abbreviate_surnames' => [__('Shorten surnames in seating plan PDFs'), __('Shows each member by their first name and the initials of their surname, such as "Adam B".')],
-		],
-		__('Email') => [
-			'log_emails' => [__('Log emails instead of sending them'), __('Writes emails to storage/logs/emails-*.log rather than sending them. Use this on test sites so members are not emailed.')],
-			'email_previews' => [__('Preview emails before sending them'), __('The buttons that send an email for a date first show the email in a popup, with a button there to send it.')],
-		],
-		__('Analytics') => [
-			'analytics' => [__('Send analytics to Laravel Nightwatch'), __('Sends page timings, errors and logs to Laravel Nightwatch so the Readererer developers can find problems. Members appear only as an ID, and email and IP addresses are removed. Also needs the site\'s Nightwatch token.')],
-		],
-	];
 	$user_fields = [
 		'phone_number' => __('Phone number'),
 		'address' => __('Address'),
@@ -156,7 +129,7 @@
 								<div class="mb-3">
 									<input name="{{ $key }}" type="hidden" value="0">
 									<label class="form-check form-switch">
-										<input @class(['form-check-input', 'is-invalid' => $errors->has($key)]) name="{{ $key }}" type="checkbox" value="1" @checked(old($key, config('app.readererer_'.$key)))>
+										<input @class(['form-check-input', 'is-invalid' => $errors->has($key)]) id="{{ $key }}" name="{{ $key }}" type="checkbox" value="1" @checked(old($key, config('app.readererer_'.$key)))>
 										<span class="form-check-label">{{ $label }}</span>
 									</label>
 									<div class="form-hint">{{ $hint }}</div>
@@ -199,7 +172,7 @@
 							@enderror
 						</div>
 
-						<h2 class="mt-4 mb-1">{{ __('Member details') }}</h2>
+						<h2 class="mt-4 mb-1" id="member-details">{{ __('Member details') }}</h2>
 						<p class="text-secondary">{{ __('Ticked details are shown on member pages and forms. Unticking one hides it but keeps the details already saved.') }}</p>
 						@foreach ($user_fields as $key => $label)
 							<label class="form-check">
@@ -209,7 +182,7 @@
 						@endforeach
 					</div>
 					<div class="col-xl-6">
-						<h2 class="mb-1">{{ __('Wording') }}</h2>
+						<h2 class="mb-1" id="wording">{{ __('Wording') }}</h2>
 						<p class="text-secondary">{{ __('Replace these words throughout the site. Leave a box empty to keep the original word, and use lower case unless the word is always capitalised.') }}</p>
 						<div class="table-responsive">
 							<table class="table table-vcenter">
@@ -238,7 +211,7 @@
 							</table>
 						</div>
 
-						<h2 class="mt-4 mb-1">{{ __('Social links') }}</h2>
+						<h2 class="mt-4 mb-1" id="social-links">{{ __('Social links') }}</h2>
 						<p class="text-secondary">{{ __('Shown as icons at the bottom of every email. Leave a box empty to leave that icon out.') }}</p>
 						@foreach (GeneralSettings::SOCIAL_NETWORKS as $network => [$label])
 							<div class="mb-3">
@@ -250,7 +223,7 @@
 							</div>
 						@endforeach
 
-						<h2 class="mt-4 mb-1">{{ __('Login with Google') }}</h2>
+						<h2 class="mt-4 mb-1" id="google-login">{{ __('Login with Google') }}</h2>
 						<p class="text-secondary">{!! __('Lets members log in with the Google account that has their email address. :create of type Web application in the Google Cloud console and add :url as an authorised redirect URI. To change a client you already have, open it from the :clients.', [
 							'create' => '<a href="https://console.cloud.google.com/auth/clients/create" rel="noopener" target="_blank">'.e(__('Create an OAuth client')).'</a>',
 							'url' => '<code>'.e(route('google.callback')).'</code>',
@@ -303,7 +276,7 @@
 							@enderror
 						</div>
 
-						<h2 class="mt-4 mb-1">{{ __('Backups') }}</h2>
+						<h2 class="mt-4 mb-1" id="backups">{{ __('Backups') }}</h2>
 						<p class="text-secondary">
 							{{ __('Saves a zip of the database and uploaded images every day.') }}
 							@if ($latest_backup)

@@ -22,6 +22,7 @@ class ClaimAccountController extends Controller
             'page_name' => __('Set up your own account'),
             'users' => User::whereHas('ensembles', fn ($query) => $query->whereKey($request->user()->ensembles->modelKeys()))
                 ->where('role', '!=', UserRole::Ensemble)
+                ->search($request->query('search'))
                 ->autosort()
                 ->get(),
         ]);

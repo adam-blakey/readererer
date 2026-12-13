@@ -21,7 +21,7 @@ class SetupGroupController extends Controller
     public function index()
     {
         $query = SetupGroup::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $setupGroups = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

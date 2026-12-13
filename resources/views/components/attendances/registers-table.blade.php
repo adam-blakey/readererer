@@ -133,7 +133,7 @@
 				</tr>
 			@empty
 				<tr>
-					<td colspan="7">{{ __('No rehearsals or concerts have been scheduled yet.') }}</td>
+					<td colspan="7">{{ request()->filled('search') ? __('No results found.') : __('No rehearsals or concerts have been scheduled yet.') }}</td>
 				</tr>
 			@endforelse
 		</tbody>

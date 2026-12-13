@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\Search;
 use App\Features\TestReminders;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PieceController;
 use App\Http\Controllers\PollererImportController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeatingPlanController;
 use App\Http\Controllers\SetlistController;
 use App\Http\Controllers\SettingController;
@@ -106,6 +108,11 @@ Route::get('/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController
     ->can('view', 'ensemble');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/search', SearchController::class)
+        ->name('search')
+        ->can('view.dashboard')
+        ->middleware(EnsureFeaturesAreActive::using(Search::class));
+
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index')
         ->can('view.notifications');
