@@ -11,16 +11,16 @@ use App\Models\TermDate;
 use App\Models\User;
 use Illuminate\Support\Str;
 
-test('the home page is public', function () {
-    $this->get('/')->assertOk();
-});
-
 test('the view online page is public, so guests get a 404 for an unknown email rather than a login page', function () {
     $this->get(route('emails.show', (string) Str::uuid()))->assertNotFound();
 });
 
-test('the dashboard sends guests to log in', function () {
-    $this->get('/dashboard')->assertRedirectContains('/login?redirect=');
+test('the home page and dashboard send guests to log in', function (string $path) {
+    $this->get($path)->assertRedirectContains('/login?redirect=');
+})->with(['/', '/dashboard']);
+
+test('the home page shows the dashboard', function () {
+    $this->actingAs(make_user(UserRole::Member))->get('/')->assertOk()->assertViewIs('dashboard.index');
 });
 
 test('the dashboard is available to every authenticated role', function (UserRole $role) {
