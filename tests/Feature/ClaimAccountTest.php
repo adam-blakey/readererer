@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Features\ClaimWithEmail;
+use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\User;
 use App\Notifications\EmailLink;
@@ -103,4 +104,17 @@ test('logging in records the time', function () {
     $this->post('/login', ['username' => $member->username, 'password' => 'secret-password']);
 
     expect($member->fresh()->last_login_at)->not->toBeNull();
+});
+
+test('members who answered their own poll count as having logged in', function () {
+    $replied = claimable_member($this->ensemble);
+    $repliedFor = claimable_member($this->ensemble);
+    foreach ([[$replied, $replied], [$repliedFor, $this->login]] as [$member, $editor]) {
+        Attendance::factory()->create(['user_id' => $member->id, 'edit_user_id' => $editor->id, 'created_at' => '2025-03-01 19:00:00']);
+    }
+
+    User::recordLoginsFromOwnPollReplies();
+
+    expect($replied->fresh()->last_login_at->toDateTimeString())->toBe('2025-03-01 19:00:00')
+        ->and($repliedFor->fresh()->last_login_at)->toBeNull();
 });

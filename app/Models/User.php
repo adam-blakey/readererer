@@ -307,6 +307,15 @@ class User extends Authenticatable
         }
     }
 
+    /** Members who answered their own poll have logged in, even before logins were recorded or in Pollererer. */
+    public static function recordLoginsFromOwnPollReplies(): void
+    {
+        $ownReplies = DB::table('attendances')->whereColumn('attendances.user_id', 'users.id')->whereColumn('attendances.edit_user_id', 'users.id');
+
+        DB::table('users')->whereNull('last_login_at')->whereExists($ownReplies->clone()->select(DB::raw(1)))
+            ->update(['last_login_at' => $ownReplies->selectRaw('max(attendances.created_at)')]);
+    }
+
     public static function generateUniqueUsername(string $firstName, string $lastName): string
     {
         $base = Str::slug($firstName.' '.$lastName, '.');
