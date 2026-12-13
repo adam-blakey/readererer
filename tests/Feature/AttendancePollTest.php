@@ -3,6 +3,7 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
 use App\Features\LockPassedDates;
+use App\Features\PollMemberView;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\Location;
@@ -650,4 +651,36 @@ test('a poll whose dates have all passed points to the next term', function () {
         ->assertSee(poll_url($ensemble, $nextTerm), false);
 
     $this->get(poll_url($ensemble, $nextTerm))->assertDontSee('This poll has ended.');
+});
+
+test('clicking a member\'s name shows only their dates, and an unknown member falls back to everyone', function () {
+    config(['app.readererer_feature_flags' => [PollMemberView::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $termDate = make_term_date($term);
+    $first = make_user(UserRole::Member);
+    $second = make_user(UserRole::Member);
+    join_ensemble($first, $ensemble);
+    join_ensemble($second, $ensemble);
+    $login = make_user(UserRole::Ensemble);
+    join_ensemble_without_instrument($login, $ensemble);
+    $url = fn (array $query = []) => route('attendance.poll.show', ['ensemble' => $ensemble->slug, 'term' => $term->slug, ...$query]);
+
+    $this->actingAs($login)->get($url())
+        ->assertSee($url(['sortby' => 'first_name', 'sortdir' => 'asc', 'member' => $second->id]))
+        ->assertSee('data-poll-member=""', false);
+
+    $this->actingAs($login)->get($url(['member' => $second->id]))
+        ->assertSee(__('Showing only :name.', ['name' => $second->name]))
+        ->assertSee("data-poll-member=\"{$second->id}\"", false)
+        ->assertSee("status-t{$termDate->id}m{$second->id}", false)
+        ->assertDontSee("status-t{$termDate->id}m{$first->id}", false);
+
+    $second->delete();
+
+    $this->actingAs($login)->get($url(['member' => $second->id]))
+        ->assertDontSee(__('Showing only :name.', ['name' => $second->name]))
+        ->assertSee('data-poll-member=""', false)
+        ->assertSee("status-t{$termDate->id}m{$first->id}", false);
 });
