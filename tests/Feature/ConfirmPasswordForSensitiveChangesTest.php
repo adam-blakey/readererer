@@ -59,7 +59,7 @@ test('members saving their own profile are not asked for the password', function
 
     $this->actingAs($member)
         ->put(route('users.update', $member))
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasErrors('first_name');
 });
 
 test('erasing a user asks for the password', function () {

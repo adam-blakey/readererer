@@ -40,7 +40,7 @@ class UpdateUserRequest extends FormRequest
             'remove_image' => ['sometimes', 'boolean'],
         ];
 
-        $rules['email'] = ['required', 'email', 'max:255', new UniqueEmail($this->route('user'))];
+        $rules['email'] = ['nullable', 'email', 'max:255', new UniqueEmail($this->route('user'))];
 
         if ($this->user()->can('manage', $this->route('user'))) {
             if ($this->user()->isNot($this->route('user'))) {
