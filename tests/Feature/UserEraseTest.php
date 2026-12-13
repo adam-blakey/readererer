@@ -161,7 +161,17 @@ test('a failing snapshot scan still erases the user and warns the admin', functi
     $admin = make_user(UserRole::Admin);
     $user = make_user(UserRole::Member);
 
-    erase($admin, $user)->assertRedirect(route('users.index'))->assertSessionHas('status', fn ($s) => str_contains($s, 'could not be checked'));
+    erase($admin, $user)->assertRedirect(route('users.index'))->assertSessionHas('warning', fn ($s) => str_contains($s, 'could not be checked'));
 
     expect(User::withTrashed()->find($user->id)->email)->toBeNull();
+});
+
+test('the users list confirms that a user was erased', function () {
+    $admin = make_user(UserRole::Admin);
+    $user = make_user(UserRole::Member);
+
+    $this->actingAs($admin)->followingRedirects()
+        ->delete(route('users.erase', $user), ['confirm_name' => $user->name])
+        ->assertOk()
+        ->assertSee('Personal data erased.');
 });

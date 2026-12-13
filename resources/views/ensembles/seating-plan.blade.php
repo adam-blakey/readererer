@@ -54,18 +54,6 @@
                     </div>
 
                     <div class="card-body">
-                        @if(session('success'))
-                            <div class="alert alert-success">
-                                {{ session('success') }}
-                            </div>
-                        @endif
-
-                        @if(session('error'))
-                            <div class="alert alert-danger">
-                                {{ session('error') }}
-                            </div>
-                        @endif
-
                         <div class="card mb-3 seating-row" data-row="unassigned">
                             <div class="card-header">
                                 <h2 class="card-title">{{ __('Unassigned') }}</h2>

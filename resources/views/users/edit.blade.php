@@ -22,9 +22,6 @@
 
 	<div class="page-body">
 		<div class="container-xl">
-			@if (session('status'))
-				<div class="alert alert-success" role="alert">{{ session('status') }}</div>
-			@endif
 
 			<x-forms.error-summary :fields="['first_name', 'last_name', 'email', 'role', 'setup_groups', 'setup_groups.*', 'phone_number', 'address_*', 'emergency_contact_*', 'date_of_birth', 'has_photo_permission', 'is_gift_aiding_subs']" />
 

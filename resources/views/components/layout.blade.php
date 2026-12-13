@@ -35,6 +35,11 @@
 				<x-page-header />
 			@endif
 			<div class="page-body">
+				@if ($show_page_header)
+					<div class="container-xl">
+						<x-flash-messages />
+					</div>
+				@endif
 				{{ $slot }}
 			</div>
 			<x-footer />

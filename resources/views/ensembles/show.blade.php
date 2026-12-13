@@ -49,9 +49,6 @@
 	<div class="page-body">
 		<div class="container-xl">
 			<x-claim-account-invite />
-			@if (session('status'))
-				<div class="alert alert-success" role="alert">{{ session('status') }}</div>
-			@endif
 			<div class="row g-3">
 				<div class="col">
                     <div class="mb-3 card">

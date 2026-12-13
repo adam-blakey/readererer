@@ -65,7 +65,7 @@ class EnsembleController extends Controller
         $ensemble->admins()->sync($admins);
         $ensemble->createSharedLogin();
 
-        return to_route('ensembles.show', $ensemble);
+        return to_route('ensembles.show', $ensemble)->with('status', __('Record created.'));
     }
 
     use ShowEnsemble;
@@ -90,7 +90,7 @@ class EnsembleController extends Controller
         $ensemble->save();
         $ensemble->admins()->sync($request->validated('admins') ?? []);
 
-        return to_route('ensembles.show', $ensemble);
+        return to_route('ensembles.show', $ensemble)->with('status', __('Changes saved.'));
     }
 
     public function destroy(Ensemble $ensemble)

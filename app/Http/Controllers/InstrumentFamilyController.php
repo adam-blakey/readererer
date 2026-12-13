@@ -50,7 +50,7 @@ class InstrumentFamilyController extends Controller
     {
         $instrumentFamily = InstrumentFamily::create($request->validated());
 
-        return to_route('instrumentfamilys.show', $instrumentFamily);
+        return to_route('instrumentfamilys.show', $instrumentFamily)->with('status', __('Record created.'));
     }
 
     public function show(InstrumentFamily $instrumentFamily)
@@ -82,7 +82,7 @@ class InstrumentFamilyController extends Controller
     {
         $instrumentFamily->update($request->validated());
 
-        return to_route('instrumentfamilys.show', $instrumentFamily);
+        return to_route('instrumentfamilys.show', $instrumentFamily)->with('status', __('Changes saved.'));
     }
 
     public function destroy(InstrumentFamily $instrumentFamily)

@@ -108,7 +108,7 @@ class TermController extends Controller
             return $term;
         }));
 
-        return redirect()->route('terms.show', $term);
+        return redirect()->route('terms.show', $term)->with('status', __('Record created.'));
     }
 
     public function show(Term $term)
@@ -152,7 +152,7 @@ class TermController extends Controller
             $term->update($request->safe()->only(['name', 'slug', 'location_id', 'hidden']));
         }));
 
-        return redirect()->route('terms.show', $term);
+        return redirect()->route('terms.show', $term)->with('status', __('Changes saved.'));
     }
 
     public function destroy(Term $term, VanDriverRota $rota)
