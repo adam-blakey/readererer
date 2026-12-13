@@ -20,20 +20,16 @@ test('members cannot see or reply to the poll of a hidden term', function () {
     [$ensemble, $term, $member] = hidden_term_setup();
     $poll = ['ensemble' => $ensemble->slug, 'term' => $term->slug];
 
-    $this->actingAs($member)->get(route('home'))->assertOk()->assertDontSee('Draft season');
-    $this->get(route('ensembles.show', $ensemble))->assertDontSee('Draft season');
+    $this->actingAs($member)->get(route('ensembles.show', $ensemble))->assertDontSee('Draft season');
     $this->get(route('attendance.poll.show', $poll))->assertNotFound();
     $this->post(route('attendance.poll.store', $poll))->assertNotFound();
     $this->get(route('attendance.poll.history', $poll + ['user' => $member]))->assertNotFound();
 });
 
-test('moderators see a hidden term marked as hidden and can open its poll', function () {
+test('moderators can open the poll of a hidden term', function () {
     [$ensemble, $term] = hidden_term_setup();
 
-    $this->actingAs(make_user(UserRole::Moderator))->get(route('home'))
-        ->assertOk()
-        ->assertSeeInOrder(['Draft season', 'Hidden']);
-    $this->get(route('attendance.poll.show', ['ensemble' => $ensemble->slug, 'term' => $term->slug]))->assertOk();
+    $this->actingAs(make_user(UserRole::Moderator))->get(route('attendance.poll.show', ['ensemble' => $ensemble->slug, 'term' => $term->slug]))->assertOk();
 });
 
 test('an admin can hide and unhide a term', function () {

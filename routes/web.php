@@ -12,7 +12,6 @@ use App\Http\Controllers\EmailSnapshotController;
 use App\Http\Controllers\EnsembleController;
 use App\Http\Controllers\FeatureFlagController;
 use App\Http\Controllers\HealthCheckController;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstrumentFamilyController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ManifestController;
@@ -49,8 +48,9 @@ Route::get('/emails/{emailRecipient:view_uuid}', EmailSnapshotController::class)
 Route::get('/manifest.webmanifest', ManifestController::class)
     ->name('manifest');
 
-Route::get('/', HomeController::class)
-    ->name('home');
+Route::get('/', [DashboardController::class, 'index'])
+    ->name('home')
+    ->can('view.dashboard');
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard')
     ->can('view.dashboard');
