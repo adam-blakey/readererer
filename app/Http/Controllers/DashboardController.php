@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\DashboardNotices;
 use App\Features\RegisterPrompt;
 use App\Models\Attendance;
 use App\Models\EmailLog;
@@ -14,6 +15,7 @@ use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Traits\ShowEnsemble;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +25,9 @@ use Laravel\Pennant\Feature;
 class DashboardController extends Controller
 {
     use ShowEnsemble;
+
+    /** Each notice's view is dashboard.notices.<name>. */
+    public const NOTICES = ['install-app'];
 
     public function index()
     {
@@ -46,9 +51,11 @@ class DashboardController extends Controller
             ? EmailLog::with(['recipients', 'termDate'])->newestOrSorted()->limit(5)->get()
             : null;
         $registersDue = $this->registersDue($user);
+        [$dismissedNotices, $notices] = collect(Feature::active(DashboardNotices::class) ? self::NOTICES : [])
+            ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
 
         if ($ensembles->isEmpty()) {
-            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue'));
+            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue', 'notices', 'dismissedNotices'));
         }
 
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
@@ -100,7 +107,17 @@ class DashboardController extends Controller
             'notifications',
             'managementCards',
             'registersDue',
+            'notices',
+            'dismissedNotices',
         ));
+    }
+
+    public function dismissNotice(Request $request, string $notice)
+    {
+        $dismissed = $request->user()->setting('dismissed_notices', []);
+        $request->user()->putSetting('dismissed_notices', array_values(array_unique([...$dismissed, $notice])));
+
+        return redirect()->route('dashboard');
     }
 
     /** Each date under way, with the ensembles whose register the user can take for it. */

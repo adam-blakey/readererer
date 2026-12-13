@@ -9,7 +9,7 @@ const ROUTES_WITHOUT_ABILITIES = [
     'health', 'manifest', 'emails.show', 'up', 'logout', 'boost.*',
     'login', 'login-link.*', 'google.*',
     'password.*', 'confirm-password', 'verification.*', 'two-factor.challenge', 'two-factor.verify',
-    'attendance.poll.view',
+    'attendance.poll.view', 'dashboard.notices.dismiss',
 ];
 
 function route_abilities(RoutingRoute $route): Collection

@@ -25,3 +25,7 @@ document.addEventListener('click', async (event) => {
 if (navigator.standalone === false) {
     document.querySelectorAll('[data-install-app-ios]').forEach((hint) => (hint.hidden = false));
 }
+
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+    document.querySelectorAll('[data-install-app-notice]').forEach((notice) => (notice.closest('.alert') ?? notice).remove());
+}
