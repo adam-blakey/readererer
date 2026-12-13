@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\DashboardNotices;
 use App\Features\Search;
 use App\Features\TestReminders;
 use App\Http\Controllers\AttendanceController;
@@ -54,6 +55,10 @@ Route::get('/', [DashboardController::class, 'index'])
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard')
     ->can('view.dashboard');
+Route::put('/dashboard/notices/{notice}/dismiss', [DashboardController::class, 'dismissNotice'])
+    ->name('dashboard.notices.dismiss')
+    ->whereIn('notice', DashboardController::NOTICES)
+    ->middleware(['auth', EnsureFeaturesAreActive::using(DashboardNotices::class)]);
 
 Route::get('/claim-account', [ClaimAccountController::class, 'index'])
     ->name('claim-account.index')

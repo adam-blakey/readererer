@@ -1040,5 +1040,11 @@
     "Search everything…": "Search everything…",
     "Pages and settings": "Pages and settings",
     "Dates": "Dates",
-    "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open.": "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open."
+    "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open.": "Adds a search box to every list, and a search in the top bar that finds ensembles, users, terms, dates, locations and the pages and settings each person can open.",
+    "Dashboard notices": "Dashboard notices",
+    "Shows notices on the dashboard, such as one suggesting installing the app. Each can be dismissed, which moves it to a \"Dismissed notices\" section at the bottom of the dashboard.": "Shows notices on the dashboard, such as one suggesting installing the app. Each can be dismissed, which moves it to a \"Dismissed notices\" section at the bottom of the dashboard.",
+    "Install the app": "Install the app",
+    "Install :app on your phone or computer to open it from your home screen or desktop, like any other app.": "Install :app on your phone or computer to open it from your home screen or desktop, like any other app.",
+    "Dismiss": "Dismiss",
+    "Dismissed notices": "Dismissed notices"
 }
