@@ -103,6 +103,15 @@ test('a wrong confirmation name is rejected', function () {
         ->and($user->fresh()->email)->not->toBeNull();
 });
 
+test('a user with no last name can be erased by typing their first name', function () {
+    $user = make_user(UserRole::Member);
+    $user->update(['first_name' => 'adam.blakey123', 'last_name' => '']);
+
+    erase(make_user(UserRole::Admin), $user, 'adam.blakey123')->assertSessionHasNoErrors();
+
+    expect($user->fresh()->trashed())->toBeTrue();
+});
+
 test('only admins can erase, and not themselves', function () {
     $user = make_user(UserRole::Member);
     $admin = make_user(UserRole::Admin);
