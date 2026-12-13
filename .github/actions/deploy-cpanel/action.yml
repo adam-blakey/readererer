@@ -1,5 +1,5 @@
 name: Deploy through cPanel
-description: Pulls main into the account's cPanel Git Version Control clone, runs its .cpanel.yml deployment, waits for it to finish and checks the site answers.
+description: Pulls the release branch (the latest release tag's commit) into the account's cPanel Git Version Control clone, runs its .cpanel.yml deployment, waits for it to finish and checks the site answers.
 
 inputs:
   host:
@@ -34,7 +34,7 @@ runs:
           echo "::error::The server's bot protection keeps answering the cPanel API with a verification page, so this runner's IP is being challenged. Re-run the job (it gets a new runner and IP), or ask the host to exempt the cPanel API (port 2083) from bot protection for this account." >&2
           return 1
         }
-        call "VersionControl/update?repository_root=$REPO&branch=main" | tee update.json
+        call "VersionControl/update?repository_root=$REPO&branch=release" | tee update.json
         jq -e '.status == 1 and (.data.deployable | tostring) == "1"' update.json > /dev/null || { echo '::error::cPanel says the repository is not deployable (invalid .cpanel.yml or uncommitted changes in the clone).'; exit 1; }
         call "VersionControlDeployment/create?repository_root=$REPO" | tee deploy.json
         jq -e '.status == 1 and .data.deploy_id != null' deploy.json > /dev/null || { echo '::error::cPanel did not queue a deployment.'; exit 1; }

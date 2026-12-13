@@ -90,7 +90,7 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    deployed by cPanel's **Git™ Version Control**,
    driven from the runner through the cPanel API (`:2083/execute`) by
    `.github/actions/deploy-cpanel`:
-   - `VersionControl/update` pulls `main` into the cPanel clone, which is
+   - `VersionControl/update` pulls the `release` branch into the cPanel clone, which is
      the site's folder (`~/domains/<domain>`, from the action's `domain`
      input), and `VersionControlDeployment/create`
      runs the tasks in `.cpanel.yml`. The job then polls
@@ -162,12 +162,16 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    environments after it, and for `qa` or `prod` it holds back the GitHub
    release.
 3. **Production releases** run as seven jobs on `main`:
-   - **`release_tag`** runs in the `release` environment, whose wait timer
-     batches merges. It cancels the run if a newer `main` run is in
-     progress, then works out the next version from the Conventional Commits
-     since the last tag and pushes that tag, so that the servers'
-     `git describe` names the release.
-   - **`deploy_prod`** deploys `prod` once `qa` has deployed.
+   - **`release_tag`** runs once `qa` has deployed, in the `release`
+     environment, whose wait timer batches merges. Runs queue for it, and
+     each cancels itself unless its commit is still the latest on `main`
+     (that commit's own run releases the newer changes). It then works out
+     the next version from the Conventional Commits since the last tag,
+     pushes that tag and moves the `release` branch to the tagged commit
+     (fast-forward only). The production sites pull `release`, never `main`,
+     so they only ever get a tagged commit and the servers' `git describe`
+     names the release exactly.
+   - **`deploy_prod`** deploys `prod` once the tag is pushed.
    - **`release`** publishes a GitHub release for the tag with generated
      notes once `prod` has deployed. If `qa` or `prod` fails, the tag exists
      without a release until its job is re-run.
@@ -186,8 +190,10 @@ Composer and CloudLinux's Node 24 (`/opt/alt/alt-nodejs24`, which
 `.cpanel.yml` puts on `PATH`).
 
 Dev and qa deployments queue: each waits for the one ahead of it to finish and
-then deploys, so no run is cancelled for a newer one. Only the production
-release (`release_tag`) cancels itself when a newer `main` run is in progress.
+then deploys, so no run is cancelled for a newer one. The production release
+(`release_tag`) queues too, but releases only the latest commit on `main`: an
+older run cancels itself there. If the latest commit's run fails, nothing is
+released until a fix is merged (or that run is re-run).
 
 Fork pull requests and Dependabot pull requests build and test but do not
 deploy (they have no access to the secrets). A pull request from this
@@ -212,11 +218,11 @@ Create `dev`, `qa`, `release`, `prod`, `nsw-beta`, `blackwood-beta`, `nsw`, `bla
 - **`dev`** — no protection.
 - **`qa`** — Deployment branches: `main` only.
 - **`release`** — Deployment branches: `main` only, and a **Wait timer**
-  (the batching window: runs that find a newer one in progress when the timer
-  ends cancel themselves). Optionally add Required reviewers. It gates every
+  (the batching window: a run whose commit is no longer the latest on `main`
+  when the timer ends cancels itself). Optionally add Required reviewers. It gates every
   production site, so the wait timer formerly on `prod` moves here.
 - **`prod`**, **`nsw-beta`**, **`blackwood-beta`**, **`nsw`**, **`blackwood`** — Deployment
-  branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` and `qa` finish,
+  branches: `main` only, and no wait timer (`prod` deploys as soon as `release_tag` finishes,
   the beta sites once the release is published, each live site once its beta site has). Add Required reviewers
   to `nsw` and `blackwood` to approve each live release by hand.
 - **`docs`** — Deployment branches: `main` only.
@@ -315,7 +321,7 @@ their environment's `APP_DOMAIN`):
    Repository*, use `https://github.com/adam-blakey/readererer.git` (public, so
    no key is needed) with repository path
    `domains/readererer-prod.blakey.family`, the site's folder. It checks out
-   `main`. Never edit files in the clone: cPanel will not deploy
+   `main`; the first deploy switches it to the `release` branch. Never edit files in the clone: cPanel will not deploy
    one with local changes.
 3. **API token.** In **Security** → **Manage API Tokens** create a token (no
    expiry, or remember to renew it) and put it in the site's environment's
