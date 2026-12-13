@@ -7,4 +7,5 @@ import './multi-select';
 import './location-map';
 import './theme';
 import './install-app';
+import './poll-view';
 import "@tabler/core/dist/js/tabler.min.js";

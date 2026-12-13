@@ -49,6 +49,9 @@
 	$self = auth()->user()?->role !== App\Enums\UserRole::Ensemble ? $members->firstWhere('id', auth()->id()) : null;
 	$guest = auth()->user()?->role === App\Enums\UserRole::Guest;
 	$own_view = $self && ($guest || auth()->user()->setting('poll_own_view', false));
+	$member_view = Laravel\Pennant\Feature::active(App\Features\PollMemberView::class);
+	$focus = $member_view && ! $own_view ? $members->firstWhere('id', (int) request()->query('member')) : null;
+	$shown = $focus ?? ($own_view ? $self : null);
 	$show_registers = $can_take_registers && $term_dates->isNotEmpty();
 
 	// Dates away from the term's default location are marked with footnote symbols, doubled once they run out (*, †, … then **, ††, …).
@@ -73,7 +76,7 @@
 <div class="card-header flex-wrap row-gap-1 d-print-none">
 	<h2 class="mb-0 card-title">{{ $ensemble->name }}: {{ $term->name }}</h2>
 	<div class="ms-auto btn-list gap-1 align-items-center">
-		@unless ($own_view)
+		@unless ($shown)
 			<div aria-label="{{ __('Sort members by') }}" class="btn-group flex-wrap col-12 col-sm-auto" role="group">
 				@foreach ($sort_options as $option => $label)
 					<x-a class="btn btn-sm {{ $loop->last ? 'col' : 'col-6' }} col-sm-auto {{ $sortby === $option ? 'active' : '' }}" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term, 'sortby' => $option, 'sortdir' => $sortdir]) }}">{{ $label }}</x-a>
@@ -83,7 +86,7 @@
 				</x-a>
 			</div>
 		@endunless
-			@if ($self && ! $guest)
+			@if ($self && ! $guest && ! $focus)
 				<form action="{{ route('attendance.poll.view') }}" method="POST">
 					@csrf
 					@method('PUT')
@@ -129,6 +132,19 @@
 	</div>
 @endif
 
+@if ($member_view && ! $own_view)
+	<div data-poll-view="{{ $ensemble->id }}" data-poll-member="{{ $focus?->id }}" hidden></div>
+@endif
+
+@if ($focus)
+	<div class="card-body">
+		<div class="alert alert-info mb-0" role="alert">
+			{{ __('Showing only :name.', ['name' => $focus->name]) }}
+			<a href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term, 'sortby' => $sortby, 'sortdir' => $sortdir, 'member' => 'all']) }}">{{ __('Show everyone') }}</a>
+		</div>
+	</div>
+@endif
+
 @if ($ended)
 	<div class="card-body">
 		<div class="alert alert-info mb-0" role="alert">
@@ -154,20 +170,20 @@
 				<x-forms.error-summary />
 			</div>
 		@endif
-		@if ($own_view)
+		@if ($shown)
 		<table class="table table-vcenter card-table text-nowrap">
 			<thead>
 				<tr>
 					<th>{{ __('Date') }}</th>
-					<th class="w-1 text-center">{{ $self->name }}</th>
+					<th class="w-1 text-center">{{ $shown->name }}</th>
 				</tr>
 			</thead>
 			<tbody>
 				@foreach ($term_dates as $term_date)
 					@php
-						$setup_group = $term_date->setup_group ? $self->setup_groups->find($term_date->setup_group->id) : null;
-						$is_van_driver = $van_driver_ids->get($term_date->id) === $self->id;
-						$attendance = $self->latestAttendanceFor($term_date, $ensemble);
+						$setup_group = $term_date->setup_group ? $shown->setup_groups->find($term_date->setup_group->id) : null;
+						$is_van_driver = $van_driver_ids->get($term_date->id) === $shown->id;
+						$attendance = $shown->latestAttendanceFor($term_date, $ensemble);
 					@endphp
 					<tr>
 						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
@@ -186,7 +202,7 @@
 							@endif
 						</td>
 						<td class="w-1 text-center {{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}">
-							<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :member_id="$self->id" :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$term_date->id" :$setup_group :$is_van_driver :locked="$locked_ids->contains($term_date->id)" />
+							<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :member_id="$shown->id" :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$term_date->id" :$setup_group :$is_van_driver :locked="$locked_ids->contains($term_date->id)" />
 						</td>
 					</tr>
 				@endforeach
@@ -233,7 +249,13 @@
 					<tr>
 						<td>
 							<div class="d-flex align-items-center">
-								<x-user-entry :add_route="false" :secondary_info="$instrument_families->get($member->pivot->instrument_family_id)?->name ?? ''" :user="$member" show_setup_group="true" />
+								@if ($member_view)
+									<a class="text-reset text-decoration-none" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term, 'sortby' => $sortby, 'sortdir' => $sortdir, 'member' => $member->id]) }}" title="{{ __('Show only :name', ['name' => $member->name]) }}">
+										<x-user-entry :add_route="false" :secondary_info="$instrument_families->get($member->pivot->instrument_family_id)?->name ?? ''" :user="$member" show_setup_group="true" />
+									</a>
+								@else
+									<x-user-entry :add_route="false" :secondary_info="$instrument_families->get($member->pivot->instrument_family_id)?->name ?? ''" :user="$member" show_setup_group="true" />
+								@endif
 								@php
 									$last_updated = $member->lastAttendanceUpdateIn($ensemble);
 								@endphp

@@ -1030,5 +1030,10 @@
     "Email a login link to this address for :name?": "Email a login link to this address for :name?",
     "That is not the email address we have for :name. Ask an admin to update it.": "That is not the email address we have for :name. Ask an admin to update it.",
     "Your email address": "Your email address",
-    "Email address for :name": "Email address for :name"
+    "Email address for :name": "Email address for :name",
+    "Poll view of one member": "Poll view of one member",
+    "Clicking a member's name on a poll shows only that member, with the dates in rows. This browser remembers the choice for the ensemble's other polls until \"Show everyone\" is clicked or the member leaves the poll.": "Clicking a member's name on a poll shows only that member, with the dates in rows. This browser remembers the choice for the ensemble's other polls until \"Show everyone\" is clicked or the member leaves the poll.",
+    "Showing only :name.": "Showing only :name.",
+    "Show everyone": "Show everyone",
+    "Show only :name": "Show only :name"
 }
