@@ -47,7 +47,7 @@ test('coordinates entered by hand are kept, and a failed lookup leaves them empt
     expect($unknown->latitude)->toBeNull()
         ->and($unknown->map_url)->toBe('https://www.google.com/maps/dir/?api=1&destination=Nowhere+at+all')
         ->and(Location::factory()->make(['name' => 'Village Hall', 'address' => null, 'latitude' => null, 'longitude' => null])->map_url)
-        ->toBe('https://www.google.com/maps/dir/?api=1&destination=Village+Hall');
+        ->toBeNull();
     Http::assertSentCount(1);
 });
 
