@@ -30,11 +30,14 @@ class NotificationController extends Controller
             ->whereNotNull('email')
             ->get();
 
-        if ($recipients->isEmpty() || $emailLog->resendableMailable() === null
-            || ! $dispatcher->send($emailLog->termDate, $recipients, fn (?User $recipient = null) => $emailLog->resendableMailable($recipient))) {
+        $log = $recipients->isEmpty() || $emailLog->resendableMailable() === null
+            ? null
+            : $dispatcher->send($emailLog->termDate, $recipients, fn (?User $recipient = null) => $emailLog->resendableMailable($recipient));
+
+        if ($log === null) {
             return back()->with('status', __('This notification cannot be resent.'));
         }
 
-        return back()->with('status', trans_choice('Notification resent to :count recipient.|Notification resent to :count recipients.', $recipients->count()));
+        return back()->with(...$log->sentMessage(trans_choice('Notification resent to :count recipient.|Notification resent to :count recipients.', $recipients->count())));
     }
 }

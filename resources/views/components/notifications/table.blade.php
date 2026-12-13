@@ -56,7 +56,7 @@
 								<span class="text-muted">{{ __('Nobody') }}</span>
 							@endforelse
 							@can('send.notifications')
-								@if ($log->recipients->contains('status', \App\Enums\EmailStatus::Failed) && $log->resendableMailable())
+								@if ($log->recipients->contains('status', \App\Enums\EmailStatus::Failed) && $log->resendableMailable() && $log->failedRecipients()->exists())
 									<form method="POST" action="{{ route('notifications.resend', $log) }}" class="mt-2">
 										@csrf
 										<button type="submit" class="btn btn-sm bg-info text-info-fg" {{ loading_text(__('Sending…')) }}>

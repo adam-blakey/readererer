@@ -2,6 +2,7 @@
 
 <x-layout>
 	<div class="container-xl">
+		<x-flash-status />
 		@foreach($registersDue as $due)
 			<div class="alert alert-info" role="alert">
 				<div class="d-flex flex-wrap align-items-center gap-2">

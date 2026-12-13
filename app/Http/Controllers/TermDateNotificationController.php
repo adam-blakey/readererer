@@ -27,9 +27,9 @@ class TermDateNotificationController extends Controller
             return back()->with('status', __('There are no ensemble admins with an email address to send the attendance list to.'));
         }
 
-        $this->dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $recipient));
+        $log = $this->dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $recipient));
 
-        return back()->with('status', trans_choice('Attendance list sent to :count recipient.|Attendance list sent to :count recipients.', $recipients->count()));
+        return back()->with(...$log->sentMessage(trans_choice('Attendance list sent to :count recipient.|Attendance list sent to :count recipients.', $recipients->count())));
     }
 
     /** Email a setup reminder to the members and van drivers of the date's setup group. */
@@ -53,9 +53,9 @@ class TermDateNotificationController extends Controller
             return back()->with('status', __('The setup group has no members or van drivers with an email address.'));
         }
 
-        $this->dispatcher->send($termDate, $recipients, fn () => new SetupReminderMail($termDate, $setupGroup));
+        $log = $this->dispatcher->send($termDate, $recipients, fn () => new SetupReminderMail($termDate, $setupGroup));
 
-        return back()->with('status', trans_choice('Setup reminder sent to :count recipient.|Setup reminder sent to :count recipients.', $recipients->count()));
+        return back()->with(...$log->sentMessage(trans_choice('Setup reminder sent to :count recipient.|Setup reminder sent to :count recipients.', $recipients->count())));
     }
 
     /** Email the date's van driver: the one assigned, or inferred from the setup group's rotation. */
@@ -77,8 +77,8 @@ class TermDateNotificationController extends Controller
             return back()->with('status', __('The van driver has no email address.'));
         }
 
-        $this->dispatcher->send($termDate, collect([$driver]), fn () => new VanDriverReminderMail($termDate, $driver));
+        $log = $this->dispatcher->send($termDate, collect([$driver]), fn () => new VanDriverReminderMail($termDate, $driver));
 
-        return back()->with('status', __('Van driver reminder sent to :name.', ['name' => $driver->name]));
+        return back()->with(...$log->sentMessage(__('Van driver reminder sent to :name.', ['name' => $driver->name])));
     }
 }

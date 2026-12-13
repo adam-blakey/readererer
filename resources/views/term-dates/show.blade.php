@@ -17,6 +17,7 @@
 
 <x-layout>
 	<div class="container-xl">
+		<x-flash-status />
 		<x-card-row>
 			<div class="col-12">
 				<x-card>

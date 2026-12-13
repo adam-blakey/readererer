@@ -2,6 +2,7 @@
 
 <x-layout>
 	<div class="container-xl">
+		<x-flash-status />
 		<x-card-row>
 			<div class="col-md-12">
 				<x-card>

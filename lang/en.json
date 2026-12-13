@@ -17,6 +17,7 @@
     ":count member|:count members": ":count member|:count members",
     ":count not attending": ":count not attending",
     ":count present": ":count present",
+    ":count recipient could not be emailed. Use “Resend to failed recipients” under the emails sent to try again.|:count recipients could not be emailed. Use “Resend to failed recipients” under the emails sent to try again.": ":count recipient could not be emailed. Use “Resend to failed recipients” under the emails sent to try again.|:count recipients could not be emailed. Use “Resend to failed recipients” under the emails sent to try again.",
     ":count recipient|:count recipients": ":count recipient|:count recipients",
     ":count unknown": ":count unknown",
     ":count warning|:count warnings": ":count warning|:count warnings",
