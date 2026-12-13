@@ -189,7 +189,7 @@ class UserController extends Controller
         $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
         $status = null;
 
-        if ($request->user()->is($user) && $attributes['email'] !== $user->email && Feature::active(VerifyEmailChanges::class)) {
+        if ($request->user()->is($user) && filled($attributes['email'] ?? null) && $attributes['email'] !== $user->email && Feature::active(VerifyEmailChanges::class)) {
             $email = Arr::pull($attributes, 'email');
             Notification::route('mail', $email)->notify(new EmailChange($user, $email));
             if (filled($user->email)) {
