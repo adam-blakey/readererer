@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\SettingController;
 use App\Support\SystemChecks;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -99,6 +100,7 @@ test('the checks sit above the settings while one fails and below them once all 
         'has_google_client_secret' => false,
         'latest_backup' => null,
         'checks' => [['Debug mode is off', $passed, 'Set APP_DEBUG=false']],
+        'switch_groups' => SettingController::switchGroups(),
         'errors' => new ViewErrorBag,
     ])->assertSeeInOrder($order);
 })->with([

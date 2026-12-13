@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,6 +11,9 @@ use SDamian\Larasort\AutoSortable;
 class Setlist extends Model
 {
     use AutoSortable, HasFactory, SoftDeletes;
+    use Searchable;
+
+    public array $searchable = ['name'];
 
     protected $visible = [
         'name',

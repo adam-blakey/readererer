@@ -18,7 +18,7 @@ class InstrumentFamilyController extends Controller
     public function index()
     {
         $query = InstrumentFamily::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $instrumentFamilies = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

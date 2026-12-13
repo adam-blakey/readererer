@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
 use App\Traits\HasImage;
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -24,6 +25,9 @@ use SDamian\Larasort\AutoSortable;
 class User extends Authenticatable
 {
     use AutoSortable, HasFactory, HasImage, Notifiable, SoftDeletes;
+    use Searchable;
+
+    public array $searchable = ['first_name', 'last_name', 'username', 'email'];
 
     /** The fields an admin can choose to show on the settings page, each with the attributes it covers. */
     public const OPTIONAL_FIELDS = [

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\AttendanceStatus;
+use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,9 @@ use SDamian\Larasort\AutoSortable;
 class Attendance extends Model
 {
     use AutoSortable, HasFactory;
+    use Searchable;
+
+    public array $searchable = ['user.first_name', 'user.last_name', 'ensemble.name', 'term_date.term.name'];
 
     public array $sortables = ['updated_at'];
 

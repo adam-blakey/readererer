@@ -31,7 +31,40 @@ class SettingController extends Controller
             'checks' => Gate::allows('edit.settings') ? SystemChecks::all() : [],
             'test_reminder' => Cache::get(SendReminders::TEST_REMINDER),
             'test_reminder_result' => Cache::get(SendReminders::TEST_REMINDER_RESULT),
+            'switch_groups' => self::switchGroups(),
         ]);
+    }
+
+    /** The settings page's switches by heading, each config key under `app.readererer_` with its label and hint. */
+    public static function switchGroups(): array
+    {
+        return [
+            __('Attendance polls') => [
+                'assume_attending' => [__('Assume members are attending'), __('Members who have not replied to a poll count as attending.')],
+                'allow_change_to_unknown' => [__('Allow changing a reply back to unknown'), __('Lets members clear their poll reply once they have given one.')],
+                'repeating_headings' => [__('Repeat headings in polls'), __('Groups the poll by section, repeating the date headings above each group.')],
+                'depping' => [__('Allow sending a dep'), __('Adds a fourth poll reply for members sending someone in their place, with the name of who is coming. A dep counts as attending.')],
+                'hide_past_dates' => [__('Hide past dates in polls'), __('Leaves dates that have finished out of the poll.')],
+            ],
+            __('Features') => [
+                'setup_groups' => [__('Use setup groups'), __('Shows setup groups, their badges and setup reminders. Turning this off hides them but keeps their data.')],
+                'van_drivers' => [__('Use van drivers'), __('Shows van drivers and van driver reminders. Turning this off hides them but keeps their data.')],
+                'single_ensemble' => [__('Single ensemble'), __('For a site with one ensemble: new users join it when they are created. Needs a site with at most one ensemble, and stops more being added.')],
+            ],
+            __('Times') => [
+                'twenty_four_hour_clock' => [__('Use 24-hour times'), __('Shows and asks for times as 19:30 rather than 7:30pm.')],
+            ],
+            __('Seating plans') => [
+                'abbreviate_surnames' => [__('Shorten surnames in seating plan PDFs'), __('Shows each member by their first name and the initials of their surname, such as "Adam B".')],
+            ],
+            __('Email') => [
+                'log_emails' => [__('Log emails instead of sending them'), __('Writes emails to storage/logs/emails-*.log rather than sending them. Use this on test sites so members are not emailed.')],
+                'email_previews' => [__('Preview emails before sending them'), __('The buttons that send an email for a date first show the email in a popup, with a button there to send it.')],
+            ],
+            __('Analytics') => [
+                'analytics' => [__('Send analytics to Laravel Nightwatch'), __('Sends page timings, errors and logs to Laravel Nightwatch so the Readererer developers can find problems. Members appear only as an ID, and email and IP addresses are removed. Also needs the site\'s Nightwatch token.')],
+            ],
+        ];
     }
 
     public function update(UpdateSettingsRequest $request, GeneralSettings $settings)

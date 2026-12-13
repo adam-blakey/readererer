@@ -24,6 +24,7 @@ class AttendanceRegisterController extends Controller
 
         $term_dates = TermDate::with(['term', 'concert_ensembles', 'register_entries', 'email_logs.recipients', 'setup_group', 'van_driver'])
             ->where('end_datetime', $past ? '<' : '>=', now())
+            ->search($request->query('search'))
             ->orderBy('start_datetime', $past ? 'desc' : 'asc')
             ->paginate(per_page(15))->withQueryString();
 

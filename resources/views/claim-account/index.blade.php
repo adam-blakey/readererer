@@ -14,6 +14,11 @@
 						<div class="text-secondary">{{ __('Claim your account and we will email you a login link. Members who have already set up their account can log in with the username shown.') }}</div>
 					</div>
 				</div>
+				@feature(\App\Features\Search::class)
+					<form method="GET" action="{{ url()->current() }}" class="card-body border-bottom py-3">
+						<x-forms.search-input />
+					</form>
+				@endfeature
 				<div class="table-responsive">
 					<table class="table table-vcenter card-table">
 						<thead>
@@ -50,7 +55,7 @@
 									</td>
 								</tr>
 							@empty
-								<tr><td colspan="3" class="text-muted">{{ __('This ensemble has no members yet.') }}</td></tr>
+								<tr><td colspan="3" class="text-muted">{{ request()->filled('search') ? __('No results found.') : __('This ensemble has no members yet.') }}</td></tr>
 							@endforelse
 						</tbody>
 					</table>

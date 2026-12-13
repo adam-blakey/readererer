@@ -14,7 +14,7 @@ class SetlistController extends Controller
     public function index()
     {
         $query = Setlist::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $setlists = $query->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

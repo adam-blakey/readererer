@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Features\SeatRowNames;
 use App\Traits\HasImage;
 use App\Traits\HasPropertyIcons;
+use App\Traits\Searchable;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as SeatingPlanPdf;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -28,7 +29,10 @@ class Ensemble extends Model
     use HasFactory;
     use HasImage;
     use HasPropertyIcons;
+    use Searchable;
     use SoftDeletes;
+
+    public array $searchable = ['name', 'short_name'];
 
     protected $visible = [
         'image',

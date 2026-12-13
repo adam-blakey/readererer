@@ -62,6 +62,11 @@ Breadcrumbs::for('claim-account.index', function (BreadcrumbTrail $trail) {
     $trail->push(__('Set up your own account'), route('claim-account.index'));
 });
 
+Breadcrumbs::for('search', function (BreadcrumbTrail $trail) {
+    $trail->parent('home');
+    $trail->push(__('Search'), route('search'));
+});
+
 Breadcrumbs::for('notifications.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Notifications'), route('notifications.index'));

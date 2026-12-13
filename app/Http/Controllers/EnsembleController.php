@@ -27,7 +27,7 @@ class EnsembleController extends Controller
     public function index()
     {
         $query = Ensemble::query();
-        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed());
+        $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
         $ensembles = $query->with(['admins'])->withCount('users')->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [

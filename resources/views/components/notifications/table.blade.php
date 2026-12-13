@@ -1,7 +1,7 @@
 @props(['logs', 'sortable' => false])
 
 @if ($logs->isEmpty())
-	<div class="card-body text-muted">{{ __('No notifications have been sent yet.') }}</div>
+	<div class="card-body text-muted">{{ request()->filled('search') ? __('No results found.') : __('No notifications have been sent yet.') }}</div>
 @else
 	<div class="table-responsive">
 		<table class="table table-vcenter card-table">
