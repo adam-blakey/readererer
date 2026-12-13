@@ -7,7 +7,7 @@
     $selectedDressCode = $date['dress_code_id'] ?? null;
 @endphp
 
-<div class="card card-sm mb-3 term-date-row" data-index="{{ $i }}" data-new="{{ empty($date['id']) ? '1' : '' }}">
+<div class="card card-sm mb-3 term-date-row" @if (!empty($date['id'])) id="date-{{ $date['id'] }}" @endif data-index="{{ $i }}" data-new="{{ empty($date['id']) ? '1' : '' }}">
     @if (!empty($date['id']))
         <input type="hidden" name="term_dates[{{ $i }}][id]" value="{{ $date['id'] }}">
     @endif

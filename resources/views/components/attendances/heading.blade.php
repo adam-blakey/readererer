@@ -15,7 +15,7 @@
 			    $heading_tooltip .= ' — ' . __(':name sets up', ['name' => $term_date->setup_group->label]);
 			}
 		@endphp
-		<th class="text-center poll-date align-text-top {{ $highlight ? ($passed ? 'bg-primary-subtle' : 'bg-primary text-bg-primary') : '' }}" data-bs-toggle="tooltip" title="{{ $heading_tooltip }}">
+		<th class="text-center poll-date align-text-top {{ $highlight ? ($passed ? 'bg-primary-subtle' : 'bg-primary text-bg-primary') : '' }}" data-bs-toggle="tooltip" data-term-date="{{ $term_date->id }}" title="{{ $heading_tooltip }}">
 			<a class="d-block {{ $passed ? 'text-secondary text-decoration-line-through' : 'text-reset' }}" href="{{ route('term-dates.show', $term_date) }}">
 			{{ $term_date->start_datetime->format('M') }}<br />
 			<span class="poll-date-date">{{ $term_date->start_datetime->format('j') }}</span><br />
