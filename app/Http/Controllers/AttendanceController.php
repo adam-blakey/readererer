@@ -4,24 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
-use App\Mail\AttendanceChangedMail;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
-use App\Services\EmailDispatcher;
+use App\Services\AttendanceFollowUps;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class AttendanceController extends Controller
 {
-    private const FOLLOW_UP_DEBOUNCE_MINUTES = 15;
-
     public function index()
     {
         $attendances = Attendance::latestUpdates()->search(request('search'))->paginate(per_page())->withQueryString();
@@ -119,13 +115,13 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function poll_store(Ensemble $ensemble, Term $term, Request $request, EmailDispatcher $dispatcher)
+    public function poll_store(Ensemble $ensemble, Term $term, Request $request, AttendanceFollowUps $followUps)
     {
         $this->abortIfHidden($term);
 
         $members = $this->pollMembers($ensemble, $request->user())->get()->keyBy('id');
         $term_dates = $term->term_dates->load('concert_ensembles')->filter(fn (TermDate $term_date) => $term_date->appliesToEnsemble($ensemble))->keyBy('id');
-        $changes = [];
+        $changed = [];
         $replies = 0;
         $locked = 0;
 
@@ -167,12 +163,12 @@ class AttendanceController extends Controller
                 continue;
             }
 
-            if ($this->sendsFollowUps($term_date)) {
+            if (AttendanceFollowUps::applies($term_date)) {
                 $previous = ($latest?->status ?? AttendanceStatus::Unknown)->effective();
 
-                if ($previous !== $status->effective()
-                    && Cache::add("attendance-follow-up:{$ensemble->id}:{$term_date->id}:{$member->id}", true, now()->addMinutes(self::FOLLOW_UP_DEBOUNCE_MINUTES))) {
-                    $changes[$term_date->id][] = ['name' => $member->name, 'from' => $previous->label(), 'to' => $status->label()];
+                if ($previous !== $status->effective()) {
+                    $followUps->record($term_date, $ensemble, $member, $previous, $status);
+                    $changed[$term_date->id] = $term_date;
                 }
             }
 
@@ -194,24 +190,12 @@ class AttendanceController extends Controller
             Log::warning('Poll replies ignored because their dates are locked', ['ensemble_id' => $ensemble->id, 'term_id' => $term->id, 'replies' => $locked]);
         }
 
-        foreach ($changes as $term_date_id => $term_date_changes) {
-            $term_date = $term_dates[$term_date_id];
-            $recipients = $ensemble->admins->filter(fn (User $admin) => filled($admin->email))->values();
-
-            if ($recipients->isNotEmpty() && ! $ensemble->getsNoEmails()) {
-                $dispatcher->send($term_date, $recipients, fn () => new AttendanceChangedMail($term_date, $ensemble, $term_date_changes));
-            }
+        foreach ($changed as $term_date) {
+            $followUps->send($term_date, $ensemble);
         }
 
         return redirect()->route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term])
             ->with('status', __('Replies saved.'))
             ->with('warning', $locked ? trans_choice(':count reply was not saved because its date is closed.|:count replies were not saved because their dates are closed.', $locked) : null);
-    }
-
-    private function sendsFollowUps(TermDate $term_date): bool
-    {
-        return config('app.readererer_after_reminders') === 'follow_up'
-            && $term_date->isPastReminderTime()
-            && $term_date->start_datetime->isFuture();
     }
 }
