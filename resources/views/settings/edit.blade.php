@@ -28,7 +28,7 @@
 	$failed = collect($checks)->reject(fn ($check) => $check[1])->count();
 	$after_reminders = [
 		'nothing' => __('Nothing'),
-		'follow_up' => __('Email the admins about each change'),
+		'follow_up' => __('Email the admins about changes'),
 		'lock' => __('Lock the poll for members'),
 	];
 @endphp

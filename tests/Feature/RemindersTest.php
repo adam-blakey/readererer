@@ -146,26 +146,38 @@ test('a reply that repeats the latest one is not saved again', function () {
     expect(Attendance::count())->toBe(3);
 });
 
-test('a member flipping a reply emails the ensemble\'s admins only once within the debounce window', function () {
-    config(['app.readererer_after_reminders' => 'follow_up']);
+test('changes to a date\'s replies email the ensemble\'s admins at most once every 15 minutes, then send the ones held back', function () {
+    config(['app.readererer_after_reminders' => 'follow_up', 'app.readererer_reminder_minutes' => 24 * 60]);
     $ensemble = Ensemble::factory()->create();
     $ensemble->admins()->attach(make_user(UserRole::Member)->id);
-    $member = make_user(UserRole::Member);
-    join_ensemble($member, $ensemble);
+    [$ada, $bob, $cy] = collect(range(1, 3))->map(function () use ($ensemble) {
+        $member = make_user(UserRole::Member);
+        join_ensemble($member, $ensemble);
+
+        return $member;
+    })->all();
     $soon = make_term_date_in(12);
 
-    $this->actingAs($member);
-    post_poll($ensemble, $soon, $member, AttendanceStatus::Attending);
-    post_poll($ensemble, $soon, $member, AttendanceStatus::NotAttending);
-    post_poll($ensemble, $soon, $member, AttendanceStatus::Attending);
+    $this->actingAs(make_user(UserRole::Moderator));
+    post_poll($ensemble, $soon, $ada, AttendanceStatus::Attending);
+    post_poll($ensemble, $soon, $bob, AttendanceStatus::Attending);
+    post_poll($ensemble, $soon, $bob, AttendanceStatus::NotAttending);
+    post_poll($ensemble, $soon, $cy, AttendanceStatus::Attending);
+    post_poll($ensemble, $soon, $cy, AttendanceStatus::Unknown);
+    $this->artisan('reminders:send')->assertSuccessful();
 
-    Mail::assertSentCount(1);
-    expect(Attendance::count())->toBe(3);
+    Mail::assertSent(AttendanceChangedMail::class, 1);
 
     $this->travel(16)->minutes();
-    post_poll($ensemble, $soon, $member, AttendanceStatus::NotAttending);
+    $this->artisan('reminders:send')->assertSuccessful();
 
-    Mail::assertSentCount(2);
+    Mail::assertSent(AttendanceChangedMail::class, 2);
+    Mail::assertSent(AttendanceChangedMail::class, fn ($mail) => $mail->changes === [['name' => $bob->name, 'from' => 'Unknown', 'to' => 'Not attending']]);
+
+    $this->travel(16)->minutes();
+    $this->artisan('reminders:send')->assertSuccessful();
+
+    Mail::assertSent(AttendanceChangedMail::class, 2);
 });
 
 test('the attendance changed email renders', function () {

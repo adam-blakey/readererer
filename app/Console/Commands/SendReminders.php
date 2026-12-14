@@ -10,6 +10,7 @@ use App\Mail\VanDriverReminderMail;
 use App\Models\EmailLog;
 use App\Models\TermDate;
 use App\Models\User;
+use App\Services\AttendanceFollowUps;
 use App\Services\EmailDispatcher;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -29,9 +30,9 @@ class SendReminders extends Command
 
     protected $signature = 'reminders:send';
 
-    protected $description = 'Send the attendance list and setup and van driver reminders for dates whose reminder time has come';
+    protected $description = 'Send the attendance list, setup and van driver reminders, and held-back attendance changes, for dates whose reminder time has come';
 
-    public function handle(EmailDispatcher $dispatcher, EmailSender $sender): int
+    public function handle(EmailDispatcher $dispatcher, EmailSender $sender, AttendanceFollowUps $followUps): int
     {
         $this->sendTestReminder($sender);
 
@@ -50,6 +51,10 @@ class SendReminders extends Command
         foreach ($termDates as $termDate) {
             try {
                 $this->sendFor($termDate, $dispatcher);
+
+                foreach ($termDate->notifiedEnsembles() as $ensemble) {
+                    $followUps->send($termDate, $ensemble);
+                }
             } catch (Throwable $exception) {
                 report($exception);
             }
