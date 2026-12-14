@@ -61,6 +61,17 @@ test('logging in asks for a code before any other page', function () {
     $this->get(route('dashboard'))->assertOk();
 });
 
+test('the web manifest the challenge page loads does not become the page after logging in', function () {
+    $user = make_two_factor_user();
+
+    $this->post('/login', ['username' => $user->username, 'password' => 'password']);
+    $this->get(route('dashboard'));
+    $this->get(route('manifest'))->assertOk();
+
+    $this->post(route('two-factor.verify'), ['code' => current_code($user->two_factor_secret)])
+        ->assertRedirect(route('dashboard'));
+});
+
 test('a recovery code logs in once', function () {
     $user = make_two_factor_user();
 
