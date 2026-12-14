@@ -61,6 +61,7 @@ class MonitoringController extends Controller
             'requests' => (int) Pulse::aggregateTotal('user_request', 'count', $interval),
             'exception_count' => (int) Pulse::aggregateTotal('exception', 'count', $interval),
             'cache' => (object) ['hits' => (int) ($cache['cache_hit'] ?? 0), 'misses' => (int) ($cache['cache_miss'] ?? 0)],
+            'opcache' => $this->opcache(),
             'exceptions' => $this->decoded('exception', $interval, ['class', 'location']),
             'slow_requests' => $this->decoded('slow_request', $interval, ['method', 'uri', 'action']),
             'slow_queries' => $this->decoded('slow_query', $interval, ['sql', 'location']),
@@ -129,6 +130,29 @@ class MonitoringController extends Controller
         }
 
         return collect($entries)->reverse()->values();
+    }
+
+    private function opcache(): ?object
+    {
+        $status = function_exists('opcache_get_status') ? rescue(fn () => opcache_get_status(false), false, false) : false;
+
+        if (! is_array($status) || ! $status['opcache_enabled']) {
+            return null;
+        }
+
+        $statistics = $status['opcache_statistics'];
+
+        return (object) [
+            'hit_rate' => (float) $statistics['opcache_hit_rate'],
+            'scripts' => (int) $statistics['num_cached_scripts'],
+            'max_keys' => (int) $statistics['max_cached_keys'],
+            'memory_used' => (int) $status['memory_usage']['used_memory'],
+            'memory_total' => (int) ($status['memory_usage']['used_memory'] + $status['memory_usage']['free_memory'] + $status['memory_usage']['wasted_memory']),
+            'started_at' => $this->at((int) $statistics['start_time']),
+            'restarts' => (int) ($statistics['oom_restarts'] + $statistics['hash_restarts']),
+            'file_cache' => ini_get('opcache.file_cache') ?: null,
+            'revalidate_seconds' => ini_get('opcache.validate_timestamps') ? (int) ini_get('opcache.revalidate_freq') : null,
+        ];
     }
 
     private function summarise(Collection $checks): object
