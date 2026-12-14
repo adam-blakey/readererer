@@ -1,7 +1,5 @@
 @props(['page_name'])
 
-@php($with_email = \Laravel\Pennant\Feature::active(\App\Features\LoginWithEmail::class))
-
 @push('scripts')
 	<script data-cfasync="false" src="/js/toggle-password-visibility.js"></script>
 @endpush
@@ -28,8 +26,8 @@
 								@csrf
 
 								<div class="mb-3">
-									<label class="form-label" for="username">{{ $with_email ? __('Username or email') : __('Username') }}</label>
-									<input autocomplete="username" class="form-control" id="username" name="username" placeholder="{{ $with_email ? __('Your username or email address') : __('Your username') }}" required tabindex="2" type="text" value="{{ old('username') }}">
+									<label class="form-label" for="username">{{ __('Username or email') }}</label>
+									<input autocomplete="username" class="form-control" id="username" name="username" placeholder="{{ __('Your username or email address') }}" required tabindex="2" type="text" value="{{ old('username') }}">
 									<x-forms.input-error :messages="$errors->get('username')" />
 								</div>
 								<div class="mb-2">

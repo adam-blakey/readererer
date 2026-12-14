@@ -1,8 +1,5 @@
 <?php
 
-use App\Features\DashboardNotices;
-use App\Features\Search;
-use App\Features\TestReminders;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
 use App\Http\Controllers\ClaimAccountController;
@@ -36,7 +33,6 @@ use App\Models\Ensemble;
 use App\Models\RegisterEntry;
 use App\Models\Term;
 use Illuminate\Support\Facades\Route;
-use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::get('/health', HealthCheckController::class)
     ->name('health');
@@ -58,7 +54,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::put('/dashboard/notices/{notice}/dismiss', [DashboardController::class, 'dismissNotice'])
     ->name('dashboard.notices.dismiss')
     ->whereIn('notice', DashboardController::NOTICES)
-    ->middleware(['auth', EnsureFeaturesAreActive::using(DashboardNotices::class)]);
+    ->middleware('auth');
 
 Route::get('/claim-account', [ClaimAccountController::class, 'index'])
     ->name('claim-account.index')
@@ -115,8 +111,7 @@ Route::get('/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController
 Route::middleware('auth')->group(function () {
     Route::get('/search', SearchController::class)
         ->name('search')
-        ->can('view.dashboard')
-        ->middleware(EnsureFeaturesAreActive::using(Search::class));
+        ->can('view.dashboard');
 
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index')
@@ -128,8 +123,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit')->can('view.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
-    Route::get('/settings/test-reminder', [SettingController::class, 'testReminder'])->name('settings.test-reminder.create')->can('edit.settings')->middleware(EnsureFeaturesAreActive::using(TestReminders::class));
-    Route::post('/settings/test-reminder', [SettingController::class, 'scheduleTestReminder'])->name('settings.test-reminder')->can('edit.settings')->middleware(EnsureFeaturesAreActive::using(TestReminders::class));
+    Route::get('/settings/test-reminder', [SettingController::class, 'testReminder'])->name('settings.test-reminder.create')->can('edit.settings');
+    Route::post('/settings/test-reminder', [SettingController::class, 'scheduleTestReminder'])->name('settings.test-reminder')->can('edit.settings');
     Route::get('/settings/monitoring', [MonitoringController::class, 'index'])->name('settings.monitoring')->can('edit.settings');
     Route::get('/settings/monitoring/logs', [MonitoringController::class, 'logs'])->name('settings.monitoring.logs')->can('edit.settings');
     Route::get('/settings/import', [PollererImportController::class, 'create'])->name('settings.import')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);

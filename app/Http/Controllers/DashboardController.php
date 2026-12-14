@@ -3,9 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Features\DashboardNotices;
-use App\Features\DashboardPolls;
-use App\Features\RegisterPrompt;
 use App\Models\Attendance;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
@@ -21,7 +18,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Laravel\Pennant\Feature;
 
 class DashboardController extends Controller
 {
@@ -52,7 +48,7 @@ class DashboardController extends Controller
             ? EmailLog::with(['recipients', 'termDate'])->newestOrSorted()->limit(5)->get()
             : null;
         $registersDue = $this->registersDue($user);
-        [$dismissedNotices, $notices] = collect(Feature::active(DashboardNotices::class) ? self::NOTICES : [])
+        [$dismissedNotices, $notices] = collect(self::NOTICES)
             ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
 
         if ($ensembles->isEmpty()) {
@@ -62,10 +58,8 @@ class DashboardController extends Controller
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
         $vanDriverGroupIds = config('app.readererer_setup_groups') ? $user->van_driver_groups->modelKeys() : [];
 
-        $polls = Feature::active(DashboardPolls::class)
-            ? Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
-                ->flatMap(fn (Term $term) => $ensembles->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]))
-            : collect();
+        $polls = Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
+            ->flatMap(fn (Term $term) => $ensembles->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]));
 
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
@@ -130,7 +124,7 @@ class DashboardController extends Controller
     /** Each date under way, with the ensembles whose register the user can take for it. */
     private function registersDue(User $user): Collection
     {
-        if (! $user->can('create', RegisterEntry::class) || ! Feature::active(RegisterPrompt::class)) {
+        if (! $user->can('create', RegisterEntry::class)) {
             return collect();
         }
 

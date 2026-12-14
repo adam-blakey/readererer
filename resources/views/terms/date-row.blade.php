@@ -32,16 +32,14 @@
             <div class="col-lg-7">
                 <h4 class="subheader mb-2">{{ __('When and where') }}</h4>
                 <div class="row g-3">
-                    @feature(\App\Features\TermDateNames::class)
-                        <div class="col-12">
-                            <label class="form-label">{{ __('Name') }}</label>
-                            <input class="form-control @error('term_dates.'.$i.'.name') is-invalid @enderror" name="term_dates[{{ $i }}][name]" type="text" maxlength="255" placeholder="{{ __('e.g. Christmas concert') }}" data-initial="{{ $orig?->name ?? '' }}" value="{{ $date['name'] ?? '' }}">
-                            <small class="form-hint">{{ __('Leave empty to use the date and time.') }}</small>
-                            @error('term_dates.'.$i.'.name')
-                                <x-forms.input-error :messages="$message" />
-                            @enderror
-                        </div>
-                    @endfeature
+                    <div class="col-12">
+                        <label class="form-label">{{ __('Name') }}</label>
+                        <input class="form-control @error('term_dates.'.$i.'.name') is-invalid @enderror" name="term_dates[{{ $i }}][name]" type="text" maxlength="255" placeholder="{{ __('e.g. Christmas concert') }}" data-initial="{{ $orig?->name ?? '' }}" value="{{ $date['name'] ?? '' }}">
+                        <small class="form-hint">{{ __('Leave empty to use the date and time.') }}</small>
+                        @error('term_dates.'.$i.'.name')
+                            <x-forms.input-error :messages="$message" />
+                        @enderror
+                    </div>
                     <div class="col-sm-6">
                         <label class="form-label">{{ __('Start') }}</label>
                         <x-forms.datetime-input :initial="$orig?->start_datetime?->format('Y-m-d\TH:i') ?? ''" :invalid="$errors->has('term_dates.'.$i.'.start_datetime')" :name="'term_dates['.$i.'][start_datetime]'" required :value="$date['start_datetime'] ?? ''" />
@@ -74,14 +72,12 @@
                             @endif
                         </select>
                     </div>
-                    @feature(\App\Features\LocationTbc::class)
-                        <div class="col-sm-6 d-flex align-items-end">
-                            <label class="form-check mb-2">
-                                <input class="form-check-input" name="term_dates[{{ $i }}][location_tbc]" type="checkbox" value="1" data-initial="{{ $orig?->location_tbc ? '1' : '' }}" @checked(!empty($date['location_tbc']))>
-                                <span class="form-check-label">{{ __('Location TBC') }}</span>
-                            </label>
-                        </div>
-                    @endfeature
+                    <div class="col-sm-6 d-flex align-items-end">
+                        <label class="form-check mb-2">
+                            <input class="form-check-input" name="term_dates[{{ $i }}][location_tbc]" type="checkbox" value="1" data-initial="{{ $orig?->location_tbc ? '1' : '' }}" @checked(!empty($date['location_tbc']))>
+                            <span class="form-check-label">{{ __('Location TBC') }}</span>
+                        </label>
+                    </div>
                     <div class="col-12">
                         @if ($single_ensemble)
                             <label class="form-label">{{ __('Type') }}</label>
@@ -108,20 +104,18 @@
             <div class="col-lg-5">
                 <h4 class="subheader mb-2">{{ __('On the day') }}</h4>
                 <div class="row g-3 mb-4">
-                    @feature(\App\Features\ConcertDayRehearsals::class)
-                        @foreach (['arrival_time' => __('Arrival'), 'rehearsal_start_time' => __('Rehearsal start'), 'rehearsal_end_time' => __('Rehearsal end')] as $field => $label)
-                            <div class="col-4">
-                                <label class="form-label">{{ $label }}</label>
-                                <x-forms.time-input :initial="$orig?->{$field} ?? ''" :invalid="$errors->has('term_dates.'.$i.'.'.$field)" :name="'term_dates['.$i.']['.$field.']'" :value="$date[$field] ?? ''" />
-                                @error('term_dates.'.$i.'.'.$field)
-                                    <x-forms.input-error :messages="$message" />
-                                @enderror
-                            </div>
-                        @endforeach
-                        <div class="col-12 mt-1">
-                            <small class="form-hint">{{ __('Optional times earlier on the same day, such as a rehearsal before a concert.') }}</small>
+                    @foreach (['arrival_time' => __('Arrival'), 'rehearsal_start_time' => __('Rehearsal start'), 'rehearsal_end_time' => __('Rehearsal end')] as $field => $label)
+                        <div class="col-4">
+                            <label class="form-label">{{ $label }}</label>
+                            <x-forms.time-input :initial="$orig?->{$field} ?? ''" :invalid="$errors->has('term_dates.'.$i.'.'.$field)" :name="'term_dates['.$i.']['.$field.']'" :value="$date[$field] ?? ''" />
+                            @error('term_dates.'.$i.'.'.$field)
+                                <x-forms.input-error :messages="$message" />
+                            @enderror
                         </div>
-                    @endfeature
+                    @endforeach
+                    <div class="col-12 mt-1">
+                        <small class="form-hint">{{ __('Optional times earlier on the same day, such as a rehearsal before a concert.') }}</small>
+                    </div>
                     <div class="col-sm-6 col-lg-12 col-xl-6">
                         <label class="form-label">{{ __('Dress code') }}</label>
                         <select class="form-select @error('term_dates.'.$i.'.dress_code_id') is-invalid @enderror" name="term_dates[{{ $i }}][dress_code_id]" data-initial="{{ $orig?->dress_code_id ?? '' }}">

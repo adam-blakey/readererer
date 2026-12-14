@@ -1,14 +1,11 @@
 <?php
 
-use App\Features\LocationTbc;
-use App\Features\TermDateNames;
 use App\Models\Ensemble;
 use App\Models\Location;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
-use Laravel\Pennant\Feature;
 
 function term_date_at(string $start, string $end, array $attributes = []): TermDate
 {
@@ -35,19 +32,11 @@ test('display name and full name are the date and time when the date has no name
 });
 
 test('a named date shows its name, with the date and time in its full name', function () {
-    config(['app.readererer_feature_flags' => [TermDateNames::class => ['enabled' => true]]]);
     $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', ['name' => 'Christmas concert']);
 
     expect($termDate->custom_name)->toBe('Christmas concert')
         ->and($termDate->display_name)->toBe('Christmas concert')
         ->and($termDate->full_name)->toBe('Christmas concert (Mon, 5 Jan 2026, 19:00–21:30)');
-});
-
-test('a stored name is ignored while date names are turned off', function () {
-    $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', ['name' => 'Christmas concert']);
-
-    expect($termDate->custom_name)->toBeNull()
-        ->and($termDate->display_name)->toBe('Mon, 5 Jan 2026, 19:00–21:30');
 });
 
 test('schedule label puts a single day\'s date and time range on one line', function () {
@@ -257,9 +246,6 @@ test('a driver joining the fair rota drives once and then takes turns', function
 });
 
 test('a date whose location is TBC shows TBC instead of the term\'s default', function () {
-    config(['app.readererer_feature_flags' => [LocationTbc::class => ['enabled' => true]]]);
-    Feature::flushCache();
-
     $termDate = term_date_at('2026-01-05 19:00:00', '2026-01-05 21:30:00', [
         'location_id' => Location::factory()->create()->id,
         'location_tbc' => true,
@@ -269,9 +255,4 @@ test('a date whose location is TBC shows TBC instead of the term\'s default', fu
 
     expect($termDate->location_id)->toBeNull()
         ->and($termDate->location_label)->toBe('TBC');
-
-    config(['app.readererer_feature_flags' => []]);
-    Feature::flushCache();
-
-    expect($termDate->location_label)->toBe('Term Hall');
 });

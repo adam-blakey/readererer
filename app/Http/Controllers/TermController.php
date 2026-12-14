@@ -3,9 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Features\ConcertDayRehearsals;
-use App\Features\LocationTbc;
-use App\Features\TermDateNames;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -21,7 +18,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Laravel\Pennant\Feature;
 
 class TermController extends Controller
 {
@@ -213,9 +209,6 @@ class TermController extends Controller
             ], fn (string $key) => match ($key) {
                 'setup_group_id' => config('app.readererer_setup_groups'),
                 'van_driver_id' => config('app.readererer_van_drivers'),
-                'name' => TermDateNames::released(),
-                'location_tbc' => LocationTbc::released(),
-                'arrival_time', 'rehearsal_start_time', 'rehearsal_end_time' => Feature::active(ConcertDayRehearsals::class),
                 default => true,
             }, ARRAY_FILTER_USE_KEY);
 

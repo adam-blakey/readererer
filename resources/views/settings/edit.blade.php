@@ -321,9 +321,7 @@
 						<a class="btn" href="{{ route('settings.import') }}">{{ __('Import from Pollererer') }}</a>
 						<a class="btn" href="{{ route('settings.membermojo') }}">{{ __('Import from Membermojo') }}</a>
 						<a class="btn" href="{{ route('settings.monitoring') }}">{{ __('Monitoring') }}</a>
-						@feature(\App\Features\TestReminders::class)
-							<a class="btn" href="{{ route('settings.test-reminder.create') }}">{{ __('Test reminder') }}</a>
-						@endfeature
+						<a class="btn" href="{{ route('settings.test-reminder.create') }}">{{ __('Test reminder') }}</a>
 					</div>
 					<button class="btn btn-primary text-wrap" type="submit">{{ __('Save settings') }}</button>
 				</div>

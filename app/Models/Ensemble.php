@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Attributes\Icon;
 use App\Enums\UserRole;
-use App\Features\SeatRowNames;
 use App\Traits\HasImage;
 use App\Traits\HasPropertyIcons;
 use App\Traits\Searchable;
@@ -167,7 +166,7 @@ class Ensemble extends Model
 
     public function seatRowName(string $row): string
     {
-        $name = SeatRowNames::released() ? ($this->seat_row_names[$row] ?? null) : null;
+        $name = $this->seat_row_names[$row] ?? null;
 
         return filled($name) ? $name : __('Row :number', ['number' => $row]);
     }

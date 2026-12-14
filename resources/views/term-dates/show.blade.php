@@ -66,7 +66,7 @@
 			</div>
 
 			@php
-				$show_day_times = \Laravel\Pennant\Feature::active(\App\Features\ConcertDayRehearsals::class) && ($term_date->arrival_time || $term_date->rehearsal_label);
+				$show_day_times = $term_date->arrival_time || $term_date->rehearsal_label;
 			@endphp
 			@if ($term_date->description || $term_date->dress_code || $term_date->concert_order || $show_day_times)
 				<div class="col-12">

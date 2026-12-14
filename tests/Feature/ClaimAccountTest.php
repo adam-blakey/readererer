@@ -1,12 +1,10 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\ClaimWithEmail;
 use App\Models\Ensemble;
 use App\Models\User;
 use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->ensemble = Ensemble::factory()->create();
@@ -49,18 +47,17 @@ test('claiming emails a login link and makes the member choose a password', func
     Notification::fake();
     $member = claimable_member($this->ensemble);
 
-    $this->actingAs($this->login)->post(route('claim-account.store', $member))->assertRedirect()->assertSessionHas('status');
+    $this->actingAs($this->login)->post(route('claim-account.store', $member), ['email' => $member->email])->assertRedirect()->assertSessionHas('status');
 
     Notification::assertSentTo($member, EmailLink::class);
     expect($member->fresh()->must_change_password)->toBeTrue();
 });
 
-test('members who have logged in, have no email or are in another ensemble cannot be claimed', function () {
+test('members who have logged in or are in another ensemble cannot be claimed', function () {
     Notification::fake();
 
     foreach ([
         claimable_member($this->ensemble, ['last_login_at' => now()]),
-        claimable_member($this->ensemble, ['email' => null]),
         make_user(),
     ] as $member) {
         $this->actingAs($this->login)->post(route('claim-account.store', $member))->assertForbidden();
@@ -70,9 +67,7 @@ test('members who have logged in, have no email or are in another ensemble canno
     Notification::assertNothingSent();
 });
 
-test('with the flag on, members claim by entering their email address', function () {
-    config(['app.readererer_feature_flags' => [ClaimWithEmail::class => ['enabled' => true]]]);
-    Feature::flushCache();
+test('members claim by entering their email address', function () {
     Notification::fake();
     $member = claimable_member($this->ensemble, ['email' => null]);
     $other = claimable_member($this->ensemble, ['email' => 'stored@example.com']);

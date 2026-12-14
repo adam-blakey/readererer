@@ -56,16 +56,14 @@
 			</h1>
 		<div class="flex-row navbar-nav order-md-last">
 			@auth
-				@feature(\App\Features\Search::class)
-					<form action="{{ route('search') }}" class="nav-item d-none d-md-flex me-3" method="GET" role="search">
-						<x-forms.search-input name="q" :placeholder="__('Search everything…')" />
-					</form>
-					<div class="nav-item d-flex d-md-none">
-						<a aria-label="{{ __('Search') }}" class="px-0 nav-link" href="{{ route('search') }}">
-							<x-icon name="search" />
-						</a>
-					</div>
-				@endfeature
+				<form action="{{ route('search') }}" class="nav-item d-none d-md-flex me-3" method="GET" role="search">
+					<x-forms.search-input name="q" :placeholder="__('Search everything…')" />
+				</form>
+				<div class="nav-item d-flex d-md-none">
+					<a aria-label="{{ __('Search') }}" class="px-0 nav-link" href="{{ route('search') }}">
+						<x-icon name="search" />
+					</a>
+				</div>
 			@endauth
 			<div class="nav-item d-flex">
 				<button aria-label="{{ __('Switch between light and dark mode') }}" class="px-0 nav-link hide-theme-dark" data-bs-placement="bottom" data-bs-toggle="tooltip" data-theme-toggle title="{{ __('Dark mode') }}" type="button">

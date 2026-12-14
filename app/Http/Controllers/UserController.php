@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
-use App\Features\VerifyEmailChanges;
 use App\Http\Requests\EraseUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -31,7 +30,6 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
-use Laravel\Pennant\Feature;
 use Throwable;
 
 class UserController extends Controller
@@ -189,7 +187,7 @@ class UserController extends Controller
         $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
         $status = null;
 
-        if ($request->user()->is($user) && filled($attributes['email'] ?? null) && $attributes['email'] !== $user->email && Feature::active(VerifyEmailChanges::class)) {
+        if ($request->user()->is($user) && filled($attributes['email'] ?? null) && mb_strtolower($attributes['email']) !== mb_strtolower((string) $user->email)) {
             $email = Arr::pull($attributes, 'email');
             Notification::route('mail', $email)->notify(new EmailChange($user, $email));
             if (filled($user->email)) {
