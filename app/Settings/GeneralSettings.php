@@ -36,6 +36,7 @@ class GeneralSettings extends Settings
         'reminder_minutes' => ['app.readererer_reminder_minutes'],
         'concert_reminder_minutes' => ['app.readererer_concert_reminder_minutes'],
         'after_reminders' => ['app.readererer_after_reminders'],
+        'two_factor' => ['app.readererer_two_factor'],
         'google_login' => ['app.readererer_google_login'],
         'google_client_id' => ['services.google.client_id'],
         'google_client_secret' => ['services.google.client_secret'],
@@ -60,6 +61,8 @@ class GeneralSettings extends Settings
     ];
 
     public const AFTER_REMINDERS = ['nothing', 'follow_up', 'lock'];
+
+    public const TWO_FACTOR = ['off', 'encourage', 'enforce'];
 
     public const SOCIAL_NETWORKS = [
         'facebook' => ['Facebook', 'facebook-square'],
@@ -117,6 +120,8 @@ class GeneralSettings extends Settings
     public ?int $concert_reminder_minutes;
 
     public ?string $after_reminders;
+
+    public ?string $two_factor;
 
     public ?bool $google_login;
 

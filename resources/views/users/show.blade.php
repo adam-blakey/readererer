@@ -121,6 +121,15 @@
 										{{ __('Email') }}:
 										<strong>{{ $user->email }}</strong>
 									</div>
+									@if ($user->role !== App\Enums\UserRole::Ensemble)
+										@feature(\App\Features\TwoFactorStatus::class)
+											<div class="mb-2">
+												<x-icon name="shield-lock" />
+												{{ __('Two-factor authentication') }}:
+												<strong>{{ $user->hasTwoFactor() ? __('On') : __('Off') }}</strong>
+											</div>
+										@endfeature
+									@endif
 									@if (in_array('phone_number', $shown))
 										<div class="mb-2">
 											<x-icon name="phone" />

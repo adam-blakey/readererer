@@ -2,6 +2,18 @@
 
 <x-layout>
 	<div class="container-xl">
+		@if (config('app.readererer_two_factor') === 'encourage' && ! auth()->user()->hasTwoFactor() && auth()->user()->can('useTwoFactor', App\Models\User::class))
+			<div class="alert alert-warning" role="alert">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<x-icon name="shield-lock" />
+					<div class="flex-fill">
+						<h4 class="alert-title">{{ __('Turn on two-factor authentication') }}</h4>
+						<div class="text-secondary">{{ __('Protect your account by asking for a code from an authenticator app when you log in.') }}</div>
+					</div>
+					<a class="btn btn-primary" href="{{ route('two-factor.edit') }}">{{ __('Set up two-factor') }}</a>
+				</div>
+			</div>
+		@endif
 		@foreach($registersDue as $due)
 			<div class="alert alert-info" role="alert">
 				<div class="d-flex flex-wrap align-items-center gap-2">
