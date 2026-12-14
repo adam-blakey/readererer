@@ -68,6 +68,7 @@ class DashboardController extends Controller
             : collect();
 
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
+            ->forEnsembles($ensembles->modelKeys())
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
@@ -137,7 +138,7 @@ class DashboardController extends Controller
         $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
         $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
 
-        return TermDate::with('concert_ensembles')
+        return TermDate::with('concert_ensembles', 'excluded_ensembles')
             ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
             ->where('end_datetime', '>=', now()->subDay())
             ->orderBy('start_datetime')

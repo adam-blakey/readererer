@@ -46,7 +46,7 @@
                             @if ($td->is_concert)
                                 <span class="badge bg-primary text-primary-fg">{{ $td->concert_label }}</span>
                             @else
-                                <span class="badge bg-gray text-muted">{{ __('Rehearsal') }}</span>
+                                <span class="badge bg-gray text-muted">{{ $td->rehearsal_type_label }}</span>
                             @endif
                         </td>
                         @if ($show_setup_groups)

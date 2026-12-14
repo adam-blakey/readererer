@@ -33,7 +33,7 @@ class AttendanceController extends Controller
         $this->abortIfHidden($term);
 
         $term_dates = $term->term_dates
-            ->load('concert_ensembles')
+            ->load('concert_ensembles', 'excluded_ensembles')
             ->filter(fn (TermDate $term_date) => $term_date->appliesToEnsemble($ensemble))
             ->values()
             ->load(['setup_group.van_drivers', 'van_driver', 'location', 'term.location']);
@@ -120,7 +120,7 @@ class AttendanceController extends Controller
         $this->abortIfHidden($term);
 
         $members = $this->pollMembers($ensemble, $request->user())->get()->keyBy('id');
-        $term_dates = $term->term_dates->load('concert_ensembles')->filter(fn (TermDate $term_date) => $term_date->appliesToEnsemble($ensemble))->keyBy('id');
+        $term_dates = $term->term_dates->load('concert_ensembles', 'excluded_ensembles')->filter(fn (TermDate $term_date) => $term_date->appliesToEnsemble($ensemble))->keyBy('id');
         $changed = [];
         $replies = 0;
         $locked = 0;
