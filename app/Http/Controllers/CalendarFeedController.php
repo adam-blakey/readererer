@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\AttendanceStatus;
+use App\Enums\UserRole;
+use App\Features\CalendarFeeds;
+use App\Features\ConcertDayRehearsals;
+use App\Models\Ensemble;
+use App\Models\TermDate;
+use App\Models\User;
+use App\Support\ICalendar;
+use Closure;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
+
+/** Calendar subscriptions, opened by calendar apps through signed links rather than a login. */
+class CalendarFeedController extends Controller
+{
+    public function ensemble(Ensemble $ensemble): Response
+    {
+        abort_unless(CalendarFeeds::released(), 404);
+
+        $events = $this->dates(null)
+            ->filter->appliesToEnsemble($ensemble)
+            ->flatMap(fn (TermDate $termDate) => $this->events($termDate, $ensemble, fn (string $title) => $title));
+
+        return $this->calendar(__(':app: :name', ['app' => config('app.name'), 'name' => $ensemble->name]), $events);
+    }
+
+    /** Every date of the user's ensembles, each title starting with their reply. */
+    public function user(User $user): Response
+    {
+        abort_unless(CalendarFeeds::released() && $user->role !== UserRole::Ensemble, 404);
+
+        $ensembles = $user->ensembles()->shown()->get();
+        $dates = $this->dates($user);
+
+        $events = $ensembles->flatMap(fn (Ensemble $ensemble) => $dates
+            ->filter->appliesToEnsemble($ensemble)
+            ->flatMap(function (TermDate $termDate) use ($user, $ensemble, $ensembles) {
+                $status = ($user->latestAttendanceFor($termDate, $ensemble)?->status ?? AttendanceStatus::Unknown)->effective();
+                $reply = $status === AttendanceStatus::Unknown ? __('No reply') : $status->label();
+                $namesEnsemble = $ensembles->count() > 1 && ($termDate->custom_name !== null || ! $termDate->is_concert);
+
+                return $this->events($termDate, $ensemble, fn (string $title) => __(':reply: :title', [
+                    'reply' => $reply,
+                    'title' => $namesEnsemble ? __(':title (:ensemble)', ['title' => $title, 'ensemble' => $ensemble->short_label]) : $title,
+                ]));
+            }));
+
+        return $this->calendar(__(':app: :name', ['app' => config('app.name'), 'name' => $user->name]), $events);
+    }
+
+    private function dates(?User $user): Collection
+    {
+        return TermDate::with(['term.location', 'location', 'dress_code', 'concert_ensembles', 'setup_group'])
+            ->whereHas('term', fn ($query) => $query->visibleTo($user))
+            // shortcut: dates over a year old are left out to keep the feed small; calendars keep what they already fetched.
+            ->where('end_datetime', '>=', now()->subYear())
+            ->orderBy('start_datetime')
+            ->get();
+    }
+
+    /** The date itself, plus its arrival and the rehearsal before it when it has them. */
+    private function events(TermDate $termDate, Ensemble $ensemble, Closure $summary): array
+    {
+        $title = $termDate->custom_name ?? ($termDate->is_concert ? $termDate->concert_label : __('Rehearsal'));
+        $uid = "term-date-{$termDate->id}-ensemble-{$ensemble->id}";
+        $location = $termDate->inferred_location;
+        $details = [
+            'description' => $this->description($termDate),
+            'location' => collect([$location?->name, $location?->address])->filter()->implode(', '),
+            'url' => route('term-dates.show', $termDate),
+        ];
+
+        $events = [$details + [
+            'uid' => $uid,
+            'summary' => $summary($title),
+            'start' => $termDate->start_datetime,
+            'end' => $termDate->end_datetime,
+            'all_day' => $termDate->time_tbc,
+        ]];
+
+        if (! ConcertDayRehearsals::released()) {
+            return $events;
+        }
+
+        $at = fn (?string $time) => $time ? $termDate->start_datetime->copy()->setTimeFromTimeString($time) : null;
+
+        if ($arrival = $at($termDate->arrival_time)) {
+            $events[] = $details + [
+                'uid' => $uid.'-arrival',
+                'summary' => $summary(__('Arrival for :date', ['date' => $title])),
+                'start' => $arrival,
+                'end' => $arrival,
+            ];
+        }
+
+        if ($rehearsal = $at($termDate->rehearsal_start_time)) {
+            $events[] = $details + [
+                'uid' => $uid.'-rehearsal',
+                'summary' => $summary(__('Rehearsal before :date', ['date' => $title])),
+                'start' => $rehearsal,
+                'end' => $at($termDate->rehearsal_end_time) ?? $rehearsal->copy()->max($termDate->start_datetime),
+            ];
+        }
+
+        return $events;
+    }
+
+    private function description(TermDate $termDate): string
+    {
+        $dayTimes = ConcertDayRehearsals::released();
+
+        return collect([
+            $termDate->custom_name ? $termDate->schedule_label : null,
+            $dayTimes && $termDate->arrival_time ? __('Arrival: :time', ['time' => display_time($termDate->arrival_time)]) : null,
+            $dayTimes && $termDate->rehearsal_label ? __('Rehearsal: :time', ['time' => $termDate->rehearsal_label]) : null,
+            $termDate->dress_code ? __('Dress code: :name', ['name' => $termDate->dress_code->name]) : null,
+            config('app.readererer_setup_groups') && $termDate->setup_group ? __('Setup group: :name', ['name' => $termDate->setup_group->name]) : null,
+            filled($termDate->concert_order) ? __('Concert order:')."\n".$termDate->concert_order : null,
+            $termDate->description,
+            route('term-dates.show', $termDate),
+        ])->filter(fn (?string $line) => filled($line))->implode("\n\n");
+    }
+
+    private function calendar(string $name, iterable $events): Response
+    {
+        return response(ICalendar::render($name, $events), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="calendar.ics"',
+        ]);
+    }
+}

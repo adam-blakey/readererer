@@ -5,6 +5,7 @@ use App\Features\Search;
 use App\Features\TestReminders;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
+use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\ClaimAccountController;
 use App\Http\Controllers\ComposerController;
 use App\Http\Controllers\DashboardController;
@@ -48,6 +49,13 @@ Route::get('/emails/{emailRecipient:view_uuid}', EmailSnapshotController::class)
 
 Route::get('/manifest.webmanifest', ManifestController::class)
     ->name('manifest');
+
+Route::get('/calendar/ensembles/{ensemble}.ics', [CalendarFeedController::class, 'ensemble'])
+    ->name('calendar.ensemble')
+    ->middleware('signed');
+Route::get('/calendar/users/{user}.ics', [CalendarFeedController::class, 'user'])
+    ->name('calendar.user')
+    ->middleware('signed');
 
 Route::get('/', [DashboardController::class, 'index'])
     ->name('home')

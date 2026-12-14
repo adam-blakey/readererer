@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\CalendarFeeds;
 use App\Features\DashboardNotices;
 use App\Features\DashboardPolls;
 use App\Features\RegisterPrompt;
@@ -28,7 +29,7 @@ class DashboardController extends Controller
     use ShowEnsemble;
 
     /** Each notice's view is dashboard.notices.<name>. */
-    public const NOTICES = ['install-app'];
+    public const NOTICES = ['install-app', 'calendar'];
 
     public function index()
     {
@@ -53,6 +54,7 @@ class DashboardController extends Controller
             : null;
         $registersDue = $this->registersDue($user);
         [$dismissedNotices, $notices] = collect(Feature::active(DashboardNotices::class) ? self::NOTICES : [])
+            ->reject(fn (string $notice) => $notice === 'calendar' && ($ensembles->isEmpty() || ! Feature::active(CalendarFeeds::class)))
             ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
 
         if ($ensembles->isEmpty()) {

@@ -1,0 +1,119 @@
+<?php
+
+use App\Enums\AttendanceStatus;
+use App\Enums\UserRole;
+use App\Features\CalendarFeeds;
+use App\Features\ConcertDayRehearsals;
+use App\Features\DashboardNotices;
+use App\Models\Attendance;
+use App\Models\DressCode;
+use App\Models\Ensemble;
+use App\Models\Term;
+use App\Models\User;
+use App\Support\ICalendar;
+use Illuminate\Support\Facades\URL;
+use Laravel\Pennant\Feature;
+
+function enable_calendar_feeds(string ...$flags): void
+{
+    config(['app.readererer_feature_flags' => collect([CalendarFeeds::class, ...$flags])->mapWithKeys(fn (string $flag) => [$flag => ['enabled' => true]])->all()]);
+    Feature::flushCache();
+}
+
+/** The feed with its folded lines joined back up and its escaped commas restored. */
+function calendar_feed(string $url): string
+{
+    $response = test()->get($url)->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
+
+    return str_replace(["\r\n ", '\,'], ['', ','], $response->getContent());
+}
+
+function reply(User $member, $termDate, Ensemble $ensemble, AttendanceStatus $status): void
+{
+    Attendance::create(['user_id' => $member->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => $status, 'edit_user_id' => $member->id, 'edit_ip' => '127.0.0.1']);
+}
+
+test('an ensemble feed lists its rehearsals and concerts with their details, and the arrival and rehearsal before a concert', function () {
+    enable_calendar_feeds(ConcertDayRehearsals::class);
+    $ensemble = Ensemble::factory()->create(['name' => 'Wind Band', 'short_name' => null]);
+    $other = Ensemble::factory()->create(['name' => 'Big Band', 'short_name' => null]);
+    $rehearsal = make_term_date($term = Term::factory()->create());
+    $concert = make_term_date($term, $ensemble);
+    $concert->update(['arrival_time' => '18:00', 'rehearsal_start_time' => '18:15', 'rehearsal_end_time' => '18:45', 'dress_code_id' => DressCode::factory()->create(['name' => 'All black'])->id, 'concert_order' => 'March, Waltz']);
+    $otherConcert = make_term_date($term, $other);
+    $hidden = make_term_date(Term::factory()->create(['hidden' => true]));
+
+    $this->get(route('calendar.ensemble', $ensemble))->assertForbidden();
+    $feed = calendar_feed(URL::signedRoute('calendar.ensemble', $ensemble));
+
+    expect($feed)
+        ->toContain('X-WR-CALNAME:'.config('app.name').': Wind Band')
+        ->toContain("UID:term-date-{$rehearsal->id}-ensemble-{$ensemble->id}@")
+        ->toContain('SUMMARY:Rehearsal')
+        ->toContain('SUMMARY:Concert (Wind Band)')
+        ->toContain('SUMMARY:Arrival for Concert (Wind Band)')
+        ->toContain('SUMMARY:Rehearsal before Concert (Wind Band)')
+        ->toContain('DTSTART:'.$concert->start_datetime->copy()->setTime(18, 15)->utc()->format('Ymd\THis\Z'))
+        ->toContain('DTEND:'.$concert->start_datetime->copy()->setTime(18, 45)->utc()->format('Ymd\THis\Z'))
+        ->toContain('Dress code: All black')
+        ->toContain('Concert order:\nMarch, Waltz')
+        ->toContain('URL:'.route('term-dates.show', $concert))
+        ->not->toContain("term-date-{$otherConcert->id}-")
+        ->not->toContain("term-date-{$hidden->id}-");
+});
+
+test('a member\'s feed covers all their ensembles and starts each title with their latest reply', function () {
+    enable_calendar_feeds();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $wind = Ensemble::factory()->create(['short_name' => 'WB']));
+    join_ensemble($member, $big = Ensemble::factory()->create(['short_name' => 'BB']));
+    $rehearsal = make_term_date($term = Term::factory()->create());
+    $concert = make_term_date($term, $big);
+    reply($member, $rehearsal, $wind, AttendanceStatus::NotAttending);
+    reply($member, $rehearsal, $wind, AttendanceStatus::Attending);
+    reply($member, $concert, $big, AttendanceStatus::NotAttending);
+
+    $feed = calendar_feed(URL::signedRoute('calendar.user', $member));
+
+    expect($feed)
+        ->toContain('SUMMARY:Attending: Rehearsal (WB)')
+        ->toContain('SUMMARY:No reply: Rehearsal (BB)')
+        ->toContain('SUMMARY:Not attending: Concert (BB)'."\r\n")
+        ->not->toContain('Concert (BB) (');
+});
+
+test('feeds are not found while the flag is off, and shared logins have no personal feed', function () {
+    $ensemble = Ensemble::factory()->create();
+    $this->get(URL::signedRoute('calendar.ensemble', $ensemble))->assertNotFound();
+
+    enable_calendar_feeds();
+    $this->get(URL::signedRoute('calendar.user', make_user(UserRole::Ensemble, ['email' => null])))->assertNotFound();
+});
+
+test('members see their own feed on the dashboard, and shared logins their ensemble\'s', function () {
+    enable_calendar_feeds(DashboardNotices::class);
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble = Ensemble::factory()->create());
+    $login = make_user(UserRole::Ensemble, ['email' => null]);
+    join_ensemble($login, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Member))->get('/dashboard')->assertDontSee('Add your rehearsals and concerts to your calendar');
+    $this->actingAs($member)->get('/dashboard')
+        ->assertSee('Add your rehearsals and concerts to your calendar')
+        ->assertSee(e(URL::signedRoute('calendar.user', $member)), false)
+        ->assertSee('calendar.google.com', false);
+    $this->actingAs($login)->get('/dashboard')
+        ->assertSee(e(URL::signedRoute('calendar.ensemble', $ensemble)), false)
+        ->assertDontSee('calendar/users', false);
+});
+
+test('long lines are folded at 75 octets without splitting a character', function () {
+    $ics = ICalendar::render('Feed', [[
+        'uid' => 'one', 'summary' => str_repeat('é', 100).'; a, b', 'start' => now(), 'end' => now(),
+    ]]);
+
+    foreach (explode("\r\n", $ics) as $line) {
+        expect(strlen($line))->toBeLessThanOrEqual(75)->and(mb_check_encoding($line, 'UTF-8'))->toBeTrue();
+    }
+    expect(str_replace("\r\n ", '', $ics))->toContain('SUMMARY:'.str_repeat('é', 100).'\; a\, b');
+});
