@@ -79,7 +79,7 @@ class CalendarFeedController extends Controller
         $uid = "term-date-{$termDate->id}-ensemble-{$ensemble->id}";
         $location = $termDate->inferred_location;
         $details = [
-            'description' => $this->description($termDate),
+            'description' => $this->description($termDate, $ensemble),
             'location' => collect([$location?->name, $location?->address])->filter()->implode(', '),
             'url' => route('term-dates.show', $termDate),
         ];
@@ -119,7 +119,7 @@ class CalendarFeedController extends Controller
         return $events;
     }
 
-    private function description(TermDate $termDate): string
+    private function description(TermDate $termDate, Ensemble $ensemble): string
     {
         $dayTimes = ConcertDayRehearsals::released();
 
@@ -132,6 +132,7 @@ class CalendarFeedController extends Controller
             filled($termDate->concert_order) ? __('Concert order:')."\n".$termDate->concert_order : null,
             $termDate->description,
             route('term-dates.show', $termDate),
+            __('Update your reply: :url', ['url' => route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $termDate->term]).'#date-'.$termDate->id]),
         ])->filter(fn (?string $line) => filled($line))->implode("\n\n");
     }
 

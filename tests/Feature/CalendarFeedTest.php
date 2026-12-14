@@ -58,6 +58,7 @@ test('an ensemble feed lists its rehearsals and concerts with their details, and
         ->toContain('DTEND:'.$concert->start_datetime->copy()->setTime(18, 45)->utc()->format('Ymd\THis\Z'))
         ->toContain('Dress code: All black')
         ->toContain('Concert order:\nMarch, Waltz')
+        ->toContain('Update your reply: '.route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]).'#date-'.$concert->id)
         ->toContain('URL:'.route('term-dates.show', $concert))
         ->not->toContain("term-date-{$otherConcert->id}-")
         ->not->toContain("term-date-{$hidden->id}-");
@@ -79,6 +80,8 @@ test('a member\'s feed covers all their ensembles and starts each title with the
     expect($feed)
         ->toContain('SUMMARY:Attending: Rehearsal (WB)')
         ->toContain('SUMMARY:No reply: Rehearsal (BB)')
+        ->toContain(route('attendance.poll.show', ['ensemble' => $big, 'term' => $term]).'#date-'.$rehearsal->id)
+        ->toContain(route('attendance.poll.show', ['ensemble' => $wind, 'term' => $term]).'#date-'.$rehearsal->id)
         ->toContain('SUMMARY:Not attending: Concert (BB)'."\r\n")
         ->not->toContain('Concert (BB) (');
 });
