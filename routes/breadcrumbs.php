@@ -87,6 +87,11 @@ Breadcrumbs::for('settings.monitoring.logs', function (BreadcrumbTrail $trail) {
     $trail->push(__('Application log'), route('settings.monitoring.logs'));
 });
 
+Breadcrumbs::for('settings.test-reminder.create', function (BreadcrumbTrail $trail) {
+    $trail->parent('settings.edit');
+    $trail->push(__('Test reminder'), route('settings.test-reminder.create'));
+});
+
 Breadcrumbs::for('feature-flags.edit', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Feature flags'), route('feature-flags.edit'));

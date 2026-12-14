@@ -128,6 +128,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit')->can('view.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
+    Route::get('/settings/test-reminder', [SettingController::class, 'testReminder'])->name('settings.test-reminder.create')->can('edit.settings')->middleware(EnsureFeaturesAreActive::using(TestReminders::class));
     Route::post('/settings/test-reminder', [SettingController::class, 'scheduleTestReminder'])->name('settings.test-reminder')->can('edit.settings')->middleware(EnsureFeaturesAreActive::using(TestReminders::class));
     Route::get('/settings/monitoring', [MonitoringController::class, 'index'])->name('settings.monitoring')->can('edit.settings');
     Route::get('/settings/monitoring/logs', [MonitoringController::class, 'logs'])->name('settings.monitoring.logs')->can('edit.settings');

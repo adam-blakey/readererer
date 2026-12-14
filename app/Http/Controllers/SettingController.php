@@ -29,8 +29,6 @@ class SettingController extends Controller
                 ->sortByDesc(fn ($backup) => $backup->date())
                 ->first(),
             'checks' => Gate::allows('edit.settings') ? SystemChecks::all() : [],
-            'test_reminder' => Cache::get(SendReminders::TEST_REMINDER),
-            'test_reminder_result' => Cache::get(SendReminders::TEST_REMINDER_RESULT),
             'switch_groups' => self::switchGroups(),
         ]);
     }
@@ -114,6 +112,15 @@ class SettingController extends Controller
         return redirect()->route('settings.edit')->with('status', __('Settings saved.'));
     }
 
+    public function testReminder()
+    {
+        return view('settings.test-reminder', [
+            'page_name' => __('Test reminder'),
+            'test_reminder' => Cache::get(SendReminders::TEST_REMINDER),
+            'test_reminder_result' => Cache::get(SendReminders::TEST_REMINDER_RESULT),
+        ]);
+    }
+
     public function scheduleTestReminder(Request $request)
     {
         $validated = $request->validate([
@@ -124,7 +131,7 @@ class SettingController extends Controller
 
         Cache::forever(SendReminders::TEST_REMINDER, ['at' => $at->toIso8601String(), 'email' => $validated['test_reminder_email']]);
 
-        return redirect()->route('settings.edit')
+        return redirect()->route('settings.test-reminder.create')
             ->with('status', __('Test reminder to :email scheduled for :time.', ['email' => $validated['test_reminder_email'], 'time' => $at->format('j F Y, '.time_format())]));
     }
 }
