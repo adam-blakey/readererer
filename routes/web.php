@@ -32,11 +32,14 @@ use App\Http\Controllers\TermDateController;
 use App\Http\Controllers\TermDateNotificationController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
+use App\Http\Middleware\PreventRequestForgery;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\RegisterEntry;
 use App\Models\Term;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::get('/health', HealthCheckController::class)
@@ -50,9 +53,11 @@ Route::get('/emails/{emailRecipient:view_uuid}', EmailSnapshotController::class)
 Route::get('/manifest.webmanifest', ManifestController::class)
     ->name('manifest');
 
+// Calendar apps never send the cookie back, so a session would only add a row per poll.
 Route::get('/calendar/{token}.ics', CalendarFeedController::class)
     ->name('calendar.feed')
-    ->whereUuid('token');
+    ->whereUuid('token')
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
 
 Route::get('/', [DashboardController::class, 'index'])
     ->name('home')

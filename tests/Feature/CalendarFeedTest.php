@@ -11,6 +11,7 @@ use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\User;
 use App\Support\ICalendar;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
@@ -94,6 +95,17 @@ test('a feed link is a random token that stays the same, and anything else is no
     $this->get(calendar_feed_url($login = Ensemble::factory()->create()->sharedLogin()))->assertOk();
     expect(calendar_feed_url($login))->not->toBe($url);
     $this->get('/calendar/'.$member->id.'.ics')->assertNotFound();
+});
+
+test('a feed request starts no session and sets no cookie, whether it is found or not', function () {
+    enable_calendar_feeds();
+    $url = calendar_feed_url(make_user(UserRole::Member));
+    config(['session.driver' => 'database']);
+
+    foreach ([$this->get($url)->assertOk(), $this->get('/calendar/'.Str::uuid().'.ics')->assertNotFound()] as $response) {
+        expect($response->headers->getCookies())->toBe([]);
+    }
+    expect(DB::table('sessions')->count())->toBe(0);
 });
 
 test('feeds are not found while the flag is off', function () {
