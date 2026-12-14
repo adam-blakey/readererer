@@ -75,27 +75,28 @@
 							<h3 class="card-title">{{ __('Details') }}</h3>
 						</div>
 						<div class="card-body">
-							<div class="datagrid">
+							<div class="row row-cols-1 row-cols-md-3 g-4">
 								@if ($show_day_times && $term_date->arrival_time)
-									<div class="datagrid-item">
+									<div class="col">
 										<div class="datagrid-title"><x-icon name="door-enter" /> {{ __('Arrival') }}</div>
 										<div class="datagrid-content">{{ display_time($term_date->arrival_time) }}</div>
 									</div>
 								@endif
 								@if ($show_day_times && $term_date->rehearsal_label)
-									<div class="datagrid-item">
+									<div class="col">
 										<div class="datagrid-title"><x-icon name="music" /> {{ __('Rehearsal') }}</div>
 										<div class="datagrid-content">{{ $term_date->rehearsal_label }}</div>
 									</div>
 								@endif
 								@if ($term_date->description)
-									<div class="datagrid-item">
+									<div class="col">
 										<div class="datagrid-title"><x-icon name="align-left" /> {{ __('Description') }}</div>
 										<div class="datagrid-content">{!! nl2br(e($term_date->description)) !!}</div>
 									</div>
 								@endif
+								<div class="w-100 mt-0"></div>
 								@if ($term_date->dress_code)
-									<div class="datagrid-item">
+									<div class="col">
 										<div class="datagrid-title"><x-icon name="shirt" /> {{ __('Dress code') }}</div>
 										<div class="datagrid-content">
 											<strong>{{ $term_date->dress_code->name }}</strong>
@@ -106,7 +107,7 @@
 									</div>
 								@endif
 								@if ($term_date->concert_order)
-									<div class="datagrid-item">
+									<div class="col">
 										<div class="datagrid-title"><x-icon name="list-numbers" /> {{ __('Concert order') }}</div>
 										<div class="datagrid-content">{!! nl2br(e($term_date->concert_order)) !!}</div>
 									</div>
