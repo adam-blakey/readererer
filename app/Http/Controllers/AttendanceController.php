@@ -132,8 +132,8 @@ class AttendanceController extends Controller
         if (config('app.readererer_depping')) {
             $request->validate(collect($request->keys())
                 ->filter(fn (string $key) => preg_match('/^status-t\d+m\d+$/', $key) && $request->input($key) == AttendanceStatus::Depping->value)
-                ->mapWithKeys(fn (string $key) => ['dep-'.substr($key, strlen('status-')) => ['required', 'string', 'max:255']])
-                ->all(), ['required' => __('Enter the name of each dep.')]);
+                ->mapWithKeys(fn (string $key) => ['dep-'.substr($key, strlen('status-')) => ['nullable', 'string', 'max:255']])
+                ->all());
         }
 
         foreach ($request->except('_token') as $key => $value) {

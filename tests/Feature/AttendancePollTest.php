@@ -481,7 +481,7 @@ test('with depping off, a dep reply is ignored and earlier deps show as attendin
         ->assertSee('data-original-value="1"', false);
 });
 
-test('a dep reply needs the dep\'s name, and nothing is saved without it', function (?string $name) {
+test('a dep reply can leave out the dep\'s name', function (?string $name) {
     config(['app.readererer_depping' => true]);
 
     $ensemble = Ensemble::factory()->create();
@@ -493,18 +493,18 @@ test('a dep reply needs the dep\'s name, and nothing is saved without it', funct
     ]);
     $member = make_user(UserRole::Member);
     join_ensemble($member, $ensemble);
-    $poll = route('attendance.poll.show', ['ensemble' => $ensemble->slug, 'term' => $term->slug]);
 
-    $this->actingAs($member)->from($poll)->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), array_filter([
+    $this->actingAs($member)->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), array_filter([
         "status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Depping->value,
         "dep-t{$termDate->id}m{$member->id}" => $name,
     ], fn ($value) => $value !== null))
-        ->assertRedirect($poll)
-        ->assertSessionHasErrors(["dep-t{$termDate->id}m{$member->id}" => 'Enter the name of each dep.']);
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
 
-    expect(Attendance::count())->toBe(0);
-
-    $this->get($poll)->assertSee('Enter the name of each dep.');
+    expect(Attendance::sole())
+        ->status->toBe(AttendanceStatus::Depping)
+        ->dep_name->toBeNull()
+        ->status_text->toBe('Sending a dep');
 })->with(['missing' => [null], 'blank' => ['   ']]);
 
 function poll_url(Ensemble $ensemble, Term $term, array $query = []): string
