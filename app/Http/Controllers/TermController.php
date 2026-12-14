@@ -76,7 +76,7 @@ class TermController extends Controller
     {
         $single = single_ensemble();
         if (is_array($request->input('term_dates'))) {
-            $request->merge(['term_dates' => normalise_row_times($request->input('term_dates'), TermDate::DAY_TIMES)]);
+            $request->merge(['term_dates' => normalise_date_types(normalise_row_times($request->input('term_dates'), TermDate::DAY_TIMES))]);
         }
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -89,11 +89,12 @@ class TermController extends Controller
             'term_dates.*.name' => 'nullable|string|max:255',
             'term_dates.*.start_datetime' => 'required|date',
             'term_dates.*.end_datetime' => 'required|date',
-            'term_dates.*.ensemble_ids' => 'array',
+            'term_dates.*.type' => 'required|in:rehearsal,concert',
+            'term_dates.*.ensemble_ids' => 'required_if:term_dates.*.type,concert|array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
             'term_dates.*.rehearsal_ensemble_options' => 'array',
             'term_dates.*.rehearsal_ensemble_options.*' => 'integer|exists:ensembles,id',
-            'term_dates.*.rehearsal_ensemble_ids' => 'exclude_with:term_dates.*.ensemble_ids|required_with:term_dates.*.rehearsal_ensemble_options|array',
+            'term_dates.*.rehearsal_ensemble_ids' => 'required_with:term_dates.*.rehearsal_ensemble_options|array',
             'term_dates.*.rehearsal_ensemble_ids.*' => 'integer|exists:ensembles,id',
             'term_dates.*.setup_group_id' => 'nullable|integer|exists:setup_groups,id',
             'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
@@ -106,7 +107,10 @@ class TermController extends Controller
             'term_dates.*.arrival_time' => 'nullable|date_format:H:i',
             'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
             'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
-        ], ['term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.')]);
+        ], [
+            'term_dates.*.ensemble_ids.required_if' => __('Tick at least one ensemble for the concert.'),
+            'term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.'),
+        ]);
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
             $term = Term::create(Arr::only($validated, ['name', 'slug', 'location_id', 'hidden']));
@@ -238,12 +242,14 @@ class TermController extends Controller
 
             $termDate->concert_ensembles()->sync($row['ensemble_ids'] ?? []);
 
-            // Only the ensembles shown on the form change; a concert leaves none out.
-            if (Feature::active(RehearsalEnsembles::class) && isset($row['rehearsal_ensemble_options'])) {
+            // A concert leaves none out; a rehearsal changes only the ensembles shown on the form.
+            if ($row['type'] === 'concert') {
+                $termDate->excluded_ensembles()->detach();
+            } elseif (Feature::active(RehearsalEnsembles::class) && isset($row['rehearsal_ensemble_options'])) {
                 $options = array_map('intval', $row['rehearsal_ensemble_options']);
                 $unticked = array_diff($options, array_map('intval', $row['rehearsal_ensemble_ids'] ?? []));
                 $unchanged = array_diff($termDate->excluded_ensembles()->pluck('ensembles.id')->all(), $options);
-                $termDate->excluded_ensembles()->sync(empty($row['ensemble_ids']) ? [...$unchanged, ...$unticked] : []);
+                $termDate->excluded_ensembles()->sync([...$unchanged, ...$unticked]);
             }
         }
     }

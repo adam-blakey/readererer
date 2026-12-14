@@ -1,6 +1,8 @@
 {{-- One term date in the term form; also rendered with $i = '__INDEX__' as the template that "Add date" and "Duplicate" clone. --}}
 @php
     $selectedEnsembles = collect($date['ensemble_ids'] ?? [])->map(fn ($id) => (int) $id);
+    $type = $date['type'] ?? ($selectedEnsembles->isEmpty() ? 'rehearsal' : 'concert');
+    $origType = $orig?->is_concert ? 'concert' : 'rehearsal';
     $selectedSetupGroup = $date['setup_group_id'] ?? null;
     $selectedVanDriver = $date['van_driver_id'] ?? null;
     $selectedLocation = $date['location_id'] ?? null;
@@ -83,49 +85,58 @@
                         </div>
                     @endfeature
                     <div class="col-12">
-                        @if ($single_ensemble)
-                            <label class="form-label">{{ __('Type') }}</label>
-                            <label class="form-check">
-                                <input class="form-check-input" name="term_dates[{{ $i }}][ensemble_ids][]" type="checkbox" value="{{ $single_ensemble->id }}" data-initial="{{ $orig?->is_concert ? '1' : '' }}" @checked($selectedEnsembles->isNotEmpty())>
-                                <span class="form-check-label">{{ __('Concert') }}</span>
-                            </label>
-                            <small class="form-hint">{{ __('Leave unticked for a rehearsal') }}</small>
-                        @else
-                            <div class="form-label">{{ __('Concert ensembles') }}</div>
-                            <div class="form-selectgroup">
-                                @foreach ($ensembles as $ens)
-                                    <label class="form-selectgroup-item">
-                                        <input class="form-selectgroup-input" name="term_dates[{{ $i }}][ensemble_ids][]" type="checkbox" value="{{ $ens->id }}" data-initial="{{ $orig?->concert_ensembles->contains($ens) ? '1' : '' }}" @checked($selectedEnsembles->contains($ens->id))>
-                                        <span class="form-selectgroup-label">{{ $ens->name }}</span>
+                        <div class="row g-3">
+                            <fieldset class="col-sm-auto">
+                                <legend class="form-label">{{ __('Type') }}</legend>
+                                @foreach (['rehearsal' => __('Rehearsal'), 'concert' => __('Concert')] as $value => $label)
+                                    <label class="form-check">
+                                        <input class="form-check-input" name="term_dates[{{ $i }}][type]" type="radio" value="{{ $value }}" data-initial="{{ $origType === $value ? '1' : '' }}" @checked($type === $value)>
+                                        <span class="form-check-label">{{ $label }}</span>
                                     </label>
                                 @endforeach
-                            </div>
-                            <small class="form-hint">{{ __('Tick none for a rehearsal') }}</small>
-                        @endif
-                    </div>
-                    @if (! $single_ensemble)
-                        @feature(\App\Features\RehearsalEnsembles::class)
-                            @php($rehearsalEnsembles = collect($date['rehearsal_ensemble_ids'] ?? (isset($date['rehearsal_ensemble_options']) ? [] : $ensembles->reject(fn ($ens) => $orig?->excluded_ensembles->contains($ens))->modelKeys()))->map(fn ($id) => (int) $id))
-                            <div @class(['col-12 rehearsal-ensembles', 'd-none' => $selectedEnsembles->isNotEmpty()])>
-                                <div class="form-label">{{ __('Rehearsal ensembles') }}</div>
-                                @foreach ($ensembles as $ens)
-                                    <input name="term_dates[{{ $i }}][rehearsal_ensemble_options][]" type="hidden" value="{{ $ens->id }}">
-                                @endforeach
-                                <div class="form-selectgroup">
-                                    @foreach ($ensembles as $ens)
-                                        <label class="form-selectgroup-item">
-                                            <input class="form-selectgroup-input" name="term_dates[{{ $i }}][rehearsal_ensemble_ids][]" type="checkbox" value="{{ $ens->id }}" data-initial="{{ $orig?->excluded_ensembles->contains($ens) ? '' : '1' }}" @checked($rehearsalEnsembles->contains($ens->id))>
-                                            <span class="form-selectgroup-label">{{ $ens->name }}</span>
-                                        </label>
-                                    @endforeach
+                            </fieldset>
+                            @if (! $single_ensemble)
+                                <div @class(['col-sm concert-ensembles', 'd-none' => $type !== 'concert'])>
+                                    <div class="form-label">{{ __('Concert ensembles') }}</div>
+                                    <div class="form-selectgroup">
+                                        @foreach ($ensembles as $ens)
+                                            <label class="form-selectgroup-item">
+                                                <input class="form-selectgroup-input" name="term_dates[{{ $i }}][ensemble_ids][]" type="checkbox" value="{{ $ens->id }}" data-initial="{{ $orig?->concert_ensembles->contains($ens) ? '1' : '' }}" @checked($selectedEnsembles->contains($ens->id))>
+                                                <span class="form-selectgroup-label">{{ $ens->name }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    @error('term_dates.'.$i.'.ensemble_ids')
+                                        <x-forms.input-error :messages="$message" />
+                                    @enderror
                                 </div>
-                                <small class="form-hint">{{ __('Untick the ensembles not at this rehearsal') }}</small>
-                                @error('term_dates.'.$i.'.rehearsal_ensemble_ids')
-                                    <x-forms.input-error :messages="$message" />
-                                @enderror
-                            </div>
-                        @endfeature
-                    @endif
+                                <div @class(['col-sm rehearsal-ensembles', 'd-none' => $type !== 'rehearsal'])>
+                                    @feature(\App\Features\RehearsalEnsembles::class)
+                                        @php($rehearsalEnsembles = collect($date['rehearsal_ensemble_ids'] ?? (isset($date['rehearsal_ensemble_options']) ? [] : $ensembles->reject(fn ($ens) => $orig?->excluded_ensembles->contains($ens))->modelKeys()))->map(fn ($id) => (int) $id))
+                                        <div class="form-label">{{ __('Rehearsal ensembles') }}</div>
+                                        @foreach ($ensembles as $ens)
+                                            <input name="term_dates[{{ $i }}][rehearsal_ensemble_options][]" type="hidden" value="{{ $ens->id }}">
+                                        @endforeach
+                                        <div class="form-selectgroup">
+                                            @foreach ($ensembles as $ens)
+                                                <label class="form-selectgroup-item">
+                                                    <input class="form-selectgroup-input" name="term_dates[{{ $i }}][rehearsal_ensemble_ids][]" type="checkbox" value="{{ $ens->id }}" data-initial="{{ $orig?->excluded_ensembles->contains($ens) ? '' : '1' }}" @checked($rehearsalEnsembles->contains($ens->id))>
+                                                    <span class="form-selectgroup-label">{{ $ens->name }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        <small class="form-hint">{{ __('Untick the ensembles not at this rehearsal') }}</small>
+                                        @error('term_dates.'.$i.'.rehearsal_ensemble_ids')
+                                            <x-forms.input-error :messages="$message" />
+                                        @enderror
+                                    @else
+                                        <div class="form-label">{{ __('Ensembles') }}</div>
+                                        <div class="text-secondary">{{ __('A rehearsal is for every ensemble.') }}</div>
+                                    @endfeature
+                                </div>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="col-lg-5">

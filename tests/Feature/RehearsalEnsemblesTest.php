@@ -55,6 +55,29 @@ test('a rehearsal must keep at least one ensemble, unless it is a concert, which
     expect($date->excluded_ensembles()->exists())->toBeFalse();
 });
 
+test('a date is either a rehearsal or a concert, whichever ensembles are ticked', function () {
+    [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
+    $term = Term::factory()->create();
+    $date = make_term_date($term, $wind);
+
+    save_rehearsal($term, $date, ['type' => 'concert', 'rehearsal_ensemble_options' => [$wind->id, $brass->id], 'rehearsal_ensemble_ids' => [$wind->id]])
+        ->assertSessionHasErrors('term_dates.0.ensemble_ids');
+
+    save_rehearsal($term, $date, ['type' => 'rehearsal', 'ensemble_ids' => [$wind->id], 'rehearsal_ensemble_options' => [$wind->id, $brass->id], 'rehearsal_ensemble_ids' => [$wind->id]])
+        ->assertSessionHasNoErrors();
+
+    $date->refresh();
+    expect($date->is_concert)->toBeFalse();
+    expect($date->excluded_ensembles->modelKeys())->toBe([$brass->id]);
+
+    save_rehearsal($term, $date, ['type' => 'concert', 'ensemble_ids' => [$brass->id], 'rehearsal_ensemble_options' => [$wind->id, $brass->id]])
+        ->assertSessionHasNoErrors();
+
+    $date->refresh();
+    expect($date->concert_ensembles->modelKeys())->toBe([$brass->id]);
+    expect($date->excluded_ensembles)->toBeEmpty();
+});
+
 test('the form unticks left-out ensembles, and with the flag off neither the form nor the dates use them', function () {
     [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
     $term = Term::factory()->create();

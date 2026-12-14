@@ -300,7 +300,6 @@
     "Latest date": "Latest date",
     "Latitude": "Latitude",
     "Leave empty to start straight away.": "Leave empty to start straight away.",
-    "Leave unticked for a rehearsal": "Leave unticked for a rehearsal",
     "Leaves dates that have finished out of the poll.": "Leaves dates that have finished out of the poll.",
     "Lets members clear their poll reply once they have given one.": "Lets members clear their poll reply once they have given one.",
     "Lets members log in with the Google account that has their email address. :create of type Web application in the Google Cloud console and add :url as an authorised redirect URI. To change a client you already have, open it from the :clients.": "Lets members log in with the Google account that has their email address. :create of type Web application in the Google Cloud console and add :url as an authorised redirect URI. To change a client you already have, open it from the :clients.",
@@ -890,7 +889,6 @@
     "Van driver: :name": "Van driver: :name",
     "That is more than :count dates. Choose a shorter range.": "That is more than :count dates. Choose a shorter range.",
     "The last date must be on or after the first.": "The last date must be on or after the first.",
-    "Tick none for a rehearsal": "Tick none for a rehearsal",
     "Term details": "Term details",
     "New": "New",
     "Backups": "Backups",
@@ -1060,5 +1058,7 @@
     "Rehearsal (without :ensembles)": "Rehearsal (without :ensembles)",
     "Untick the ensembles not at this rehearsal": "Untick the ensembles not at this rehearsal",
     "Tick at least one ensemble for the rehearsal.": "Tick at least one ensemble for the rehearsal.",
-    "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has.": "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has."
+    "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has.": "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has.",
+    "Tick at least one ensemble for the concert.": "Tick at least one ensemble for the concert.",
+    "A rehearsal is for every ensemble.": "A rehearsal is for every ensemble."
 }

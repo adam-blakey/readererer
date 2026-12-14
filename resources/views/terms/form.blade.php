@@ -31,7 +31,7 @@
 							<h2 class="mb-0 card-heading">{{ __('Term details') }}</h2>
 						</div>
 						<div class="card-body">
-							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.location_tbc', 'term_dates.*.rehearsal_ensemble_ids', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
+							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.location_tbc', 'term_dates.*.ensemble_ids', 'term_dates.*.rehearsal_ensemble_ids', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
 
 							<form action="{{ $form_route }}" id="term-edit-form" method="POST" data-dirty-check data-default-label="{{ __('Default: :location') }}" data-tbc-label="{{ __('TBC') }}">
 								@csrf
@@ -149,6 +149,7 @@
 														'name' => $d->name,
 														'start_datetime' => $d->start_datetime?->format('Y-m-d\TH:i'),
 														'end_datetime' => $d->end_datetime?->format('Y-m-d\TH:i'),
+														'type' => $d->is_concert ? 'concert' : 'rehearsal',
 														'ensemble_ids' => $d->concert_ensembles->modelKeys(),
 														'setup_group_id' => $d->setup_group_id,
 														'van_driver_id' => $d->van_driver_id,
@@ -217,7 +218,7 @@
 			}
 
 			function valueOf(input) {
-				if (input.type === 'checkbox') {
+				if (input.type === 'checkbox' || input.type === 'radio') {
 					return input.checked ? '1' : '';
 				}
 				if (input.multiple) {
@@ -304,13 +305,14 @@
 			function summarise(row) {
 				const ensembles = Array.from(row.querySelectorAll('[name$="[ensemble_ids][]"]:checked'), input => input.closest('label').textContent.trim());
 				const leftOut = Array.from(row.querySelectorAll('[name$="[rehearsal_ensemble_ids][]"]:not(:checked)'), input => input.closest('label').textContent.trim());
-				row.querySelector('.rehearsal-ensembles')?.classList.toggle('d-none', ensembles.length > 0);
-				const isSingle = row.querySelector('.form-selectgroup') === null;
+				const isConcert = row.querySelector('[name$="[type]"]:checked')?.value === 'concert';
+				row.querySelector('.concert-ensembles')?.classList.toggle('d-none', !isConcert);
+				row.querySelector('.rehearsal-ensembles')?.classList.toggle('d-none', isConcert);
 				const vanDriver = field(row, '[van_driver_id]');
 				const name = field(row, '[name]')?.value.trim();
 				const parts = [
 					name ? scheduleLabel(row) : '',
-					ensembles.length === 0 ? (leftOut.length === 0 ? labels.rehearsal : labels.rehearsal_without.replace(':ensembles', leftOut.join(', '))) : (isSingle ? labels.concert : `${labels.concert}: ${ensembles.join(', ')}`),
+					isConcert ? (ensembles.length === 0 ? labels.concert : `${labels.concert}: ${ensembles.join(', ')}`) : (leftOut.length === 0 ? labels.rehearsal : labels.rehearsal_without.replace(':ensembles', leftOut.join(', '))),
 					field(row, '[location_tbc]')?.checked ? labels.tbc : field(row, '[location_id]').selectedOptions[0]?.text,
 					selectedText(field(row, '[setup_group_id]')),
 					vanDriver?.value ? labels.van_driver.replace(':name', selectedText(vanDriver)) : '',
@@ -336,10 +338,11 @@
 				// The template has no hidden id, so the duplicate is saved as a new term date.
 				row.querySelectorAll('[name]').forEach(el => {
 					const suffix = el.name.replace(/^term_dates\[[^\]]+\]/, '');
-					const source = suffix ? sourceRow.querySelector(`[name$="${suffix}"]${el.type === 'checkbox' ? `[value="${el.value}"]` : ''}`) : null;
+					const checkable = el.type === 'checkbox' || el.type === 'radio';
+					const source = suffix ? sourceRow.querySelector(`[name$="${suffix}"]${checkable ? `[value="${el.value}"]` : ''}`) : null;
 					if (source && source.multiple) {
 						Array.from(el.options).forEach(option => option.selected = source.querySelector(`option[value="${option.value}"]`)?.selected ?? false);
-					} else if (source && source.type === 'checkbox') {
+					} else if (source && checkable) {
 						el.checked = source.checked;
 					} else if (source && source.type !== 'hidden') {
 						el.value = source.value;
