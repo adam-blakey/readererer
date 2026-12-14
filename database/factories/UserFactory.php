@@ -63,9 +63,16 @@ class UserFactory extends Factory
      */
     protected function uniqueValue(string $column, callable $generate, array $excluded = []): string
     {
+        // A batch such as factory(10)->create() makes every model before inserting any, so the database alone misses repeats within it.
+        static $generated = [];
+
         do {
             $value = $generate();
-        } while (in_array(strtolower($value), $excluded, true) || User::withTrashed()->where($column, $value)->exists());
+        } while (in_array(strtolower($value), $excluded, true)
+            || isset($generated[$column][strtolower($value)])
+            || User::withTrashed()->where($column, $value)->exists());
+
+        $generated[$column][strtolower($value)] = true;
 
         return $value;
     }
