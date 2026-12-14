@@ -74,10 +74,18 @@ class EmailLog extends Model
         return $this->recipients->contains('status', EmailStatus::Sent);
     }
 
-    /** Recipients whose copy failed, who a resend should reach. */
+    /** Recipients whose copy failed and whom no later send of this email for the date has reached, who a resend should reach. */
     public function failedRecipients(): HasMany
     {
-        return $this->recipients()->where('status', EmailStatus::Failed);
+        return $this->recipients()
+            ->where('status', EmailStatus::Failed)
+            ->whereNotIn('user_id', EmailRecipient::select('user_id')
+                ->whereNotNull('user_id')
+                ->where('status', EmailStatus::Sent)
+                ->whereHas('emailLog', fn (Builder $query) => $query
+                    ->where('id', '>', $this->id)
+                    ->where('mailable_class', $this->mailable_class)
+                    ->where('term_date_id', $this->term_date_id)));
     }
 
     /** A fresh mailable of this type, or null for types that cannot be rebuilt from the date alone. */

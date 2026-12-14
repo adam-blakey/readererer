@@ -52,6 +52,21 @@ test('only admins can resend notifications', function () {
     $this->actingAs(make_user(UserRole::Moderator))->post(route('notifications.resend', $log))->assertForbidden();
 });
 
+test('a failed notification stops offering a resend once a resend reaches its failed recipients', function () {
+    Mail::fake();
+    config(['app.readererer_van_drivers' => true]);
+    $log = failed_van_driver_log();
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->post(route('notifications.resend', $log))->assertSessionHas('status');
+
+    expect($log->failedRecipients()->count())->toBe(0);
+    $this->actingAs($admin)->get(route('notifications.index'))->assertDontSee(__('Resend to failed recipients'));
+
+    $this->actingAs($admin)->post(route('notifications.resend', $log))->assertSessionHas('warning', __('This notification cannot be resent.'));
+    Mail::assertSent(VanDriverReminderMail::class, 1);
+});
+
 test('a resend that fails again reports the failure instead of success', function () {
     config(['app.readererer_van_drivers' => true]);
     $this->mock(EmailSender::class, fn ($mock) => $mock->shouldReceive('send')->andThrow(new RuntimeException('SMTP down')));
