@@ -23,8 +23,7 @@ test('every named GET page has a breadcrumb trail', function () {
         'attendance.poll.legacy',
         'manifest',
         'emails.show',
-        'calendar.ensemble',
-        'calendar.user',
+        'calendar.feed',
     ];
 
     $missing = collect(Route::getRoutes())

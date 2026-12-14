@@ -14,12 +14,23 @@ use Closure;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 
-/** Calendar subscriptions, opened by calendar apps through signed links rather than a login. */
+/** Calendar subscriptions, opened by calendar apps through a secret link rather than a login (see calendar_feed_url()). */
 class CalendarFeedController extends Controller
 {
-    public function ensemble(Ensemble $ensemble): Response
+    public function __invoke(string $token): Response
     {
         abort_unless(CalendarFeeds::released(), 404);
+
+        $user = User::firstWhere('calendar_token', $token);
+        if ($user !== null) {
+            return $this->user($user);
+        }
+
+        return $this->ensemble(Ensemble::where('calendar_token', $token)->firstOrFail());
+    }
+
+    private function ensemble(Ensemble $ensemble): Response
+    {
 
         $events = $this->dates(null)
             ->filter->appliesToEnsemble($ensemble)
@@ -29,9 +40,9 @@ class CalendarFeedController extends Controller
     }
 
     /** Every date of the user's ensembles, each title starting with their reply. */
-    public function user(User $user): Response
+    private function user(User $user): Response
     {
-        abort_unless(CalendarFeeds::released() && $user->role !== UserRole::Ensemble, 404);
+        abort_if($user->role === UserRole::Ensemble, 404);
 
         $ensembles = $user->ensembles()->shown()->get();
         $dates = $this->dates($user);

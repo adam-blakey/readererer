@@ -18,6 +18,16 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 
+/** The secret link to a user's or ensemble's calendar feed. The token is random (a v4 UUID), not ordered or derived from the ID, so links cannot be guessed; it is made the first time it is needed. */
+function calendar_feed_url(User|Ensemble $model): string
+{
+    if ($model->calendar_token === null) {
+        $model->forceFill(['calendar_token' => (string) Str::uuid()])->saveQuietly();
+    }
+
+    return route('calendar.feed', $model->calendar_token);
+}
+
 function logo_url(): string
 {
     $logo = config('app.readererer_logo');

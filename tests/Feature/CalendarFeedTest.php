@@ -11,7 +11,7 @@ use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\User;
 use App\Support\ICalendar;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
 function enable_calendar_feeds(string ...$flags): void
@@ -43,8 +43,7 @@ test('an ensemble feed lists its rehearsals and concerts with their details, and
     $otherConcert = make_term_date($term, $other);
     $hidden = make_term_date(Term::factory()->create(['hidden' => true]));
 
-    $this->get(route('calendar.ensemble', $ensemble))->assertForbidden();
-    $feed = calendar_feed(URL::signedRoute('calendar.ensemble', $ensemble));
+    $feed = calendar_feed(calendar_feed_url($ensemble));
 
     expect($feed)
         ->toContain('X-WR-CALNAME:'.config('app.name').': Wind Band')
@@ -73,7 +72,7 @@ test('a member\'s feed covers all their ensembles and starts each title with the
     reply($member, $rehearsal, $wind, AttendanceStatus::Attending);
     reply($member, $concert, $big, AttendanceStatus::NotAttending);
 
-    $feed = calendar_feed(URL::signedRoute('calendar.user', $member));
+    $feed = calendar_feed(calendar_feed_url($member));
 
     expect($feed)
         ->toContain('SUMMARY:Attending: Rehearsal (WB)')
@@ -82,12 +81,23 @@ test('a member\'s feed covers all their ensembles and starts each title with the
         ->not->toContain('Concert (BB) (');
 });
 
-test('feeds are not found while the flag is off, and shared logins have no personal feed', function () {
-    $ensemble = Ensemble::factory()->create();
-    $this->get(URL::signedRoute('calendar.ensemble', $ensemble))->assertNotFound();
-
+test('a feed link is a random token that stays the same, and anything else is not found', function () {
     enable_calendar_feeds();
-    $this->get(URL::signedRoute('calendar.user', make_user(UserRole::Ensemble, ['email' => null])))->assertNotFound();
+    $member = make_user(UserRole::Member);
+    $url = calendar_feed_url($member);
+
+    expect($url)->toMatch('#/calendar/[0-9a-f-]{36}\.ics$#')
+        ->and(calendar_feed_url($member->fresh()))->toBe($url)
+        ->and(calendar_feed_url(make_user(UserRole::Member)))->not->toBe($url);
+    $this->get('/calendar/'.Str::uuid().'.ics')->assertNotFound();
+    $this->get(calendar_feed_url(make_user(UserRole::Ensemble, ['email' => null])))->assertNotFound();
+    $this->get('/calendar/'.$member->id.'.ics')->assertNotFound();
+});
+
+test('feeds are not found while the flag is off', function () {
+    $url = calendar_feed_url(Ensemble::factory()->create());
+
+    $this->get($url)->assertNotFound();
 });
 
 test('members see their own feed on the dashboard, and shared logins their ensemble\'s', function () {
@@ -100,11 +110,11 @@ test('members see their own feed on the dashboard, and shared logins their ensem
     $this->actingAs(make_user(UserRole::Member))->get('/dashboard')->assertDontSee('Add your rehearsals and concerts to your calendar');
     $this->actingAs($member)->get('/dashboard')
         ->assertSee('Add your rehearsals and concerts to your calendar')
-        ->assertSee(e(URL::signedRoute('calendar.user', $member)), false)
+        ->assertSee(calendar_feed_url($member->fresh()), false)
         ->assertSee('calendar.google.com', false);
     $this->actingAs($login)->get('/dashboard')
-        ->assertSee(e(URL::signedRoute('calendar.ensemble', $ensemble)), false)
-        ->assertDontSee('calendar/users', false);
+        ->assertSee(calendar_feed_url($ensemble->fresh()), false)
+        ->assertDontSee(calendar_feed_url($member->fresh()), false);
 });
 
 test('long lines are folded at 75 octets without splitting a character', function () {

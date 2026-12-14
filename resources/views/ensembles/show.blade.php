@@ -53,7 +53,7 @@
 				@if ($currentUser->role === UserRole::Ensemble || $currentUser->can('update', $ensemble))
 					<div class="alert alert-info" role="alert">
 						<x-calendar-feed
-							:url="URL::signedRoute('calendar.ensemble', $ensemble)"
+							:url="calendar_feed_url($ensemble)"
 							:name="$ensemble->name"
 							:title="__('Add :ensemble\'s rehearsals and concerts to a calendar', ['ensemble' => $ensemble->name])"
 							:text="__('Subscribe to see every date of this ensemble, with its details, in your own calendar. It keeps up as dates change.')"
