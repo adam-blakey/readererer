@@ -15,6 +15,9 @@
 				@if (session('status'))
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif
+				@if (! $enabled && config('app.readererer_two_factor') === 'enforce')
+					<div class="alert alert-warning" role="alert">{{ __('This site requires two-factor authentication. Turn it on to continue.') }}</div>
+				@endif
 
 				@if ($recovery_codes)
 					<div class="alert alert-warning" role="alert">

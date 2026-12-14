@@ -133,6 +133,11 @@ class Ensemble extends Model
         return $this->belongsToMany(User::class, 'user_ensemble')->where('role', UserRole::Ensemble)->orderBy('users.id');
     }
 
+    public function sharedLogin(): User
+    {
+        return $this->sharedLogins()->first() ?? $this->createSharedLogin();
+    }
+
     public function createSharedLogin(): User
     {
         // Someone else may take the generated username between the check and the insert.

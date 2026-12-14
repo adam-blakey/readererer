@@ -64,6 +64,17 @@ test('the page shows what Pulse recorded', function () {
         ->assertDontSee('Check that the scheduler');
 });
 
+test('the page shows whether OPcache is caching compiled code', function () {
+    $enabled = function_exists('opcache_get_status') && ((opcache_get_status(false) ?: [])['opcache_enabled'] ?? false);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('settings.monitoring'))
+        ->assertOk()
+        ->assertSee('OPcache')
+        ->{$enabled ? 'assertSee' : 'assertDontSee'}('Cached files')
+        ->{$enabled ? 'assertDontSee' : 'assertSee'}('OPcache is off for web requests', false);
+});
+
 test('the page warns when the health check has stopped running', function () {
     Pulse::set('health_check', 'latest', json_encode(['status' => 'up', 'duration' => 90, 'error' => null]), now()->subHour());
     Pulse::ingest();

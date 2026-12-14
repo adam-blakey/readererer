@@ -18,6 +18,16 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 
+/** The secret link to a user's calendar feed, or their ensemble's for a shared login. The token is random (a v4 UUID), not ordered or derived from the ID, so links cannot be guessed; it is made the first time it is needed. */
+function calendar_feed_url(User $user): string
+{
+    if ($user->calendar_token === null) {
+        $user->forceFill(['calendar_token' => (string) Str::uuid()])->saveQuietly();
+    }
+
+    return route('calendar.feed', $user->calendar_token);
+}
+
 function logo_url(): string
 {
     $logo = config('app.readererer_logo');
@@ -473,6 +483,27 @@ function normalise_time(?string $time): ?string
 function normalise_row_times(array $rows, array $fields): array
 {
     return array_map(fn ($row) => is_array($row) ? array_map(normalise_time(...), Arr::only($row, $fields)) + $row : $row, $rows);
+}
+
+/** Gives each term date row its type (a concert when it names ensembles, if not given) and keeps only that type's ensemble fields; a single-ensemble site's concert plays its one ensemble. */
+function normalise_date_types(array $rows): array
+{
+    return array_map(function ($row) {
+        if (! is_array($row)) {
+            return $row;
+        }
+        $row['type'] ??= empty($row['ensemble_ids']) ? 'rehearsal' : 'concert';
+        if ($row['type'] === 'concert') {
+            unset($row['rehearsal_ensemble_ids'], $row['rehearsal_ensemble_options']);
+            if (empty($row['ensemble_ids']) && ($single = single_ensemble())) {
+                $row['ensemble_ids'] = [$single->id];
+            }
+        } elseif ($row['type'] === 'rehearsal') {
+            unset($row['ensemble_ids']);
+        }
+
+        return $row;
+    }, $rows);
 }
 
 /** Shows a stored "H:i" time in the site's 12- or 24-hour format; anything else is returned unchanged. */

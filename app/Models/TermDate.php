@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Observers\TermDateObserver;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -141,6 +143,12 @@ class TermDate extends Model
         return $this->belongsToMany(Ensemble::class, 'concert_ensemble')->orderBy('name');
     }
 
+    /** The ensembles left out of a rehearsal. */
+    public function excluded_ensembles(): BelongsToMany
+    {
+        return $this->belongsToMany(Ensemble::class, 'excluded_ensemble')->orderBy('name');
+    }
+
     public function getIsConcertAttribute(): bool
     {
         return $this->concert_ensembles->isNotEmpty();
@@ -165,6 +173,14 @@ class TermDate extends Model
         return $names === '' ? __('Concert') : __('Concert (:ensembles)', ['ensembles' => $names]);
     }
 
+    /** "Rehearsal", naming the shown ensembles left out of it. */
+    public function getRehearsalTypeLabelAttribute(): string
+    {
+        $names = $this->excluded_ensembles->where('show', true)->pluck('short_label')->join(', ');
+
+        return $names === '' ? __('Rehearsal') : __('Rehearsal (without :ensembles)', ['ensembles' => $names]);
+    }
+
     public function email_logs(): HasMany
     {
         return $this->hasMany(EmailLog::class)->latest();
@@ -184,10 +200,23 @@ class TermDate extends Model
         return $this->hasMany(RegisterEntry::class);
     }
 
-    /** Rehearsals apply to every ensemble; a concert only to the ensembles playing it. */
+    /** Rehearsals apply to every ensemble not left out of them; a concert only to the ensembles playing it. */
     public function appliesToEnsemble(Ensemble $ensemble): bool
     {
-        return ! $this->is_concert || $this->concert_ensembles->contains($ensemble);
+        return $this->is_concert
+            ? $this->concert_ensembles->contains($ensemble)
+            : ! $this->excluded_ensembles->contains($ensemble);
+    }
+
+    /** The dates that apply to at least one of the ensembles, as appliesToEnsemble() decides. */
+    #[Scope]
+    protected function forEnsembles(Builder $query, array $ensembleIds): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query
+                ->whereDoesntHave('concert_ensembles')
+                ->whereHas('excluded_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds), '<', count($ensembleIds)))
+            ->orWhereHas('concert_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds)));
     }
 
     /** When the automatic reminders go out, or null when they are turned off. Concerts can have their own lead time. */
@@ -223,7 +252,7 @@ class TermDate extends Model
         return config('app.readererer_after_reminders') === 'lock' && $this->isPastReminderTime();
     }
 
-    /** The concert's ensembles, or every ensemble for a rehearsal, less any that get no emails. */
+    /** The concert's ensembles, or the rehearsal's, less any that get no emails. */
     public function notifiedEnsembles(): Collection
     {
         return $this->applicableEnsembles()->reject->getsNoEmails()->values();
@@ -239,7 +268,7 @@ class TermDate extends Model
 
     private function applicableEnsembles(): Collection
     {
-        return $this->is_concert ? $this->concert_ensembles : Ensemble::all();
+        return $this->is_concert ? $this->concert_ensembles : Ensemble::all()->filter(fn (Ensemble $ensemble) => $this->appliesToEnsemble($ensemble))->values();
     }
 
     /** The ensemble's admins with an email address, who get its own attendance list. */

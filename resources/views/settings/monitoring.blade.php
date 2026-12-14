@@ -1,4 +1,4 @@
-@props(['period', 'latest', 'summary', 'availability', 'buckets', 'failures', 'metrics_failure', 'metrics_missing_token', 'requests', 'exception_count', 'cache', 'exceptions', 'slow_requests', 'slow_queries', 'slow_outgoing_requests', 'active_users'])
+@props(['period', 'latest', 'summary', 'availability', 'buckets', 'failures', 'metrics_failure', 'metrics_missing_token', 'requests', 'exception_count', 'cache', 'opcache', 'exceptions', 'slow_requests', 'slow_queries', 'slow_outgoing_requests', 'active_users'])
 
 @php
 	use App\Http\Controllers\MonitoringController;
@@ -219,6 +219,53 @@
 								@endforeach
 							</tbody>
 						</table>
+					</div>
+				</div>
+			</div>
+
+			<div class="col-12">
+				<div class="card">
+					<div class="card-header">
+						<div>
+							<h3 class="card-title">{{ __('OPcache') }}</h3>
+							<p class="card-subtitle">{{ __('Compiled PHP code that the worker answering this page keeps between requests.') }}</p>
+						</div>
+					</div>
+					<div class="card-body">
+						@if (! $opcache)
+							<div class="text-secondary">{{ __('OPcache is off for web requests, so PHP compiles the app\'s code on every request.') }}</div>
+						@else
+							<div class="datagrid">
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('Hit rate') }}</div>
+									<div class="datagrid-content">{{ $percent($opcache->hit_rate) }}</div>
+								</div>
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('Cached files') }}</div>
+									<div class="datagrid-content">{{ __(':count of :max', ['count' => number_format($opcache->scripts), 'max' => number_format($opcache->max_keys)]) }}</div>
+								</div>
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('Memory') }}</div>
+									<div class="datagrid-content">{{ __(':count of :max', ['count' => Illuminate\Support\Number::fileSize($opcache->memory_used, 1), 'max' => Illuminate\Support\Number::fileSize($opcache->memory_total, 1)]) }}</div>
+								</div>
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('Cache started') }}</div>
+									<div class="datagrid-content" title="{{ $opcache->started_at }}">{{ $opcache->started_at->diffForHumans() }}</div>
+								</div>
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('Restarts when full') }}</div>
+									<div class="datagrid-content">{{ number_format($opcache->restarts) }}</div>
+								</div>
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('File cache') }}</div>
+									<div class="datagrid-content text-break">{{ $opcache->file_cache ?? __('Off') }}</div>
+								</div>
+								<div class="datagrid-item">
+									<div class="datagrid-title">{{ __('Checks for changed files') }}</div>
+									<div class="datagrid-content">{{ $opcache->revalidate_seconds === null ? __('Never') : trans_choice('Every :count second|Every :count seconds', $opcache->revalidate_seconds, ['count' => $opcache->revalidate_seconds]) }}</div>
+								</div>
+							</div>
+						@endif
 					</div>
 				</div>
 			</div>

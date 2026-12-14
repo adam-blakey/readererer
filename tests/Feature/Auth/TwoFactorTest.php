@@ -59,6 +59,17 @@ test('logging in asks for a code before any other page', function () {
     $this->get(route('dashboard'))->assertOk();
 });
 
+test('the web manifest the challenge page loads does not become the page after logging in', function () {
+    $user = make_two_factor_user();
+
+    $this->post('/login', ['username' => $user->username, 'password' => 'password']);
+    $this->get(route('dashboard'));
+    $this->get(route('manifest'))->assertOk();
+
+    $this->post(route('two-factor.verify'), ['code' => current_code($user->two_factor_secret)])
+        ->assertRedirect(route('dashboard'));
+});
+
 test('a recovery code logs in once', function () {
     $user = make_two_factor_user();
 
@@ -127,4 +138,41 @@ test('too many wrong two-factor codes in an hour refuse even a correct code', fu
     }
 
     expect($user->verifyTwoFactorCode(current_code($user->two_factor_secret)))->toBeFalse();
+});
+
+test('requiring two-factor sends members without it to set it up first', function () {
+    config(['app.readererer_two_factor' => 'enforce']);
+    $user = make_user();
+
+    $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('two-factor.edit'));
+    $this->getJson(route('users.show', $user))->assertForbidden();
+    $this->get(route('two-factor.edit'))->assertOk()->assertSee(__('This site requires two-factor authentication. Turn it on to continue.'));
+
+    $this->post(route('two-factor.store'), ['code' => current_code(session('two_factor.setup_secret'))]);
+    $this->get(route('dashboard'))->assertOk();
+});
+
+test('requiring two-factor lets shared ensemble logins and users with it through', function () {
+    config(['app.readererer_two_factor' => 'enforce']);
+
+    $this->actingAs(make_two_factor_user())->get(route('users.index'))->assertForbidden();
+    expect($this->actingAs(make_user(UserRole::Ensemble))->get(route('dashboard'))->isRedirect())->toBeFalse();
+});
+
+test('encouraging two-factor shows a dashboard notice only to members without it', function (string $setting, bool $shown) {
+    config(['app.readererer_two_factor' => $setting]);
+
+    $this->actingAs(make_user())->get(route('dashboard'))->assertOk()
+        ->{$shown ? 'assertSee' : 'assertDontSee'}(__('Turn on two-factor authentication'));
+    $this->actingAs(make_two_factor_user())->withSession(['two_factor.pending' => false])->get(route('dashboard'))
+        ->assertDontSee(__('Turn on two-factor authentication'));
+})->with([['encourage', true], ['off', false]]);
+
+test('the users list and user page show who has two-factor on', function () {
+    $admin = make_user(UserRole::Admin);
+    $on = make_two_factor_user();
+
+    $this->actingAs($admin)->get(route('users.index'))->assertOk()->assertSee(__('Two factor enabled'));
+    $this->get(route('users.show', $on))->assertOk()->assertSeeInOrder([__('Two-factor authentication'), __('On')]);
+    $this->get(route('users.show', $admin))->assertOk()->assertSeeInOrder([__('Two-factor authentication'), __('Off')]);
 });

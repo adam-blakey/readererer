@@ -35,6 +35,7 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
     $user = make_user(UserRole::Member, ['image' => $image, 'setup_groups' => [$setupGroup->id], 'must_change_password' => true]);
     $email = $user->email;
     $passwordHash = $user->password;
+    calendar_feed_url($user);
 
     join_ensemble($user, $ensemble, make_instrument_family());
     $ensemble->admins()->attach($user->id);
@@ -65,6 +66,7 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
         ->and($user->password)->not->toBe($passwordHash)
         ->and(Hash::check('password', $user->password))->toBeFalse()
         ->and($user->remember_token)->toBeNull()
+        ->and($user->calendar_token)->toBeNull()
         ->and($user->email_verified_at)->toBeNull()
         ->and($user->must_change_password)->toBeFalse()
         ->and($user->image)->toBeNull()

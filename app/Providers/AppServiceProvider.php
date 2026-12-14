@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Contracts\EmailSender;
+use App\Enums\EmailStatus;
 use App\Enums\UserRole;
 use App\Logging\NightwatchFailure;
 use App\Logging\NightwatchRedaction;
+use App\Models\EmailLog;
 use App\Models\User;
+use App\Notifications\EmailLink;
 use App\Services\EmailSenders\LogEmailSender;
 use App\Services\EmailSenders\SmtpEmailSender;
 use App\Settings\GeneralSettings;
@@ -20,6 +23,8 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Translation\Loader;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Mail\SentMessage;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
@@ -89,6 +94,31 @@ class AppServiceProvider extends ServiceProvider
             'identifier_hash' => substr(hash_hmac('sha256', strtolower(trim((string) ($event->credentials['username'] ?? $event->credentials['email'] ?? ''))), (string) config('app.key')), 0, 12),
         ]));
         Event::listen(Lockout::class, fn () => Log::warning('Login locked out after too many attempts'));
+        // Mailables sent by EmailDispatcher record themselves; this records notifications, without a snapshot as they carry single-use links.
+        Event::listen(NotificationSent::class, function (NotificationSent $event) {
+            if ($event->channel !== 'mail' || ! $event->response instanceof SentMessage) {
+                return;
+            }
+
+            $message = $event->response->getOriginalMessage();
+            $log = EmailLog::create([
+                'mailable_class' => $event->notification::class,
+                'mailable_args' => $event->notification instanceof EmailLink ? ['type' => $event->notification->type->name] : null,
+                'subject' => $message->getSubject(),
+                'status' => EmailStatus::Sent,
+            ]);
+
+            foreach ($message->getTo() as $address) {
+                $log->recipients()->create([
+                    'user_id' => $event->notifiable instanceof User ? $event->notifiable->id : null,
+                    'name' => $event->notifiable instanceof User ? $event->notifiable->name : ($address->getName() ?: null),
+                    'email' => $address->getAddress(),
+                    'status' => EmailStatus::Sent,
+                ]);
+            }
+
+            Log::info('Sent utility email.', ['email_log_id' => $log->id, 'notification' => $event->notification::class, 'subject' => $log->subject]);
+        });
         Event::listen(PasswordReset::class, fn (PasswordReset $event) => Log::info('Password reset', ['user_id' => $event->user->getAuthIdentifier()]));
 
         Feature::discover();

@@ -273,6 +273,7 @@ class UserController extends Controller
                 'username' => 'erased-'.$user->id,
                 'password' => Str::random(64),
                 'remember_token' => null,
+                'calendar_token' => null,
                 'email_verified_at' => null,
                 'must_change_password' => false,
                 'image' => null,

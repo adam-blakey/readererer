@@ -31,6 +31,11 @@
 		'follow_up' => __('Email the admins about changes'),
 		'lock' => __('Lock the poll for members'),
 	];
+	$two_factor = [
+		'off' => __('Optional'),
+		'encourage' => __('Encourage'),
+		'enforce' => __('Require'),
+	];
 @endphp
 
 <x-layout>
@@ -52,7 +57,7 @@
 			@method('PUT')
 
 			<fieldset class="card-body" @disabled(! $can_edit)>
-				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email']" />
+				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'two_factor', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email']" />
 
 				<div class="row g-5">
 					<div class="col-xl-6">
@@ -219,6 +224,20 @@
 								@enderror
 							</div>
 						@endforeach
+
+						<h2 class="mt-4 mb-3">{{ __('Two-factor authentication') }}</h2>
+						<div class="mb-3">
+							<label class="form-label required" for="two_factor">{{ __('Two-factor authentication for members') }}</label>
+							<select class="form-select @error('two_factor') is-invalid @enderror" id="two_factor" name="two_factor" required>
+								@foreach ($two_factor as $value => $label)
+									<option value="{{ $value }}" @selected(old('two_factor', config('app.readererer_two_factor')) === $value)>{{ $label }}</option>
+								@endforeach
+							</select>
+							<div class="form-hint">{{ __('Encourage shows a notice on the dashboard to everyone who has not turned it on. Require sends them to set it up before they can do anything else. Shared ensemble logins are never asked.') }}</div>
+							@error('two_factor')
+								<x-forms.input-error :messages="$message" />
+							@enderror
+						</div>
 
 						<h2 class="mt-4 mb-1" id="google-login">{{ __('Login with Google') }}</h2>
 						<p class="text-secondary">{!! __('Lets members log in with the Google account that has their email address. :create of type Web application in the Google Cloud console and add :url as an authorised redirect URI. To change a client you already have, open it from the :clients.', [

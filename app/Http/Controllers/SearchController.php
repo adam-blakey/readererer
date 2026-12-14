@@ -105,6 +105,7 @@ class SearchController extends Controller
             [__('Member details'), $settings.'#member-details', 'settings', $can_view_settings],
             [__('Wording'), $settings.'#wording', 'settings', $can_view_settings],
             [__('Social links'), $settings.'#social-links', 'settings', $can_view_settings],
+            [__('Two-factor authentication'), $settings.'#two_factor', 'settings', $can_view_settings],
             [__('Login with Google'), $settings.'#google-login', 'settings', $can_view_settings],
             [__('Backups'), $settings.'#backups', 'settings', $can_view_settings],
         ];

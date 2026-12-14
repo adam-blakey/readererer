@@ -94,6 +94,8 @@ class User extends Authenticatable
             ...(config('app.readererer_van_drivers') ? [] : ['van_driver_groups']),
         ];
 
+        $visible[] = 'two_factor_enabled';
+
         return array_values(array_diff($visible, $hidden));
     }
 
@@ -227,12 +229,18 @@ class User extends Authenticatable
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_last_timestep' => 'integer',
+            'two_factor_enabled' => 'boolean',
         ];
     }
 
     public function hasTwoFactor(): bool
     {
         return $this->two_factor_secret !== null;
+    }
+
+    public function getTwoFactorEnabledAttribute(): bool
+    {
+        return $this->hasTwoFactor();
     }
 
     /** A current code from the authenticator app, or an unused recovery code, which is then used up. */

@@ -24,7 +24,7 @@ class DashboardController extends Controller
     use ShowEnsemble;
 
     /** Each notice's view is dashboard.notices.<name>. */
-    public const NOTICES = ['install-app'];
+    public const NOTICES = ['install-app', 'calendar'];
 
     public function index()
     {
@@ -49,6 +49,7 @@ class DashboardController extends Controller
             : null;
         $registersDue = $this->registersDue($user);
         [$dismissedNotices, $notices] = collect(self::NOTICES)
+            ->reject(fn (string $notice) => $notice === 'calendar' && $ensembles->isEmpty())
             ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
 
         if ($ensembles->isEmpty()) {
@@ -62,6 +63,7 @@ class DashboardController extends Controller
             ->flatMap(fn (Term $term) => $ensembles->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]));
 
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
+            ->forEnsembles($ensembles->modelKeys())
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
@@ -131,7 +133,7 @@ class DashboardController extends Controller
         $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
         $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
 
-        return TermDate::with('concert_ensembles')
+        return TermDate::with('concert_ensembles', 'excluded_ensembles')
             ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
             ->where('end_datetime', '>=', now()->subDay())
             ->orderBy('start_datetime')
