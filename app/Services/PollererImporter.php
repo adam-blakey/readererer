@@ -690,8 +690,6 @@ class PollererImporter
             DB::table('attendances')->insert($rows);
         }
 
-        User::recordLoginsFromOwnPollReplies();
-
         $this->counts['Attendance replies'] = count($this->table('attendance')) - $skipped;
 
         if ($skipped) {
