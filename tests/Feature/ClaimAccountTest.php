@@ -70,7 +70,7 @@ test('members who have logged in, have no email or are in another ensemble canno
     Notification::assertNothingSent();
 });
 
-test('with the flag on, members claim by entering their email address', function () {
+test('with the flag on, members with no email address claim by entering one', function () {
     config(['app.readererer_feature_flags' => [ClaimWithEmail::class => ['enabled' => true]]]);
     Feature::flushCache();
     Notification::fake();
@@ -88,12 +88,9 @@ test('with the flag on, members claim by entering their email address', function
     expect($member->fresh()->email)->toBe('mine@example.com');
     Notification::assertSentTo($member, EmailLink::class);
 
-    $this->actingAs($this->login)->get('/claim-account')->assertSee(route('claim-account.store', $other));
-    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com'])->assertSessionHasErrors('email');
+    $this->actingAs($this->login)->get('/claim-account')->assertSee(route('claim-account.store', $other))->assertDontSee('name="email"', false);
+    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com'])->assertSessionHas('status');
     expect($other->fresh()->email)->toBe('stored@example.com');
-    Notification::assertNotSentTo($other, EmailLink::class);
-
-    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'Stored@Example.com'])->assertSessionHas('status');
     Notification::assertSentTo($other, EmailLink::class);
 });
 
