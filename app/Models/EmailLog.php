@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EmailLinkType;
 use App\Enums\EmailStatus;
 use App\Mail\AttendanceChangedMail;
 use App\Mail\AttendanceListMail;
@@ -9,7 +10,10 @@ use App\Mail\RosterChangedMail;
 use App\Mail\SetupReminderMail;
 use App\Mail\VanDriverDatesChangedMail;
 use App\Mail\VanDriverReminderMail;
+use App\Notifications\EmailChange;
+use App\Notifications\EmailLink;
 use App\Traits\Searchable;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -49,6 +53,8 @@ class EmailLog extends Model
         VanDriverReminderMail::class => 'Van-driver reminder',
         RosterChangedMail::class => 'Setup groups/driver changed',
         VanDriverDatesChangedMail::class => 'Van driver dates changed',
+        EmailChange::class => 'Email address change',
+        VerifyEmail::class => 'Email verification',
     ];
 
     #[Scope]
@@ -63,6 +69,14 @@ class EmailLog extends Model
 
     public function getTypeLabelAttribute(): string
     {
+        if ($this->mailable_class === EmailLink::class) {
+            return match ($this->mailable_args['type'] ?? null) {
+                EmailLinkType::ResetPassword->name => __('Password reset'),
+                EmailLinkType::LoginLink->name => __('Login link'),
+                default => class_basename($this->mailable_class),
+            };
+        }
+
         return isset(self::TYPE_LABELS[$this->mailable_class])
             ? __(self::TYPE_LABELS[$this->mailable_class])
             : class_basename($this->mailable_class);
