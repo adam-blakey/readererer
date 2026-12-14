@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Ensemble;
+use App\Models\User;
 use Faker\Factory;
 use Faker\Generator;
 use Faker\Provider\Base;
@@ -47,4 +48,22 @@ test('a batch of ensembles never repeats a slug when Faker repeats a name', func
     $slugs = Ensemble::factory(2)->create()->pluck('slug');
 
     expect($slugs->unique())->toHaveCount(2);
+});
+
+test('a batch of users never repeats a username when Faker repeats one', function () {
+    $faker = Factory::create();
+    $faker->addProvider(new class($faker) extends Base
+    {
+        private int $calls = 0;
+
+        public function userName(): string
+        {
+            return ++$this->calls <= 2 ? 'same.name' : 'other.name'.$this->calls;
+        }
+    });
+    app()->instance(Generator::class, $faker);
+
+    $usernames = User::factory(2)->create()->pluck('username');
+
+    expect($usernames->unique())->toHaveCount(2);
 });
