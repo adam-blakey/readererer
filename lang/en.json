@@ -1005,7 +1005,7 @@
     "Send at": "Send at",
     "Schedule test reminder": "Schedule test reminder",
     "Email a login link to this address for :name?": "Email a login link to this address for :name?",
-    "That is not the email address we have for :name. Ask an admin to update it.": "That is not the email address we have for :name. Ask an admin to update it.",
+    "Email a login link to :name?": "Email a login link to :name?",
     "Your email address": "Your email address",
     "Email address for :name": "Email address for :name",
     "Showing only :name.": "Showing only :name.",

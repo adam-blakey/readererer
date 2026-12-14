@@ -32,10 +32,15 @@
 										@if ($user->last_login_at)
 											<button type="button" class="btn btn-sm" disabled>{{ __('Claimed') }}</button>
 											<span class="ms-2 text-secondary">{{ $user->username }}</span>
-										@else
+										@elseif (blank($user->email))
 											<form method="POST" action="{{ route('claim-account.store', $user) }}" class="d-flex gap-2" data-confirm="{{ __('Email a login link to this address for :name?', ['name' => $user->name]) }}">
 												@csrf
 												<input type="email" name="email" class="form-control form-control-sm w-auto" size="30" placeholder="{{ __('Your email address') }}" aria-label="{{ __('Email address for :name', ['name' => $user->name]) }}" maxlength="255" required>
+												<button type="submit" class="btn btn-primary btn-sm">{{ __('Claim') }}</button>
+											</form>
+										@else
+											<form method="POST" action="{{ route('claim-account.store', $user) }}" data-confirm="{{ __('Email a login link to :name?', ['name' => $user->name]) }}">
+												@csrf
 												<button type="submit" class="btn btn-primary btn-sm">{{ __('Claim') }}</button>
 											</form>
 										@endif

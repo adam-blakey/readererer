@@ -47,7 +47,7 @@ test('claiming emails a login link and makes the member choose a password', func
     Notification::fake();
     $member = claimable_member($this->ensemble);
 
-    $this->actingAs($this->login)->post(route('claim-account.store', $member), ['email' => $member->email])->assertRedirect()->assertSessionHas('status');
+    $this->actingAs($this->login)->post(route('claim-account.store', $member))->assertRedirect()->assertSessionHas('status');
 
     Notification::assertSentTo($member, EmailLink::class);
     expect($member->fresh()->must_change_password)->toBeTrue();
@@ -67,7 +67,7 @@ test('members who have logged in or are in another ensemble cannot be claimed', 
     Notification::assertNothingSent();
 });
 
-test('members claim by entering their email address', function () {
+test('members with no email address claim by entering one', function () {
     Notification::fake();
     $member = claimable_member($this->ensemble, ['email' => null]);
     $other = claimable_member($this->ensemble, ['email' => 'stored@example.com']);
@@ -83,12 +83,9 @@ test('members claim by entering their email address', function () {
     expect($member->fresh()->email)->toBe('mine@example.com');
     Notification::assertSentTo($member, EmailLink::class);
 
-    $this->actingAs($this->login)->get('/claim-account')->assertSee(route('claim-account.store', $other));
-    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com'])->assertSessionHasErrors('email');
+    $this->actingAs($this->login)->get('/claim-account')->assertSee(route('claim-account.store', $other))->assertDontSee('name="email"', false);
+    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com'])->assertSessionHas('status');
     expect($other->fresh()->email)->toBe('stored@example.com');
-    Notification::assertNotSentTo($other, EmailLink::class);
-
-    $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'Stored@Example.com'])->assertSessionHas('status');
     Notification::assertSentTo($other, EmailLink::class);
 });
 

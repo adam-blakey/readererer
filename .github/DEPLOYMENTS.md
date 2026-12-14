@@ -403,7 +403,11 @@ commit, then stops because there is no `.env` yet.
    `APP_URL=https://<domain>`, the `DB_*` values from step 3 (SQLite needs the
    absolute path of the file from step 3, such as
    `/home/<user>/domains/<domain>/shared/database/database.sqlite`) and
-   the mail settings. Keep `APP_MAINTENANCE_DRIVER=file`: on dev and qa
+   the mail settings. Keep `CACHE_STORE=file`: with SQLite, a `database`
+   cache shares the database's single write lock with sessions, Pulse and the
+   scheduler's every-minute locks, so pages wait on each other. A site whose
+   `.env` predates this still says `CACHE_STORE=database`; change it by hand.
+   Keep `APP_MAINTENANCE_DRIVER=file`: on dev and qa
    maintenance mode reaches the live release through the shared `storage`. For `APP_KEY`, run
    `php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"` and paste
    the output. Keep prod's existing key. Then re-run the deploy.
