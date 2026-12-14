@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Features\DashboardNotices;
+use App\Features\DashboardPolls;
 use App\Features\RegisterPrompt;
 use App\Models\Attendance;
 use App\Models\EmailLog;
@@ -61,6 +62,11 @@ class DashboardController extends Controller
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
         $vanDriverGroupIds = config('app.readererer_setup_groups') ? $user->van_driver_groups->modelKeys() : [];
 
+        $polls = Feature::active(DashboardPolls::class)
+            ? Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
+                ->flatMap(fn (Term $term) => $ensembles->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]))
+            : collect();
+
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
@@ -98,6 +104,7 @@ class DashboardController extends Controller
             'ensembles',
             'instrumentFamilies',
             'setupGroups',
+            'polls',
             'nextRehearsal',
             'nextConcerts',
             'nextSetup',
