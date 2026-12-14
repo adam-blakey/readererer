@@ -31,9 +31,9 @@ test('a scheduled test reminder is sent to the given address once its time has c
     $this->actingAs($admin)->post(route('settings.test-reminder'), [
         'test_reminder_at' => ['date' => $at->format('Y-m-d'), 'time' => $at->format('H:i')],
         'test_reminder_email' => 'someone@example.com',
-    ])->assertSessionHasNoErrors()->assertRedirect(route('settings.edit'));
+    ])->assertSessionHasNoErrors()->assertRedirect(route('settings.test-reminder.create'));
 
-    $this->actingAs($admin)->get(route('settings.edit'))->assertSee('A test reminder to someone@example.com is scheduled for');
+    $this->actingAs($admin)->get(route('settings.test-reminder.create'))->assertSee('A test reminder to someone@example.com is scheduled for');
 
     $this->artisan('reminders:send');
     Mail::assertNothingSent();
@@ -45,9 +45,17 @@ test('a scheduled test reminder is sent to the given address once its time has c
     Mail::assertSentCount(1);
     Mail::assertSent(TestReminderMail::class, fn ($mail) => $mail->hasTo('someone@example.com')
         && str_contains($mail->render(), 'Automatic reminders are turned off'));
-    $this->actingAs($admin)->get(route('settings.edit'))
+    $this->actingAs($admin)->get(route('settings.test-reminder.create'))
         ->assertSee('The last test reminder was sent to someone@example.com at')
         ->assertDontSee('is scheduled for');
+});
+
+test('the settings page links to the test reminder page', function () {
+    turn_on_test_reminders();
+
+    $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))
+        ->assertSee(route('settings.test-reminder.create'));
+    $this->actingAs(make_user(UserRole::Moderator))->get(route('settings.test-reminder.create'))->assertForbidden();
 });
 
 test('a test reminder needs a valid address and time', function () {
@@ -64,7 +72,8 @@ test('a test reminder needs a valid address and time', function () {
 test('test reminders are hidden and refused while the flag is off', function () {
     $admin = make_user(UserRole::Admin);
 
-    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('Schedule test reminder');
+    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee(route('settings.test-reminder.create'));
+    $this->actingAs($admin)->get(route('settings.test-reminder.create'))->assertStatus(400);
     $this->actingAs($admin)->post(route('settings.test-reminder'), [
         'test_reminder_at' => ['date' => now()->format('Y-m-d'), 'time' => '12:00'],
         'test_reminder_email' => 'someone@example.com',
