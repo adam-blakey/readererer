@@ -1077,5 +1077,19 @@
     "Tick at least one ensemble for the rehearsal.": "Tick at least one ensemble for the rehearsal.",
     "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has.": "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has.",
     "Tick at least one ensemble for the concert.": "Tick at least one ensemble for the concert.",
-    "A rehearsal is for every ensemble.": "A rehearsal is for every ensemble."
+    "A rehearsal is for every ensemble.": "A rehearsal is for every ensemble.",
+    "Optional": "Optional",
+    "Encourage": "Encourage",
+    "Require": "Require",
+    "On": "On",
+    "Two-factor authentication for members": "Two-factor authentication for members",
+    "Encourage shows a notice on the dashboard to everyone who has not turned it on. Require sends them to set it up before they can do anything else. Shared ensemble logins are never asked.": "Encourage shows a notice on the dashboard to everyone who has not turned it on. Require sends them to set it up before they can do anything else. Shared ensemble logins are never asked.",
+    "You must turn on two-factor authentication before continuing.": "You must turn on two-factor authentication before continuing.",
+    "This site requires two-factor authentication. Turn it on to continue.": "This site requires two-factor authentication. Turn it on to continue.",
+    "Turn on two-factor authentication": "Turn on two-factor authentication",
+    "Protect your account by asking for a code from an authenticator app when you log in.": "Protect your account by asking for a code from an authenticator app when you log in.",
+    "Set up two-factor": "Set up two-factor",
+    "Two factor enabled": "Two factor enabled",
+    "Two-factor status": "Two-factor status",
+    "Shows whether each user has turned on two-factor authentication, as a column in the users list and on their user page.": "Shows whether each user has turned on two-factor authentication, as a column in the users list and on their user page."
 }
