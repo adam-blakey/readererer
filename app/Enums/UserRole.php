@@ -30,4 +30,13 @@ enum UserRole: int
             self::Admin => __('Admin'),
         };
     }
+
+    public function badgeClass(): string
+    {
+        return match ($this) {
+            self::Moderator => 'bg-red text-red-fg',
+            self::Admin => 'bg-dark text-dark-fg',
+            default => 'bg-blue text-blue-fg',
+        };
+    }
 }
