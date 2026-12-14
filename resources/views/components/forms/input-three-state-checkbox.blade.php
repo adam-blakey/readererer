@@ -20,7 +20,7 @@
 		<div class="popover-arrow"></div>
 		<div class="popover-body">
 			<label class="form-label" for="{{ $dep_input_id }}">{{ __('Who is coming instead?') }}</label>
-			<input class="form-control dep-name" id="{{ $dep_input_id }}" maxlength="255" name="{{ $dep_input_id }}" pattern=".*\S.*" placeholder="{{ __('Dep\'s name') }}" title="{{ __('Enter the name of your dep.') }}" type="text" value="{{ $is_depping ? $dep_name : '' }}" @disabled($locked) @required($is_depping)>
+			<input class="form-control dep-name" id="{{ $dep_input_id }}" maxlength="255" name="{{ $dep_input_id }}" placeholder="{{ __('Dep\'s name (optional)') }}" type="text" value="{{ $is_depping ? $dep_name : '' }}" @disabled($locked)>
 		</div>
 	</div>
 @endif

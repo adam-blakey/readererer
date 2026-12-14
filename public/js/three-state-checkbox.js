@@ -64,12 +64,8 @@ function switchThreeStateCheckbox(buttonField, inputFieldId) {
 
     cell.classList.toggle('depping', value == DEPPING);
     cell.classList.remove('open');
-    var depName = depNameField(buttonField);
-    if (depName != null) {
-        depName.required = value == DEPPING;
-        if (value == DEPPING) {
-            openDepName(buttonField);
-        }
+    if (value == DEPPING) {
+        openDepName(buttonField);
     }
 }
 
@@ -92,7 +88,6 @@ function initializeAllThreeStateCheckboxes() {
             var button = depName.closest('.dep-cell').querySelector('.three-state-checkbox');
             statusInputField(button, button.dataset.inputId);
         });
-        depName.addEventListener('invalid', () => depName.closest('.dep-cell').classList.add('open'));
     }
 
     document.addEventListener('click', (event) => {
