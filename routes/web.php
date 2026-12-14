@@ -32,6 +32,9 @@ use App\Http\Controllers\TermDateController;
 use App\Http\Controllers\TermDateNotificationController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
+use App\Http\Middleware\EnsurePasswordIsChanged;
+use App\Http\Middleware\EnsureTwoFactorIsSetUp;
+use App\Http\Middleware\EnsureTwoFactorIsVerified;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Models\Attendance;
 use App\Models\Ensemble;
@@ -50,8 +53,10 @@ Route::get('/emails/{emailRecipient:view_uuid}', EmailSnapshotController::class)
     ->middleware('throttle:60,1,emails.show')
     ->name('emails.show');
 
+// The browser fetches it from the pages these middlewares hold users on, which would otherwise make it the page they return to.
 Route::get('/manifest.webmanifest', ManifestController::class)
-    ->name('manifest');
+    ->name('manifest')
+    ->withoutMiddleware([EnsureTwoFactorIsVerified::class, EnsurePasswordIsChanged::class, EnsureTwoFactorIsSetUp::class]);
 
 // Calendar apps never send the cookie back, so a session would only add a row per poll.
 Route::get('/calendar/{token}.ics', CalendarFeedController::class)
