@@ -7,6 +7,7 @@ use App\Mail\AttendanceListMail;
 use App\Mail\SetupReminderMail;
 use App\Mail\TestReminderMail;
 use App\Mail\VanDriverReminderMail;
+use App\Models\EmailLog;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Services\EmailDispatcher;
@@ -81,29 +82,31 @@ class SendReminders extends Command
     private function sendFor(TermDate $termDate, EmailDispatcher $dispatcher): void
     {
         $logs = $termDate->email_logs->where('created_at', '>=', $termDate->remindersDueAt());
-        $sent = $logs->filter->wasDelivered()->pluck('mailable_class');
 
-        $due = function (string $mailable) use ($logs, $sent): bool {
-            if ($sent->contains($mailable)) {
-                return false;
-            }
+        // A log without an ensemble covers every ensemble, as attendance lists before they were split did.
+        $attempts = fn (string $mailable, ?int $ensembleId) => $logs->where('mailable_class', $mailable)
+            ->filter(fn (EmailLog $log) => in_array($log->mailable_args['ensemble_id'] ?? null, [null, $ensembleId], true));
 
-            $attempts = $logs->where('mailable_class', $mailable);
+        $due = function (string $mailable, ?int $ensembleId = null) use ($attempts): bool {
+            $attempts = $attempts($mailable, $ensembleId);
 
-            return $attempts->count() < self::MAX_ATTEMPTS
+            return ! $attempts->contains->wasDelivered()
+                && $attempts->count() < self::MAX_ATTEMPTS
                 && ! $attempts->contains(fn ($log) => $log->created_at->gt(now()->subMinutes(self::RETRY_MINUTES)));
         };
 
-        $send = function (string $mailable, callable $send) use ($termDate, $logs): void {
+        $send = function (string $mailable, callable $send, ?int $ensembleId = null) use ($termDate, $attempts): void {
             $send();
 
-            if ($logs->where('mailable_class', $mailable)->count() + 1 === self::MAX_ATTEMPTS) {
-                Log::error('Reminder email failed repeatedly and will not be retried.', ['term_date_id' => $termDate->id, 'mailable' => $mailable]);
+            if ($attempts($mailable, $ensembleId)->count() + 1 === self::MAX_ATTEMPTS) {
+                Log::error('Reminder email failed repeatedly and will not be retried.', ['term_date_id' => $termDate->id, 'mailable' => $mailable, 'ensemble_id' => $ensembleId]);
             }
         };
 
-        if ($due(AttendanceListMail::class) && ($recipients = $termDate->attendanceListRecipients())->isNotEmpty()) {
-            $send(AttendanceListMail::class, fn () => $dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $recipient)));
+        foreach ($termDate->notifiedEnsembles() as $ensemble) {
+            if ($due(AttendanceListMail::class, $ensemble->id) && ($recipients = $termDate->attendanceListRecipients($ensemble))->isNotEmpty()) {
+                $send(AttendanceListMail::class, fn () => $dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $ensemble, $recipient), ['ensemble_id' => $ensemble->id]), $ensemble->id);
+            }
         }
 
         if (config('app.readererer_setup_groups') && $due(SetupReminderMail::class)

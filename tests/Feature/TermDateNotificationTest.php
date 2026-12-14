@@ -51,10 +51,14 @@ test('an admin can send the attendance list for a concert date to the ensemble a
     expect($log->recipients->first()->email)->toBe($admin->email);
 });
 
-test('the attendance list for a concert goes once to the admins of each of its ensembles', function () {
+test('each of a concert\'s ensembles gets its own attendance list, sent to its admins', function () {
     Mail::fake();
 
     [$wind, $brass, $strings] = Ensemble::factory()->count(3)->create()->all();
+    $windPlayer = make_user(UserRole::Member);
+    $brassPlayer = make_user(UserRole::Member);
+    join_ensemble($windPlayer, $wind);
+    join_ensemble($brassPlayer, $brass);
     $windAdmin = make_user(UserRole::Member);
     $brassAdmin = make_user(UserRole::Member);
     $stringsAdmin = make_user(UserRole::Member);
@@ -68,8 +72,13 @@ test('the attendance list for a concert goes once to the admins of each of its e
         ->post(route('term-dates.send-attendance-list', $termDate))
         ->assertRedirect();
 
-    expect(EmailLog::sole()->recipients->pluck('email')->sort()->values()->all())
-        ->toBe(collect([$windAdmin->email, $brassAdmin->email])->sort()->values()->all());
+    $recipients = fn (Ensemble $ensemble) => EmailLog::where('mailable_args->ensemble_id', $ensemble->id)->sole()->recipients->pluck('email')->sort()->values()->all();
+
+    expect(EmailLog::count())->toBe(2)
+        ->and($recipients($wind))->toBe(collect([$windAdmin->email, $brassAdmin->email])->sort()->values()->all())
+        ->and($recipients($brass))->toBe([$brassAdmin->email]);
+    Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->ensemble->is($brass) && $mail->hasTo($brassAdmin->email)
+        && str_contains($html = $mail->render(), $brassPlayer->name) && ! str_contains($html, $windPlayer->name));
     Mail::assertNotSent(AttendanceListMail::class, fn ($mail) => $mail->hasTo($stringsAdmin->email));
 });
 
@@ -221,7 +230,7 @@ test('the attendance list email renders', function () {
 
     $termDate = make_notification_term_date([], $ensemble);
 
-    $html = (new AttendanceListMail($termDate))->render();
+    $html = (new AttendanceListMail($termDate, $ensemble))->render();
 
     expect($html)->toContain('Attendance list');
     expect($html)->toContain($member->name);
@@ -234,7 +243,7 @@ test('the attendance list leaves out members with no instrument family, as the p
     join_ensemble($member, $ensemble);
     $settingUp->ensembles()->attach($ensemble->id);
 
-    $html = (new AttendanceListMail(make_notification_term_date([], $ensemble)))->render();
+    $html = (new AttendanceListMail(make_notification_term_date([], $ensemble), $ensemble))->render();
 
     expect($html)->toContain($member->name)->not->toContain($settingUp->name);
 });
@@ -562,9 +571,10 @@ test('the date concerned links to the term date overview', function () {
 });
 
 test('the send button previews the email in a modal only while the setting is on', function () {
-    $termDate = make_notification_term_date();
+    $ensemble = Ensemble::factory()->create();
+    $termDate = make_notification_term_date([], $ensemble);
     $admin = make_user(UserRole::Admin);
-    $subject = e(__('Attendance list — :name', ['name' => $termDate->full_name]));
+    $subject = e(__('Attendance list — :ensemble — :name', ['ensemble' => $ensemble->name, 'name' => $termDate->full_name]));
 
     $this->actingAs($admin)->get(route('term-dates.show', $termDate))
         ->assertOk()

@@ -1,8 +1,8 @@
 @use('App\Enums\AttendanceStatus')
 @php
-$totals = member_status_totals($members, $termDate);
+$totals = member_status_totals($members, $termDate, $ensemble);
 $total = array_sum($totals);
-$replies = $members->sortBy('name')->map(fn ($member) => ['member' => $member, 'attendance' => $attendance = $member->latestAttendanceFor($termDate), 'status' => ($attendance?->status ?? AttendanceStatus::Unknown)->effective()]);
+$replies = $members->sortBy('name')->map(fn ($member) => ['member' => $member, 'attendance' => $attendance = $member->latestAttendanceFor($termDate, $ensemble), 'status' => ($attendance?->status ?? AttendanceStatus::Unknown)->effective()]);
 $deps = $replies->where('status', AttendanceStatus::Depping)->count();
 $stats = array_filter([
 	'attending' => [__('Attending'), '#5eba00', 'icons-green-check.png'],
@@ -19,7 +19,7 @@ $font = 'font-family: Open Sans, -apple-system, BlinkMacSystemFont, Roboto, Helv
 <x-mail::message>
 # {{ __('Attendance list') }}
 
-{{ __('Here is the current attendance for') }} **{{ markdown_escape($termDate->full_name) }}**.
+{{ __('Here is the current attendance of :ensemble for', ['ensemble' => '**'.markdown_escape($ensemble->name).'**']) }} **{{ markdown_escape($termDate->full_name) }}**.
 
 <p style="{{ $font }} color: #9eb0b7; font-size: 13px;">{{ __('Sent :time', ['time' => $sentAt->format('l, jS F Y, '.time_format())]) }}</p>
 

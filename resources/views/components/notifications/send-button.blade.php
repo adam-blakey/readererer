@@ -7,15 +7,17 @@
 		\App\Mail\SetupReminderMail::class => $times_sent ? __('Resend setup reminder (:count previous)', ['count' => $times_sent]) : __('Send setup reminder'),
 		\App\Mail\VanDriverReminderMail::class => $times_sent ? __('Resend van driver reminder (:count previous)', ['count' => $times_sent]) : __('Send van driver reminder'),
 	};
-	$preview = config('app.readererer_email_previews')
-		? (new \App\Models\EmailLog(['mailable_class' => $mailable]))->setRelation('termDate', $termDate)->resendableMailable()
-		: null;
+	$previews = ! config('app.readererer_email_previews') ? collect() : collect($mailable === \App\Mail\AttendanceListMail::class
+			? $termDate->notifiedEnsembles()->map(fn ($ensemble) => ['ensemble_id' => $ensemble->id])
+			: [null])
+		->map(fn ($args) => (new \App\Models\EmailLog(['mailable_class' => $mailable, 'mailable_args' => $args]))->setRelation('termDate', $termDate)->resendableMailable())
+		->filter();
 	$modal_id = 'modal-preview-'.Str::kebab(class_basename($mailable));
 @endphp
 
 <form method="POST" action="{{ route($route, $termDate) }}">
 	@csrf
-	@if ($preview)
+	@if ($previews->isNotEmpty())
 		<button type="button" class="btn btn-sm {{ $class }}" data-bs-toggle="modal" data-bs-target="#{{ $modal_id }}">
 			<x-icon name="{{ $icon }}" />
 			{{ $label }}
@@ -24,14 +26,19 @@
 			<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
 				<div class="modal-content">
 					<div class="modal-header">
-						<h4 class="modal-title" id="{{ $modal_id }}-title">{{ $preview->envelope()->subject }}</h4>
+						<h4 class="modal-title" id="{{ $modal_id }}-title">{{ $previews->count() === 1 ? $previews->first()->envelope()->subject : $label }}</h4>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
 					</div>
-					<div class="modal-body p-0">
-						<div class="ratio ratio-4x3">
-							<iframe sandbox srcdoc="{{ $preview->render() }}" title="{{ __('Email preview') }}"></iframe>
+					@foreach ($previews as $preview)
+						<div class="modal-body p-0">
+							@if ($previews->count() > 1)
+								<h5 class="px-3 pt-3">{{ $preview->envelope()->subject }}</h5>
+							@endif
+							<div class="ratio ratio-4x3">
+								<iframe sandbox srcdoc="{{ $preview->render() }}" title="{{ $preview->envelope()->subject }}"></iframe>
+							</div>
 						</div>
-					</div>
+					@endforeach
 					<div class="modal-footer">
 						<button type="button" class="btn" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
 						<button type="submit" class="btn btn-primary" {{ loading_text(__('Sending…')) }}>

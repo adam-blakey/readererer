@@ -8,7 +8,7 @@ use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\TermDate;
 
-function attendance_list_with_replies(array $replies): TermDate
+function attendance_list_with_replies(array $replies): AttendanceListMail
 {
     $ensemble = Ensemble::factory()->create();
     $termDate = TermDate::factory()->create(['term_id' => Term::factory(), 'start_datetime' => now()->addDay(), 'end_datetime' => now()->addDay()->addHours(2)]);
@@ -23,7 +23,7 @@ function attendance_list_with_replies(array $replies): TermDate
         }
     }
 
-    return $termDate;
+    return new AttendanceListMail($termDate, $ensemble);
 }
 
 function section_of(string $html, string $heading): string
@@ -41,14 +41,12 @@ beforeEach(function () {
 test('the attendance list splits members into sections with totals, deps and the time it was sent', function () {
     $this->travelTo(now()->setDateTime(2026, 11, 10, 18, 5));
 
-    $termDate = attendance_list_with_replies([
+    $html = (string) attendance_list_with_replies([
         'Ann Attending' => [AttendanceStatus::Attending, null],
         'Dan Depper' => [AttendanceStatus::Depping, 'Sub Stitute'],
         'Nora Nope' => [AttendanceStatus::NotAttending, null],
         'Sam Silent' => [null, null],
-    ]);
-
-    $html = (string) (new AttendanceListMail($termDate))->render();
+    ])->render();
 
     expect($html)->toContain('Sent Tuesday, 10th November 2026, 18:05')
         ->toContain('1 member is sending a dep.')
@@ -63,7 +61,7 @@ test('the attendance list splits members into sections with totals, deps and the
 test('the attendance list has no unknown section or total when attending is assumed', function () {
     config(['app.readererer_assume_attending' => true]);
 
-    $html = (string) (new AttendanceListMail(attendance_list_with_replies(['Sam Silent' => [null, null]])))->render();
+    $html = (string) attendance_list_with_replies(['Sam Silent' => [null, null]])->render();
 
     expect($html)->not->toContain('Not yet responded')
         ->and(section_of($html, 'Attending'))->toContain('Sam Silent');
@@ -72,7 +70,7 @@ test('the attendance list has no unknown section or total when attending is assu
 test('the attendance list shows an earlier dep as attending while depping is off', function () {
     config(['app.readererer_depping' => false]);
 
-    $html = (string) (new AttendanceListMail(attendance_list_with_replies(['Dan Depper' => [AttendanceStatus::Depping, 'Sub Stitute']])))->render();
+    $html = (string) attendance_list_with_replies(['Dan Depper' => [AttendanceStatus::Depping, 'Sub Stitute']])->render();
 
     expect($html)->not->toContain('sending a dep')
         ->not->toContain('Sub Stitute')
@@ -91,7 +89,7 @@ test('the attendance list groups each section by instrument family in name order
         Attendance::factory()->create(['user_id' => $member->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => $status, 'dep_name' => $status === AttendanceStatus::Depping ? 'Sub Stitute' : null]);
     }
 
-    $html = (string) (new AttendanceListMail($termDate))->render();
+    $html = (string) (new AttendanceListMail($termDate, $ensemble))->render();
 
     expect(section_of($html, 'Attending'))->toMatch('/>Cello<.*Cal Cello.*Dee Depper.*Sub Stitute.*>Violin<.*Vic Violin/s')->not->toContain('Oboe')
         ->and(section_of($html, 'Not attending'))->toMatch('/>Violin<.*Nat Nope/s')->not->toContain('>Cello<')

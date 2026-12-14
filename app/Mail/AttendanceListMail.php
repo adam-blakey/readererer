@@ -20,7 +20,7 @@ class AttendanceListMail extends Mailable
 
     private bool $rendering = false;
 
-    public function __construct(public TermDate $termDate, public ?User $recipient = null) {}
+    public function __construct(public TermDate $termDate, public Ensemble $ensemble, public ?User $recipient = null) {}
 
     /** Rendering for a preview, snapshot or log needs only the body, so it skips building the seating plan PDFs. */
     public function render()
@@ -37,7 +37,7 @@ class AttendanceListMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('Attendance list — :name', ['name' => $this->termDate->full_name]),
+            subject: __('Attendance list — :ensemble — :name', ['ensemble' => $this->ensemble->name, 'name' => $this->termDate->full_name]),
         );
     }
 
@@ -47,6 +47,7 @@ class AttendanceListMail extends Mailable
             markdown: 'emails.attendance-list-sections',
             with: [
                 'termDate' => $this->termDate,
+                'ensemble' => $this->ensemble,
                 'members' => $members = $this->members(),
                 'families' => InstrumentFamily::whereIn('id', $members->pluck('pivot.instrument_family_id'))->get()->keyBy('id'),
                 'sentAt' => now(),
@@ -54,33 +55,25 @@ class AttendanceListMail extends Mailable
         );
     }
 
-    /** A seating plan for each of the date's ensembles that has one. */
+    /** The ensemble's seating plan, if it has one. */
     public function attachments(): array
     {
-        if ($this->rendering) {
+        if ($this->rendering || ! $this->ensemble->hasSeatingPlan()) {
             return [];
         }
 
-        return $this->termDate->notifiedEnsembles()
-            ->filter->hasSeatingPlan()
-            ->map(fn (Ensemble $ensemble) => Attachment::fromData(
-                fn () => $ensemble->seatingPlanPdf($this->termDate)->output(),
-                __('Seating plan - :ensemble.pdf', ['ensemble' => $ensemble->name]),
-            )->withMime('application/pdf'))
-            ->values()
-            ->all();
+        return [Attachment::fromData(
+            fn () => $this->ensemble->seatingPlanPdf($this->termDate)->output(),
+            __('Seating plan - :ensemble.pdf', ['ensemble' => $this->ensemble->name]),
+        )->withMime('application/pdf')];
     }
 
     /** Members without an instrument family are still setting up their membership, so are left off, as on the poll. */
     private function members(): Collection
     {
-        $users = fn ($query) => $query->wherePivotNotNull('instrument_family_id')
-            ->with(['attendances' => fn ($query) => $query->where('term_date_id', $this->termDate->id)]);
-
-        return $this->termDate->notifiedEnsembles()
-            ->load(['users' => $users])
-            ->flatMap->users
-            ->unique('id')
-            ->values();
+        return $this->ensemble->users()
+            ->wherePivotNotNull('instrument_family_id')
+            ->with(['attendances' => fn ($query) => $query->where('term_date_id', $this->termDate->id)])
+            ->get();
     }
 }
