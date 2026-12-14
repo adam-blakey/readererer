@@ -22,10 +22,22 @@ jobs:
           cache: npm
       - run: cp .env.example .env
       - uses: ramsey/composer-install@v4
-      - run: ./vendor/bin/pint --test
+      - uses: actions/cache@v5.0.5
+        with:
+          path: ${{ runner.temp }}/pint.cache
+          key: pint-${{ github.sha }}
+          restore-keys: pint-
+      - run: ./vendor/bin/pint --test --cache-file="$RUNNER_TEMP/pint.cache"
       - run: php artisan key:generate
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5.0.5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # No --with-deps: the runner image already has Chromium's libraries, and apt only added fonts.
+      - run: npx playwright install chromium
       - run: npm run build
       - run: php artisan test --parallel --testsuite=Unit,Feature --log-junit ./junit.xml
       - run: php artisan test --testsuite=Browser --log-junit ./junit-browser.xml
