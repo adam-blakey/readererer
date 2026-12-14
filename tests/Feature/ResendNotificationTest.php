@@ -1,5 +1,6 @@
 <?php
 
+use App\Contracts\EmailSender;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
 use App\Mail\VanDriverReminderMail;
@@ -62,6 +63,17 @@ test('a failed notification stops offering a resend once a resend reaches its fa
     expect($log->failedRecipients()->count())->toBe(0);
     $this->actingAs($admin)->get(route('notifications.index'))->assertDontSee(__('Resend to failed recipients'));
 
-    $this->actingAs($admin)->post(route('notifications.resend', $log))->assertSessionHas('status', __('This notification cannot be resent.'));
+    $this->actingAs($admin)->post(route('notifications.resend', $log))->assertSessionHas('warning', __('This notification cannot be resent.'));
     Mail::assertSent(VanDriverReminderMail::class, 1);
+});
+
+test('a resend that fails again reports the failure instead of success', function () {
+    config(['app.readererer_van_drivers' => true]);
+    $this->mock(EmailSender::class, fn ($mock) => $mock->shouldReceive('send')->andThrow(new RuntimeException('SMTP down')));
+    $log = failed_van_driver_log();
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('notifications.resend', $log))
+        ->assertRedirect()
+        ->assertSessionMissing('status')
+        ->assertSessionHas('error', fn ($message) => str_contains($message, 'could not be sent to 1 recipient'));
 });

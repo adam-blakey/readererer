@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Features\LocationTbc;
 use App\Features\LockPassedDates;
 use App\Features\TermDateNames;
 use App\Observers\TermDateObserver;
@@ -38,6 +39,7 @@ class TermDate extends Model
         'van_driver_id',
         'time_tbc',
         'location_id',
+        'location_tbc',
         'description',
         'concert_order',
         'dress_code_id',
@@ -53,6 +55,10 @@ class TermDate extends Model
             if ($termDate->time_tbc) {
                 $termDate->start_datetime = $termDate->start_datetime->copy()->startOfDay();
                 $termDate->end_datetime = $termDate->end_datetime->copy()->startOfDay();
+            }
+
+            if ($termDate->location_tbc) {
+                $termDate->location_id = null;
             }
         });
     }
@@ -276,6 +282,7 @@ class TermDate extends Model
             'start_datetime' => 'datetime',
             'end_datetime' => 'datetime',
             'time_tbc' => 'boolean',
+            'location_tbc' => 'boolean',
         ];
     }
 
@@ -337,9 +344,13 @@ class TermDate extends Model
         return display_time($this->rehearsal_start_time).($this->rehearsal_end_time ? '–'.display_time($this->rehearsal_end_time) : '');
     }
 
-    /** The date's own location, else the term's default. */
+    /** The date's own location, else the term's default, unless the location is to be confirmed. */
     public function getInferredLocationAttribute(): ?Location
     {
+        if ($this->location_tbc && LocationTbc::released()) {
+            return null;
+        }
+
         return $this->location ?? $this->term?->location;
     }
 

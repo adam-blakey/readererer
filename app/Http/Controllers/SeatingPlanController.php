@@ -120,7 +120,7 @@ class SeatingPlanController extends Controller
             }
         });
 
-        return to_route('ensembles.seating-plan.show', $ensemble);
+        return to_route('ensembles.seating-plan.show', $ensemble)->with('status', __('Seating plan saved.'));
     }
 
     public function download(Ensemble $ensemble, ?TermDate $termDate = null)

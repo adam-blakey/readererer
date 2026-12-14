@@ -400,7 +400,7 @@ class User extends Authenticatable
 
     public function getNameAttribute(): string
     {
-        return $this->first_name.' '.$this->last_name;
+        return trim($this->first_name.' '.$this->last_name);
     }
 
     /** "Adam Blakey" becomes "Adam B", and each part of a longer surname keeps its initial: "van der Berg" becomes "v d B". */

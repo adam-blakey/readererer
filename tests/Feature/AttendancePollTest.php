@@ -2,6 +2,7 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
+use App\Features\LinkedDates;
 use App\Features\LockPassedDates;
 use App\Features\PollMemberView;
 use App\Models\Attendance;
@@ -683,4 +684,30 @@ test('clicking a member\'s name shows only their dates, and an unknown member fa
         ->assertDontSee(__('Showing only :name.', ['name' => $second->name]))
         ->assertSee('data-poll-member=""', false)
         ->assertSee("status-t{$termDate->id}m{$first->id}", false);
+});
+
+test('with linked dates on, a date links to its poll and term form by its anchor, which the poll marks', function () {
+    config(['app.readererer_feature_flags' => [LinkedDates::class => ['enabled' => true]]]);
+    Feature::flushCache();
+
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $termDate = TermDate::forceCreate([
+        'term_id' => $term->id,
+        'start_datetime' => now()->addWeek(),
+        'end_datetime' => now()->addWeek()->addHours(2),
+    ]);
+    join_ensemble(make_user(UserRole::Member), $ensemble);
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->get(route('term-dates.show', $termDate))
+        ->assertSee(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term])."#date-{$termDate->id}", false)
+        ->assertSee(route('terms.edit', $term)."#date-{$termDate->id}", false);
+
+    $this->actingAs($admin)->get(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]))
+        ->assertSee('data-linked-dates', false)
+        ->assertSee("data-term-date=\"{$termDate->id}\"", false);
+
+    $this->actingAs($admin)->get(route('terms.edit', $term))
+        ->assertSee("id=\"date-{$termDate->id}\"", false);
 });

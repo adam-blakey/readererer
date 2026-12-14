@@ -85,12 +85,16 @@ class Location extends Model
         ];
     }
 
-    /** Google Maps directions to the location: its coordinates, or else its address or name. */
-    public function getMapUrlAttribute(): string
+    /** Google Maps directions to the location: its coordinates, or else its address; null with neither. */
+    public function getMapUrlAttribute(): ?string
     {
         $destination = $this->latitude !== null && $this->longitude !== null
             ? $this->latitude.','.$this->longitude
-            : ($this->address ?: $this->name);
+            : $this->address;
+
+        if (blank($destination)) {
+            return null;
+        }
 
         return 'https://www.google.com/maps/dir/?'.http_build_query(['api' => 1, 'destination' => $destination]);
     }

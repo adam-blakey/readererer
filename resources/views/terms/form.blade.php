@@ -31,7 +31,7 @@
 							<h2 class="mb-0 card-heading">{{ __('Term details') }}</h2>
 						</div>
 						<div class="card-body">
-							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
+							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.location_tbc', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
 
 							<form action="{{ $form_route }}" id="term-edit-form" method="POST" data-dirty-check data-default-label="{{ __('Default: :location') }}" data-tbc-label="{{ __('TBC') }}">
 								@csrf
@@ -154,6 +154,7 @@
 														'van_driver_id' => $d->van_driver_id,
 														'time_tbc' => $d->time_tbc,
 														'location_id' => $d->location_id,
+														'location_tbc' => $d->location_tbc,
 														'description' => $d->description,
 														'concert_order' => $d->concert_order,
 														'dress_code_id' => $d->dress_code_id,
@@ -308,7 +309,7 @@
 				const parts = [
 					name ? scheduleLabel(row) : '',
 					ensembles.length === 0 ? labels.rehearsal : (isSingle ? labels.concert : `${labels.concert}: ${ensembles.join(', ')}`),
-					field(row, '[location_id]').selectedOptions[0]?.text,
+					field(row, '[location_tbc]')?.checked ? labels.tbc : field(row, '[location_id]').selectedOptions[0]?.text,
 					selectedText(field(row, '[setup_group_id]')),
 					vanDriver?.value ? labels.van_driver.replace(':name', selectedText(vanDriver)) : '',
 				];
@@ -392,6 +393,14 @@
 			form.addEventListener('change', event => event.target.closest?.('.term-date-row') && summarise(event.target.closest('.term-date-row')));
 			document.getElementById('expand-term-dates').addEventListener('click', () => list.querySelectorAll('.term-date-row').forEach(row => setOpen(row, true)));
 			document.getElementById('collapse-term-dates').addEventListener('click', () => list.querySelectorAll('.term-date-row').forEach(row => setOpen(row, false)));
+
+			@feature(\App\Features\LinkedDates::class)
+				const linkedRow = location.hash.startsWith('#date-') ? document.getElementById(location.hash.slice(1)) : null;
+				if (linkedRow?.matches('.term-date-row')) {
+					setOpen(linkedRow, true);
+					linkedRow.scrollIntoView({ block: 'start' });
+				}
+			@endfeature
 
 			const repeatError = document.getElementById('repeat-dates-error');
 			document.getElementById('term-repeat-dates').addEventListener('submit', event => {

@@ -88,16 +88,6 @@ class EmailLog extends Model
                     ->where('term_date_id', $this->term_date_id)));
     }
 
-    /** The message for a send that ended with this log, warning when some recipients were not reached. */
-    public function sentMessage(string $message): array
-    {
-        $failed = $this->failedRecipients()->count();
-
-        return $failed
-            ? ['warning', $message.' '.trans_choice(':count recipient could not be emailed. Use “Resend to failed recipients” under the emails sent to try again.|:count recipients could not be emailed. Use “Resend to failed recipients” under the emails sent to try again.', $failed)]
-            : ['status', $message];
-    }
-
     /** A fresh mailable of this type, or null for types that cannot be rebuilt from the date alone. */
     public function resendableMailable(?User $recipient = null): ?Mailable
     {

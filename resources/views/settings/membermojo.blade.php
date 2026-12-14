@@ -2,9 +2,6 @@
 
 <x-layout>
 	<div class="container-xl">
-		@if (session('status'))
-			<div class="alert alert-success" role="alert">{{ session('status') }}</div>
-		@endif
 
 		@if ($summary)
 			<div class="card mb-3">

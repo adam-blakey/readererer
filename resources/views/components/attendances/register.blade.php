@@ -46,7 +46,7 @@
 		</div>
 	</div>
 	<div class="ms-md-auto btn-list">
-		<x-a class="btn btn-sm" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term_date->term]) }}">
+		<x-a class="btn btn-sm" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term_date->term]) }}#date-{{ $term_date->id }}">
 			<x-icon name="square-check" />
 			{{ __('Poll') }}
 		</x-a>

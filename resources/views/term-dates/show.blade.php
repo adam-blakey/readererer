@@ -17,7 +17,6 @@
 
 <x-layout>
 	<div class="container-xl">
-		<x-flash-status />
 		<x-card-row>
 			<div class="col-12">
 				<x-card>
@@ -59,7 +58,7 @@
 						</div>
 						@can('update', $term_date->term)
 							<div class="card-actions">
-								<x-a class="btn" href="{{ route('terms.edit', $term_date->term) }}"><x-icon name="pencil" /> {{ __('Edit') }}</x-a>
+								<x-a class="btn" href="{{ route('terms.edit', $term_date->term) }}#date-{{ $term_date->id }}"><x-icon name="pencil" /> {{ __('Edit') }}</x-a>
 							</div>
 						@endcan
 					</div>
@@ -137,7 +136,7 @@
 								</div>
 							</div>
 							<div class="card-actions btn-list">
-								<x-a class="btn btn-sm" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term_date->term]) }}">
+								<x-a class="btn btn-sm" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term_date->term]) }}#date-{{ $term_date->id }}">
 									<x-icon name="square-check" /> {{ __('Poll') }}
 								</x-a>
 								@can('viewAny', App\Models\RegisterEntry::class)

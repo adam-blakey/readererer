@@ -3,6 +3,7 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
+use App\Features\DashboardNotices;
 use App\Features\RegisterPrompt;
 use App\Mail\AttendanceListMail;
 use App\Models\Attendance;
@@ -358,3 +359,26 @@ test('members and sites without the flag see no register prompt', function (User
     'member with the flag' => [UserRole::Member, true],
     'moderator without the flag' => [UserRole::Moderator, false],
 ]);
+
+test('dismissing a dashboard notice moves it to the dismissed notices section', function () {
+    config(['app.readererer_feature_flags' => [DashboardNotices::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $member = make_user(UserRole::Member);
+
+    $this->actingAs($member)->get('/dashboard')
+        ->assertSee('Install the app')
+        ->assertDontSee('Dismissed notices');
+
+    $this->put(route('dashboard.notices.dismiss', 'install-app'))->assertRedirect(route('dashboard'));
+    $this->put(route('dashboard.notices.dismiss', 'install-app'));
+
+    expect($member->fresh()->setting('dismissed_notices'))->toBe(['install-app']);
+    $response = $this->get('/dashboard')->assertSee('Dismissed notices')->assertSee('Install the app');
+    expect($response->viewData('notices'))->toBeEmpty();
+    $this->put('/dashboard/notices/unknown/dismiss')->assertNotFound();
+});
+
+test('dashboard notices are hidden while their flag is off', function () {
+    $this->actingAs(make_user(UserRole::Member))->get('/dashboard')->assertDontSee('Install the app');
+    $this->put(route('dashboard.notices.dismiss', 'install-app'))->assertBadRequest();
+});

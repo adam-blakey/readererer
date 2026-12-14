@@ -159,7 +159,7 @@ class UserController extends Controller
             $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id] + ($ensemble->seating_plan_enabled ? $seat : []));
         }
 
-        return to_route('users.show', $user);
+        return to_route('users.show', $user)->with('status', __('Record created.'));
     }
 
     public function edit(User $user): View
@@ -340,9 +340,9 @@ class UserController extends Controller
 
         Log::notice('User personal data erased', ['user_id' => $user->id]);
 
-        return to_route('users.index')->with('status', $incomplete
-            ? __('Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person\'s name. See the logs.')
-            : __('Personal data erased.'));
+        return $incomplete
+            ? to_route('users.index')->with('warning', __('Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person\'s name. See the logs.'))
+            : to_route('users.index')->with('status', __('Personal data erased.'));
     }
 
     public function sendPasswordResetLink(User $user): RedirectResponse
@@ -403,7 +403,7 @@ class UserController extends Controller
         ]);
 
         if ($user->ensembles()->where('ensembles.id', $validated['ensemble_id'])->exists()) {
-            return redirect()->back()->with('status', __('User is already a member of that ensemble.'));
+            return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
         }
 
         $ensemble = Ensemble::findOrFail($validated['ensemble_id']);

@@ -114,7 +114,7 @@ describe('emails', function () {
 
         $this->artisan('reminders:send')->assertSuccessful();
         $this->actingAs(make_user(UserRole::Admin))->post(route('term-dates.send-setup-reminder', $termDate))
-            ->assertSessionHas('status', 'This date is only for hidden ensembles, so no emails are sent for it.');
+            ->assertSessionHas('warning', 'This date is only for hidden ensembles, so no emails are sent for it.');
 
         Mail::assertNothingSent();
         expect(EmailLog::count())->toBe(0);

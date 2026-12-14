@@ -61,7 +61,8 @@ test('a transport failure is recorded on the log and every recipient', function 
     $this->actingAs(make_user(UserRole::Admin))
         ->post(route('term-dates.send-van-driver-reminder', $termDate))
         ->assertRedirect()
-        ->assertSessionHas('warning');
+        ->assertSessionMissing('status')
+        ->assertSessionHas('error');
 
     $log = EmailLog::where('term_date_id', $termDate->id)->first();
     expect($log->status)->toBe(EmailStatus::Failed);
@@ -83,8 +84,7 @@ test('a malformed recipient address fails without stopping the rest of the batch
 
     $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))
         ->post(route('term-dates.send-setup-reminder', $termDate))
-        ->assertRedirect()
-        ->assertSessionHas('warning', fn (string $warning) => str_contains($warning, '1 recipient could not be emailed'));
+        ->assertRedirect();
 
     $log = EmailLog::where('term_date_id', $termDate->id)->first();
 

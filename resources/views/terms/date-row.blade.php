@@ -7,7 +7,7 @@
     $selectedDressCode = $date['dress_code_id'] ?? null;
 @endphp
 
-<div class="card card-sm mb-3 term-date-row" data-index="{{ $i }}" data-new="{{ empty($date['id']) ? '1' : '' }}">
+<div class="card card-sm mb-3 term-date-row" @if (!empty($date['id'])) id="date-{{ $date['id'] }}" @endif data-index="{{ $i }}" data-new="{{ empty($date['id']) ? '1' : '' }}">
     @if (!empty($date['id']))
         <input type="hidden" name="term_dates[{{ $i }}][id]" value="{{ $date['id'] }}">
     @endif
@@ -74,6 +74,14 @@
                             @endif
                         </select>
                     </div>
+                    @feature(\App\Features\LocationTbc::class)
+                        <div class="col-sm-6 d-flex align-items-end">
+                            <label class="form-check mb-2">
+                                <input class="form-check-input" name="term_dates[{{ $i }}][location_tbc]" type="checkbox" value="1" data-initial="{{ $orig?->location_tbc ? '1' : '' }}" @checked(!empty($date['location_tbc']))>
+                                <span class="form-check-label">{{ __('Location TBC') }}</span>
+                            </label>
+                        </div>
+                    @endfeature
                     <div class="col-12">
                         @if ($single_ensemble)
                             <label class="form-label">{{ __('Type') }}</label>

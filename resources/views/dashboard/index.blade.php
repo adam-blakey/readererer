@@ -1,8 +1,7 @@
-@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect()])
+@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'notices' => collect(), 'dismissedNotices' => collect()])
 
 <x-layout>
 	<div class="container-xl">
-		<x-flash-status />
 		@foreach($registersDue as $due)
 			<div class="alert alert-info" role="alert">
 				<div class="d-flex flex-wrap align-items-center gap-2">
@@ -21,6 +20,16 @@
 						@endforeach
 					</div>
 				</div>
+			</div>
+		@endforeach
+		@foreach($notices as $notice)
+			<div class="alert alert-info alert-dismissible" role="alert">
+				@include('dashboard.notices.'.$notice)
+				<form method="POST" action="{{ route('dashboard.notices.dismiss', $notice) }}">
+					@csrf
+					@method('PUT')
+					<button class="btn-close" type="submit" aria-label="{{ __('Dismiss') }}"></button>
+				</form>
 			</div>
 		@endforeach
 		<x-card-row>
@@ -166,5 +175,27 @@
 				</div>
 			@endif
 		</x-card-row>
+
+		@if($dismissedNotices->isNotEmpty())
+			<div class="accordion mt-3">
+				<div class="accordion-item">
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#dismissed-notices" aria-expanded="false" aria-controls="dismissed-notices">
+							{{ __('Dismissed notices') }}
+							<div class="accordion-button-toggle"><x-icon name="chevron-down" /></div>
+						</button>
+					</h2>
+					<div id="dismissed-notices" class="accordion-collapse collapse">
+						<div class="accordion-body">
+							@foreach($dismissedNotices as $notice)
+								<div @class(['border-top pt-3 mt-3' => ! $loop->first])>
+									@include('dashboard.notices.'.$notice)
+								</div>
+							@endforeach
+						</div>
+					</div>
+				</div>
+			</div>
+		@endif
 	</div>
 </x-layout>

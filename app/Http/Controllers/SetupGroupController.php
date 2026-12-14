@@ -66,7 +66,7 @@ class SetupGroupController extends Controller
 
         $setup_group->van_drivers()->sync($van_drivers);
 
-        return to_route('setupgroups.show', $setup_group);
+        return to_route('setupgroups.show', $setup_group)->with('status', __('Record created.'));
     }
 
     public function edit(SetupGroup $setupGroup): View
@@ -103,7 +103,7 @@ class SetupGroupController extends Controller
             $rota->notifyingChanges(fn () => $setupGroup->van_drivers()->sync($van_drivers));
         }
 
-        return to_route('setupgroups.show', $setupGroup);
+        return to_route('setupgroups.show', $setupGroup)->with('status', __('Changes saved.'));
     }
 
     public function show(SetupGroup $setupGroup)

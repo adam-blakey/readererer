@@ -2,6 +2,7 @@
 
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
+use App\Features\LocationTbc;
 use App\Mail\AttendanceListMail;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
@@ -9,6 +10,7 @@ use App\Models\Location;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
+use Laravel\Pennant\Feature;
 
 test('a term can be created with term dates', function () {
     $ensemble = Ensemble::factory()->create();
@@ -64,6 +66,25 @@ test('a term date can have its time to be confirmed and a location', function ()
     $this->actingAs(make_user(UserRole::Admin))
         ->get(route('terms.show', $tbc->term))
         ->assertSeeInOrder(['Church Hall', 'Mon, 5 Jan 2026', 'TBC', 'Town Hall', 'Mon, 12 Jan 2026', '19:00–21:00', 'Church Hall']);
+});
+
+test('a term date\'s location can be marked TBC over the term\'s default', function () {
+    config(['app.readererer_feature_flags' => [LocationTbc::class => ['enabled' => true]]]);
+    Feature::flushCache();
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('terms.store'), [
+        'name' => 'Spring 2026',
+        'slug' => 'spring-2026',
+        'location_id' => Location::factory()->create(['name' => 'Church Hall'])->id,
+        'term_dates' => [
+            ['start_datetime' => '2026-01-05 19:00:00', 'end_datetime' => '2026-01-05 21:00:00', 'location_tbc' => '1', 'location_id' => Location::factory()->create()->id],
+        ],
+    ]);
+
+    $termDate = Term::firstWhere('slug', 'spring-2026')->term_dates->sole();
+    expect($termDate->location_tbc)->toBeTrue()
+        ->and($termDate->location_id)->toBeNull()
+        ->and($termDate->location_label)->toBe('TBC');
 });
 
 test('creating a term requires a name and a unique slug', function () {

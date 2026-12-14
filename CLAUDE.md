@@ -168,6 +168,7 @@ Before building UI, look for an existing example and reuse it: first a Blade com
 ## Conventions
 
 - `Model::preventSilentlyDiscardingAttributes()` is enabled in local env (`AppServiceProvider`) — mass-assignment of non-fillable attributes throws, so keep `$fillable` accurate.
+- Never copy a real person's name, username, email address or other details from a screenshot, bug report, log or database into tests, fixtures, seeders, docs, commit messages or PR descriptions. Use made-up values (Faker, or a placeholder such as `adam.blakey123`).
 - Helper functions in `app/helpers.php` are global (snake_case); Blade leans on them heavily. Check there before writing new view-logic helpers.
 - Tabler icons are referenced by name through the `<x-icon>` component / `Icon` attribute, not raw SVG.
 - `AddSecurityHeaders` (global middleware) sends a Content Security Policy whose `script-src` allows only same-origin files and a per-request nonce, plus the other security headers; `public/.htaccess` covers files Apache serves directly. So no inline event handlers (`onclick=` etc.): use a data attribute and a listener (`data-confirm` and `data-submit-on-change` are handled in `resources/js/form-actions.js`), and give any inline `<script>` `nonce="{{ Vite::cspNonce() }}"`. Every `<script>` also carries `data-cfasync="false"` (Vite's tags get it from `AddSecurityHeaders`): Cloudflare's Rocket Loader, on for the sites behind Cloudflare, otherwise re-inserts inline scripts without their nonce and the policy blocks them.

@@ -47,7 +47,7 @@
 						@if ($term_date->term && $applicable_ensembles->isNotEmpty())
 							<div class="btn-list">
 								@foreach ($applicable_ensembles as $ensemble)
-									<x-a class="btn btn-sm" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term_date->term]) }}" data-bs-toggle="tooltip" title="{{ __('View poll') }}">
+									<x-a class="btn btn-sm" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term_date->term]) }}#date-{{ $term_date->id }}" data-bs-toggle="tooltip" title="{{ __('View poll') }}">
 										<x-icon name="square-check" />
 										{{ $single ? $term_date->term->name : $ensemble->short_label }}
 									</x-a>
