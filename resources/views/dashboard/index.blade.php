@@ -1,4 +1,4 @@
-@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'notices' => collect(), 'dismissedNotices' => collect()])
+@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'notices' => collect(), 'dismissedNotices' => collect()])
 
 <x-layout>
 	<div class="container-xl">
@@ -79,6 +79,26 @@
 							</div>
 						</x-card-body>
 					</x-card>
+
+					@feature(\App\Features\DashboardPolls::class)
+						<x-card class="mt-3">
+							<div class="card-header">
+								<h2 class="mb-0 card-heading">{{ __('Your polls') }}</h2>
+							</div>
+							<x-card-body>
+								@forelse($polls as $poll)
+									<div class="d-flex align-items-center justify-content-between">
+										<x-poll-entry :ensemble="$poll['ensemble']" :term="$poll['term']" />
+										@if($ensembles->count() > 1)
+											<div class="ms-2 small text-muted">{{ $poll['ensemble']->short_label }}</div>
+										@endif
+									</div>
+								@empty
+									{{ __('Nothing upcoming.') }}
+								@endforelse
+							</x-card-body>
+						</x-card>
+					@endfeature
 
 					<x-card class="mt-3">
 						<div class="card-header">

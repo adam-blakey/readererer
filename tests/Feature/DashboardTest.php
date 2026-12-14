@@ -4,6 +4,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
 use App\Features\DashboardNotices;
+use App\Features\DashboardPolls;
 use App\Features\RegisterPrompt;
 use App\Mail\AttendanceListMail;
 use App\Models\Attendance;
@@ -381,4 +382,26 @@ test('dismissing a dashboard notice moves it to the dismissed notices section', 
 test('dashboard notices are hidden while their flag is off', function () {
     $this->actingAs(make_user(UserRole::Member))->get('/dashboard')->assertDontSee('Install the app');
     $this->put(route('dashboard.notices.dismiss', 'install-app'))->assertBadRequest();
+});
+
+test('the dashboard lists the current polls of the user\'s ensembles', function () {
+    config(['app.readererer_feature_flags' => [DashboardPolls::class => ['enabled' => true]]]);
+    Feature::flushCache();
+
+    $member = make_user(UserRole::Member);
+    $ensemble = Ensemble::factory()->create();
+    join_ensemble($member, $ensemble);
+    $other = Ensemble::factory()->create();
+
+    $current = Term::factory()->create(['name' => 'Spring term']);
+    TermDate::forceCreate(['term_id' => $current->id, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
+    $past = Term::factory()->create(['name' => 'Old term']);
+    TermDate::forceCreate(['term_id' => $past->id, 'start_datetime' => now()->subMonth(), 'end_datetime' => now()->subMonth()->addHours(2)]);
+
+    $this->actingAs($member)->get('/dashboard')
+        ->assertOk()
+        ->assertSeeInOrder(['Your ensembles', 'Your polls', 'Spring term', 'Upcoming rehearsals and concerts'])
+        ->assertSee(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $current]), false)
+        ->assertDontSee(route('attendance.poll.show', ['ensemble' => $other, 'term' => $current]), false)
+        ->assertDontSee('Old term');
 });
