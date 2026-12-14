@@ -8,7 +8,7 @@
             </div>
             <div class="col">
                 <h1 class="my-0 font-bold">{{ $user->name }}</h1>
-                <span class="badge bg-blue text-blue-fg">{{ $user->role_description }}</span>
+                <span class="badge {{ $user->role?->badgeClass() ?? 'bg-blue text-blue-fg' }}">{{ $user->role_description }}</span>
             </div>
             <div class="col-12 col-md-auto ms-auto">
                 <div class="btn-list">
