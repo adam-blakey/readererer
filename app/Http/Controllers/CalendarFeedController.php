@@ -64,7 +64,7 @@ class CalendarFeedController extends Controller
 
     private function dates(?User $user): Collection
     {
-        return TermDate::with(['term.location', 'location', 'dress_code', 'concert_ensembles', 'setup_group'])
+        return TermDate::with(['term.location', 'location', 'dress_code', 'concert_ensembles', 'excluded_ensembles', 'setup_group'])
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             // shortcut: dates over a year old are left out to keep the feed small; calendars keep what they already fetched.
             ->where('end_datetime', '>=', now()->subYear())
@@ -75,7 +75,7 @@ class CalendarFeedController extends Controller
     /** The date itself, plus its arrival and the rehearsal before it when it has them. */
     private function events(TermDate $termDate, Ensemble $ensemble, Closure $summary): array
     {
-        $title = $termDate->custom_name ?? ($termDate->is_concert ? $termDate->concert_label : __('Rehearsal'));
+        $title = $termDate->custom_name ?? ($termDate->is_concert ? $termDate->concert_label : $termDate->rehearsal_type_label);
         $uid = "term-date-{$termDate->id}-ensemble-{$ensemble->id}";
         $location = $termDate->inferred_location;
         $details = [

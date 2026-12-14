@@ -19,10 +19,8 @@ test('in single-ensemble mode the term form asks only whether a date is a concer
 
     $response = $this->actingAs(make_user(UserRole::Admin))->get(route('terms.edit', $termDate->term));
 
-    $checkbox = 'class="form-check-input" name="term_dates[0][ensemble_ids][]" type="checkbox" value="'.$ensemble->id.'" data-initial="1"';
-    $single
-        ? $response->assertSee($checkbox, false)->assertDontSee('Concert ensembles')
-        : $response->assertDontSee($checkbox, false)->assertSee('Concert ensembles');
+    $response->assertSee('name="term_dates[0][type]" type="radio" value="concert" data-initial="1" checked', false);
+    $single ? $response->assertDontSee('Concert ensembles') : $response->assertSee('Concert ensembles');
 })->with(['on' => true, 'off' => false]);
 
 test('in single-ensemble mode ticking concert plays the ensemble and unticking makes a rehearsal', function () {
@@ -39,6 +37,17 @@ test('in single-ensemble mode ticking concert plays the ensemble and unticking m
     $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => 'Spring', 'slug' => 'spring', 'term_dates' => $rows])
         ->assertSessionHasNoErrors();
     expect($term->fresh()->number_of_concerts)->toBe(0);
+});
+
+test('in single-ensemble mode choosing concert plays the ensemble', function () {
+    config(['app.readererer_single_ensemble' => true]);
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('terms.store'), ['name' => 'Spring', 'slug' => 'spring', 'term_dates' => [
+        ['type' => 'concert', 'start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'],
+    ]])->assertSessionHasNoErrors();
+
+    expect(Term::firstWhere('slug', 'spring')->term_dates->sole()->concert_ensembles->sole()->is($ensemble))->toBeTrue();
 });
 
 test('in single-ensemble mode a concert cannot name an archived ensemble', function () {

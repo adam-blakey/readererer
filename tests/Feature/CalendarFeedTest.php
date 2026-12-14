@@ -5,6 +5,7 @@ use App\Enums\UserRole;
 use App\Features\CalendarFeeds;
 use App\Features\ConcertDayRehearsals;
 use App\Features\DashboardNotices;
+use App\Features\RehearsalEnsembles;
 use App\Models\Attendance;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -80,6 +81,17 @@ test('a member\'s feed covers all their ensembles and starts each title with the
         ->toContain('SUMMARY:No reply: Rehearsal (BB)')
         ->toContain('SUMMARY:Not attending: Concert (BB)'."\r\n")
         ->not->toContain('Concert (BB) (');
+});
+
+test('a rehearsal is left out of the feeds of ensembles it excludes, and its title names them', function () {
+    enable_calendar_feeds(RehearsalEnsembles::class);
+    $wind = Ensemble::factory()->create(['short_name' => 'WB']);
+    $big = Ensemble::factory()->create(['short_name' => 'BB']);
+    $rehearsal = make_term_date();
+    $rehearsal->excluded_ensembles()->attach($big);
+
+    expect(calendar_feed(calendar_feed_url($wind->sharedLogin())))->toContain('SUMMARY:Rehearsal (without BB)')
+        ->and(calendar_feed(calendar_feed_url($big->sharedLogin())))->not->toContain("term-date-{$rehearsal->id}-");
 });
 
 test('a feed link is a random token that stays the same, and anything else is not found', function () {

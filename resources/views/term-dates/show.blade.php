@@ -31,7 +31,7 @@
 									@if ($term_date->is_concert)
 										<span class="badge bg-primary text-primary-fg">{{ $term_date->concert_label }}</span>
 									@else
-										<span class="badge bg-gray text-muted">{{ __('Rehearsal') }}</span>
+										<span class="badge bg-gray text-muted">{{ $term_date->rehearsal_type_label }}</span>
 									@endif
 								</span>
 								<span class="list-inline-item">{{ $term_date->relative_label }}</span>
