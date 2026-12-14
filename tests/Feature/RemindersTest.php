@@ -191,15 +191,17 @@ test('concerts can have their own reminder time', function () {
     Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->termDate->is($concert));
 });
 
-test('the attendance list carries the seating plan of each ensemble that has one', function () {
+test('the attendance list carries its ensemble\'s seating plan when it has one', function () {
     $seated = Ensemble::factory()->create(['name' => 'Wind Band']);
     join_ensemble(make_user(UserRole::Member), $seated, seatRow: 'A', seatColumn: 1);
     $unseated = Ensemble::factory()->create(['name' => 'Choir']);
     join_ensemble(make_user(UserRole::Member), $unseated);
+    $termDate = make_term_date_in(12);
 
-    $attachments = (new AttendanceListMail(make_term_date_in(12)))->attachments();
+    $attachments = (new AttendanceListMail($termDate, $seated))->attachments();
 
-    expect($attachments)->toHaveCount(1)
+    expect((new AttendanceListMail($termDate, $unseated))->attachments())->toBeEmpty()
+        ->and($attachments)->toHaveCount(1)
         ->and($attachments[0]->as)->toBe('Seating plan - Wind Band.pdf')
         ->and($attachments[0]->mime)->toBe('application/pdf');
 });
@@ -207,7 +209,7 @@ test('the attendance list carries the seating plan of each ensemble that has one
 test('rendering the attendance list for a preview builds no seating plans', function () {
     $seated = Ensemble::factory()->create();
     join_ensemble(make_user(UserRole::Member), $seated, seatRow: 'A', seatColumn: 1);
-    $mail = new AttendanceListMail(make_term_date_in(12));
+    $mail = new AttendanceListMail(make_term_date_in(12), $seated);
 
     $mail->render();
 
@@ -237,9 +239,9 @@ test('a reminder that failed for every recipient is sent again on the next run',
     Mail::assertSent(AttendanceListMail::class, 1);
 });
 
-function render_attendance_list(TermDate $termDate): string
+function render_attendance_list(TermDate $termDate, Ensemble $ensemble): string
 {
-    return (new AttendanceListMail($termDate))->render();
+    return (new AttendanceListMail($termDate, $ensemble))->render();
 }
 
 test('the attendance list shows members with no reply as attending when attending is assumed', function () {
@@ -252,13 +254,13 @@ test('the attendance list shows members with no reply as attending when attendin
     Attendance::factory()->create(['user_id' => $replied->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::NotAttending]);
 
     config(['app.readererer_assume_attending' => true]);
-    $html = render_attendance_list($termDate);
+    $html = render_attendance_list($termDate, $ensemble);
 
     expect($html)->toMatch('/>Attending \(1\)<\/h2>.*Silent Sam.*>Not attending \(1\)<\/h2>.*Absent Abby/s')
         ->not->toContain('Not yet responded');
 
     config(['app.readererer_assume_attending' => false]);
-    $html = render_attendance_list($termDate);
+    $html = render_attendance_list($termDate, $ensemble);
 
     expect($html)->toMatch('/>Not yet responded \(1\)<\/h2>.*Silent Sam/s');
 });
@@ -285,4 +287,32 @@ test('failing reminder emails back off and stop after three attempts', function 
     }
 
     expect($termDate->email_logs()->count())->toBe(3);
+});
+
+test('each ensemble\'s attendance list reminder is sent and retried on its own', function () {
+    [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
+    $wind->admins()->attach(make_user(UserRole::Member)->id);
+    $brassAdmin = make_user(UserRole::Member);
+    $brass->admins()->attach($brassAdmin->id);
+    make_term_date_in(12);
+
+    app()->bind(EmailSender::class, fn () => new class($brassAdmin) extends SmtpEmailSender
+    {
+        public function __construct(private User $failing) {}
+
+        public function send(User $recipient, Mailable $mailable): void
+        {
+            throw_if($recipient->is($this->failing), new RuntimeException('Mail server unreachable'));
+            parent::send($recipient, $mailable);
+        }
+    });
+    $this->artisan('reminders:send')->assertSuccessful();
+
+    app()->bind(EmailSender::class, SmtpEmailSender::class);
+    $this->travel(16)->minutes();
+    $this->artisan('reminders:send')->assertSuccessful();
+
+    Mail::assertSent(AttendanceListMail::class, 2);
+    Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->ensemble->is($wind));
+    Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->ensemble->is($brass) && $mail->hasTo($brassAdmin->email));
 });

@@ -95,7 +95,9 @@ class EmailLog extends Model
 
         return match (true) {
             $termDate === null => null,
-            $this->mailable_class === AttendanceListMail::class => new AttendanceListMail($termDate, $recipient),
+            $this->mailable_class === AttendanceListMail::class => ($ensemble = Ensemble::find($this->mailable_args['ensemble_id'] ?? null))
+                ? new AttendanceListMail($termDate, $ensemble, $recipient)
+                : null,
             $this->mailable_class === SetupReminderMail::class && $termDate->setup_group !== null => new SetupReminderMail($termDate, $termDate->setup_group),
             $this->mailable_class === VanDriverReminderMail::class && $termDate->inferred_van_driver !== null => new VanDriverReminderMail($termDate, $termDate->inferred_van_driver),
             default => null,

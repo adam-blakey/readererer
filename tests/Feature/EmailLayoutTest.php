@@ -17,7 +17,7 @@ function every_email(): array
     $user = make_user();
 
     return [
-        (string) (new AttendanceListMail($termDate))->render(),
+        (string) (new AttendanceListMail($termDate, Ensemble::factory()->create()))->render(),
         (string) (new AttendanceChangedMail($termDate, Ensemble::factory()->create(), [['name' => 'Ann', 'from' => 'Unknown', 'to' => 'Attending']]))->render(),
         (string) (new RosterChangedMail($termDate, ['The van driver changed.']))->render(),
         (string) (new SetupReminderMail($termDate, SetupGroup::factory()->create()))->render(),

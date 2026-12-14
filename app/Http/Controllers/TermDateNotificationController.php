@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\AttendanceListMail;
 use App\Mail\SetupReminderMail;
 use App\Mail\VanDriverReminderMail;
+use App\Models\EmailLog;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Services\EmailDispatcher;
@@ -14,22 +15,33 @@ class TermDateNotificationController extends Controller
 {
     public function __construct(private EmailDispatcher $dispatcher) {}
 
-    /** Email the attendance list to the concert ensemble's admins, or every ensemble's admins for a rehearsal. */
+    /** Email each ensemble's attendance list to its admins: the concert's ensembles, or every ensemble for a rehearsal. */
     public function sendAttendanceList(TermDate $termDate): RedirectResponse
     {
         if ($termDate->sendsNoEmails()) {
             return back()->with('warning', __('This date is only for hidden ensembles, so no emails are sent for it.'));
         }
 
-        $recipients = $termDate->attendanceListRecipients();
+        $logs = collect();
 
-        if ($recipients->isEmpty()) {
+        foreach ($termDate->notifiedEnsembles() as $ensemble) {
+            $recipients = $termDate->attendanceListRecipients($ensemble);
+
+            if ($recipients->isNotEmpty()) {
+                $logs->push($this->dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $ensemble, $recipient), ['ensemble_id' => $ensemble->id]));
+            }
+        }
+
+        if ($logs->isEmpty()) {
             return back()->with('warning', __('There are no ensemble admins with an email address to send the attendance list to.'));
         }
 
-        $log = $this->dispatcher->send($termDate, $recipients, fn (?User $recipient = null) => new AttendanceListMail($termDate, $recipient));
+        $recipients = $logs->sum(fn (EmailLog $log) => $log->recipients()->count());
+        $failed = $logs->sum(fn (EmailLog $log) => $log->failedRecipients()->count());
 
-        return $this->emailSent($log, trans_choice('Attendance list sent to :count recipient.|Attendance list sent to :count recipients.', $recipients->count()));
+        return $failed === 0
+            ? back()->with('status', trans_choice('Attendance list sent to :count recipient.|Attendance list sent to :count recipients.', $recipients))
+            : back()->with('error', trans_choice('The email could not be sent to :count recipient. See Notifications for the error.|The email could not be sent to :count of :total recipients. See Notifications for the errors.', $failed, ['total' => $recipients]));
     }
 
     /** Email a setup reminder to the members and van drivers of the date's setup group. */

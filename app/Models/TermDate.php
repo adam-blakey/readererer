@@ -179,7 +179,8 @@ class TermDate extends Model
         return $this->email_logs
             ->where('mailable_class', $mailableClass)
             ->filter->wasDelivered()
-            ->count();
+            ->countBy(fn (EmailLog $log) => $log->mailable_args['ensemble_id'] ?? null)
+            ->max() ?? 0;
     }
 
     public function register_entries(): HasMany
@@ -252,13 +253,10 @@ class TermDate extends Model
         return $this->is_concert ? $this->concert_ensembles : Ensemble::all();
     }
 
-    /** The concert ensembles' admins, or every ensemble's admins for a rehearsal. */
-    public function attendanceListRecipients(): Collection
+    /** The ensemble's admins with an email address, who get its own attendance list. */
+    public function attendanceListRecipients(Ensemble $ensemble): Collection
     {
-        return $this->notifiedEnsembles()->load('admins')->flatMap->admins
-            ->filter(fn (User $admin) => filled($admin->email))
-            ->unique('id')
-            ->values();
+        return $ensemble->admins->filter(fn (User $admin) => filled($admin->email))->values();
     }
 
     /** The members and van drivers of the date's setup group, and its mailing list. */

@@ -27,8 +27,9 @@ class EmailDispatcher
      *
      * @param  Collection<int, User>  $recipients
      * @param  callable(?User): Mailable  $mailableFactory  given the recipient, or null for the sample that names the log
+     * @param  array|null  $mailableArgs  what EmailLog::resendableMailable() needs beyond the date, such as the ensemble
      */
-    public function send(?TermDate $termDate, Collection $recipients, callable $mailableFactory): ?EmailLog
+    public function send(?TermDate $termDate, Collection $recipients, callable $mailableFactory, ?array $mailableArgs = null): ?EmailLog
     {
         if ($termDate?->sendsNoEmails()) {
             Log::info('Notification email not sent because its date is only for hidden ensembles.', ['term_date_id' => $termDate->id]);
@@ -41,6 +42,7 @@ class EmailDispatcher
         $log = EmailLog::create([
             'term_date_id' => $termDate?->id,
             'mailable_class' => $sample::class,
+            'mailable_args' => $mailableArgs,
             'subject' => $sample->envelope()->subject,
             'status' => EmailStatus::Pending,
         ]);

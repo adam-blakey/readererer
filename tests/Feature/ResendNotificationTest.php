@@ -3,8 +3,10 @@
 use App\Contracts\EmailSender;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
+use App\Mail\AttendanceListMail;
 use App\Mail\VanDriverReminderMail;
 use App\Models\EmailLog;
+use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\TermDate;
 use Illuminate\Support\Facades\Mail;
@@ -76,4 +78,19 @@ test('a resend that fails again reports the failure instead of success', functio
         ->assertRedirect()
         ->assertSessionMissing('status')
         ->assertSessionHas('error', fn ($message) => str_contains($message, 'could not be sent to 1 recipient'));
+});
+
+test('a resent attendance list is for the same ensemble', function () {
+    Mail::fake();
+    $ensemble = Ensemble::factory()->create();
+    Ensemble::factory()->create();
+    $admin = make_user(UserRole::Member);
+    $termDate = TermDate::forceCreate(['term_id' => Term::factory()->create()->id, 'start_datetime' => '2026-06-01 19:00:00', 'end_datetime' => '2026-06-01 21:00:00']);
+    $log = EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => AttendanceListMail::class, 'mailable_args' => ['ensemble_id' => $ensemble->id], 'subject' => 'List', 'status' => EmailStatus::Failed]);
+    $log->recipients()->create(['user_id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'status' => EmailStatus::Failed]);
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('notifications.resend', $log))->assertSessionHas('status');
+
+    Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->ensemble->is($ensemble));
+    expect(EmailLog::latest('id')->first()->mailable_args)->toBe(['ensemble_id' => $ensemble->id]);
 });
