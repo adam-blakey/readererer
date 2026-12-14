@@ -109,7 +109,7 @@ class EnsembleController extends Controller
 
     public function updateLogin(UpdateEnsembleLoginRequest $request, Ensemble $ensemble): RedirectResponse
     {
-        $login = $ensemble->sharedLogins()->first() ?? $ensemble->createSharedLogin();
+        $login = $ensemble->sharedLogin();
         $login->forceFill($request->safe()->only(['username']));
 
         if ($request->filled('password')) {

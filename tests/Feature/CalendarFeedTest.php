@@ -43,7 +43,7 @@ test('an ensemble feed lists its rehearsals and concerts with their details, and
     $otherConcert = make_term_date($term, $other);
     $hidden = make_term_date(Term::factory()->create(['hidden' => true]));
 
-    $feed = calendar_feed(calendar_feed_url($ensemble));
+    $feed = calendar_feed(calendar_feed_url($ensemble->sharedLogin()));
 
     expect($feed)
         ->toContain('X-WR-CALNAME:'.config('app.name').': Wind Band')
@@ -91,11 +91,13 @@ test('a feed link is a random token that stays the same, and anything else is no
         ->and(calendar_feed_url(make_user(UserRole::Member)))->not->toBe($url);
     $this->get('/calendar/'.Str::uuid().'.ics')->assertNotFound();
     $this->get(calendar_feed_url(make_user(UserRole::Ensemble, ['email' => null])))->assertNotFound();
+    $this->get(calendar_feed_url($login = Ensemble::factory()->create()->sharedLogin()))->assertOk();
+    expect(calendar_feed_url($login))->not->toBe($url);
     $this->get('/calendar/'.$member->id.'.ics')->assertNotFound();
 });
 
 test('feeds are not found while the flag is off', function () {
-    $url = calendar_feed_url(Ensemble::factory()->create());
+    $url = calendar_feed_url(Ensemble::factory()->create()->sharedLogin());
 
     $this->get($url)->assertNotFound();
 });
@@ -113,8 +115,10 @@ test('members see their own feed on the dashboard, and shared logins their ensem
         ->assertSee(calendar_feed_url($member->fresh()), false)
         ->assertSee('calendar.google.com', false);
     $this->actingAs($login)->get('/dashboard')
-        ->assertSee(calendar_feed_url($ensemble->fresh()), false)
+        ->assertSee(calendar_feed_url($login->fresh()), false)
         ->assertDontSee(calendar_feed_url($member->fresh()), false);
+    $this->actingAs(make_user(UserRole::Admin))->get(route('ensembles.show', $ensemble))
+        ->assertSee(calendar_feed_url($login->fresh()), false);
 });
 
 test('long lines are folded at 75 octets without splitting a character', function () {

@@ -21,12 +21,13 @@ class CalendarFeedController extends Controller
     {
         abort_unless(CalendarFeeds::released(), 404);
 
-        $user = User::firstWhere('calendar_token', $token);
-        if ($user !== null) {
-            return $this->user($user);
+        $user = User::where('calendar_token', $token)->firstOrFail();
+
+        if ($user->role === UserRole::Ensemble) {
+            return $this->ensemble($user->ensembles()->firstOrFail());
         }
 
-        return $this->ensemble(Ensemble::where('calendar_token', $token)->firstOrFail());
+        return $this->user($user);
     }
 
     private function ensemble(Ensemble $ensemble): Response
@@ -42,8 +43,6 @@ class CalendarFeedController extends Controller
     /** Every date of the user's ensembles, each title starting with their reply. */
     private function user(User $user): Response
     {
-        abort_if($user->role === UserRole::Ensemble, 404);
-
         $ensembles = $user->ensembles()->shown()->get();
         $dates = $this->dates($user);
 

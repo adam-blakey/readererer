@@ -18,14 +18,14 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 
-/** The secret link to a user's or ensemble's calendar feed. The token is random (a v4 UUID), not ordered or derived from the ID, so links cannot be guessed; it is made the first time it is needed. */
-function calendar_feed_url(User|Ensemble $model): string
+/** The secret link to a user's calendar feed, or their ensemble's for a shared login. The token is random (a v4 UUID), not ordered or derived from the ID, so links cannot be guessed; it is made the first time it is needed. */
+function calendar_feed_url(User $user): string
 {
-    if ($model->calendar_token === null) {
-        $model->forceFill(['calendar_token' => (string) Str::uuid()])->saveQuietly();
+    if ($user->calendar_token === null) {
+        $user->forceFill(['calendar_token' => (string) Str::uuid()])->saveQuietly();
     }
 
-    return route('calendar.feed', $model->calendar_token);
+    return route('calendar.feed', $user->calendar_token);
 }
 
 function logo_url(): string
