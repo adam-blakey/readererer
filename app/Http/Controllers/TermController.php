@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Features\ConcertDayRehearsals;
 use App\Features\LocationTbc;
+use App\Features\RehearsalEnsembles;
 use App\Features\TermDateNames;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
@@ -37,7 +38,7 @@ class TermController extends Controller
         if (! request('with_past')) {
             $query = $query->current();
         }
-        $terms = $query->with(['term_dates.concert_ensembles'])->withCount('term_dates')->autosort()->paginate(per_page())->withQueryString();
+        $terms = $query->with(['term_dates.concert_ensembles', 'term_dates.excluded_ensembles'])->withCount('term_dates')->autosort()->paginate(per_page())->withQueryString();
 
         return view('auto-entities.index', [
             'entities' => $terms,
@@ -90,6 +91,10 @@ class TermController extends Controller
             'term_dates.*.end_datetime' => 'required|date',
             'term_dates.*.ensemble_ids' => 'array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
+            'term_dates.*.rehearsal_ensemble_options' => 'array',
+            'term_dates.*.rehearsal_ensemble_options.*' => 'integer|exists:ensembles,id',
+            'term_dates.*.rehearsal_ensemble_ids' => 'exclude_with:term_dates.*.ensemble_ids|required_with:term_dates.*.rehearsal_ensemble_options|array',
+            'term_dates.*.rehearsal_ensemble_ids.*' => 'integer|exists:ensembles,id',
             'term_dates.*.setup_group_id' => 'nullable|integer|exists:setup_groups,id',
             'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'term_dates.*.time_tbc' => 'sometimes|boolean',
@@ -101,7 +106,7 @@ class TermController extends Controller
             'term_dates.*.arrival_time' => 'nullable|date_format:H:i',
             'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
             'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
-        ]);
+        ], ['term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.')]);
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
             $term = Term::create(Arr::only($validated, ['name', 'slug', 'location_id', 'hidden']));
@@ -115,7 +120,7 @@ class TermController extends Controller
 
     public function show(Term $term)
     {
-        $term->load('location', 'term_dates.concert_ensembles', 'term_dates.location', 'term_dates.van_driver', 'term_dates.setup_group.van_drivers');
+        $term->load('location', 'term_dates.concert_ensembles', 'term_dates.excluded_ensembles', 'term_dates.location', 'term_dates.van_driver', 'term_dates.setup_group.van_drivers');
 
         return view('terms.show', [
             'term' => $term,
@@ -125,10 +130,10 @@ class TermController extends Controller
 
     public function edit(Term $term)
     {
-        $term->load('term_dates.concert_ensembles');
-        // A hidden ensemble a date already plays in stays selectable, so saving the form keeps it.
+        $term->load('term_dates.concert_ensembles', 'term_dates.excluded_ensembles');
+        // A hidden ensemble a date already plays in or leaves out stays selectable, so saving the form keeps it.
         $ensembles = Ensemble::shown()
-            ->orWhereIn('id', $term->term_dates->flatMap->concert_ensembles->pluck('id'))
+            ->orWhereIn('id', $term->term_dates->flatMap->concert_ensembles->merge($term->term_dates->flatMap->excluded_ensembles)->pluck('id'))
             ->orderBy('name')
             ->get();
         $setup_groups = SetupGroup::orderBy('name')->get();
@@ -227,7 +232,19 @@ class TermController extends Controller
                 $termDate = $term->term_dates()->create($payload);
             }
 
-            $termDate?->concert_ensembles()->sync($row['ensemble_ids'] ?? []);
+            if ($termDate === null) {
+                continue;
+            }
+
+            $termDate->concert_ensembles()->sync($row['ensemble_ids'] ?? []);
+
+            // Only the ensembles shown on the form change; a concert leaves none out.
+            if (Feature::active(RehearsalEnsembles::class) && isset($row['rehearsal_ensemble_options'])) {
+                $options = array_map('intval', $row['rehearsal_ensemble_options']);
+                $unticked = array_diff($options, array_map('intval', $row['rehearsal_ensemble_ids'] ?? []));
+                $unchanged = array_diff($termDate->excluded_ensembles()->pluck('ensembles.id')->all(), $options);
+                $termDate->excluded_ensembles()->sync(empty($row['ensemble_ids']) ? [...$unchanged, ...$unticked] : []);
+            }
         }
     }
 }

@@ -11,7 +11,7 @@ class TermDateController extends Controller
 {
     public function show(TermDate $termDate)
     {
-        $termDate->load(['term', 'concert_ensembles', 'dress_code', 'setup_group.members', 'setup_group.van_drivers', 'email_logs.recipients']);
+        $termDate->load(['term', 'concert_ensembles', 'excluded_ensembles', 'dress_code', 'setup_group.members', 'setup_group.van_drivers', 'email_logs.recipients']);
         $show_attendance = Gate::allows('viewAny', TermDate::class);
 
         $ensembles = ! $show_attendance ? collect() : Ensemble::shown()->orderBy('name')

@@ -1055,5 +1055,10 @@
     "Dismiss": "Dismiss",
     "Dismissed notices": "Dismissed notices",
     "Location TBC": "Location TBC",
-    "Lets a date's location be marked as to be confirmed, shown as TBC in place of the term's default location. It applies to everyone whatever roles or ensembles are chosen, because locations also appear in emails.": "Lets a date's location be marked as to be confirmed, shown as TBC in place of the term's default location. It applies to everyone whatever roles or ensembles are chosen, because locations also appear in emails."
+    "Lets a date's location be marked as to be confirmed, shown as TBC in place of the term's default location. It applies to everyone whatever roles or ensembles are chosen, because locations also appear in emails.": "Lets a date's location be marked as to be confirmed, shown as TBC in place of the term's default location. It applies to everyone whatever roles or ensembles are chosen, because locations also appear in emails.",
+    "Rehearsal ensembles": "Rehearsal ensembles",
+    "Rehearsal (without :ensembles)": "Rehearsal (without :ensembles)",
+    "Untick the ensembles not at this rehearsal": "Untick the ensembles not at this rehearsal",
+    "Tick at least one ensemble for the rehearsal.": "Tick at least one ensemble for the rehearsal.",
+    "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has.": "Lets a rehearsal leave out some ensembles, by unticking them on the term form, so it is not on their polls, registers or emails. It applies to everyone whatever roles or ensembles are chosen, because it changes which dates each ensemble has."
 }

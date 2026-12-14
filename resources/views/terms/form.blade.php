@@ -31,7 +31,7 @@
 							<h2 class="mb-0 card-heading">{{ __('Term details') }}</h2>
 						</div>
 						<div class="card-body">
-							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.location_tbc', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
+							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.location_tbc', 'term_dates.*.rehearsal_ensemble_ids', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
 
 							<form action="{{ $form_route }}" id="term-edit-form" method="POST" data-dirty-check data-default-label="{{ __('Default: :location') }}" data-tbc-label="{{ __('TBC') }}">
 								@csrf
@@ -169,7 +169,7 @@
 												@include('terms.date-row', ['i' => '__INDEX__', 'date' => [], 'orig' => null])
 											</template>
 
-											<div id="term-dates-list" data-labels="{{ json_encode(['new_date' => __('New date'), 'tbc' => __('TBC'), 'rehearsal' => __('Rehearsal'), 'concert' => __('Concert'), 'van_driver' => __('Van driver: :name'), 'too_many' => __('That is more than :count dates. Choose a shorter range.', ['count' => 100]), 'last_before_first' => __('The last date must be on or after the first.')]) }}">
+											<div id="term-dates-list" data-labels="{{ json_encode(['new_date' => __('New date'), 'tbc' => __('TBC'), 'rehearsal' => __('Rehearsal'), 'rehearsal_without' => __('Rehearsal (without :ensembles)'), 'concert' => __('Concert'), 'van_driver' => __('Van driver: :name'), 'too_many' => __('That is more than :count dates. Choose a shorter range.', ['count' => 100]), 'last_before_first' => __('The last date must be on or after the first.')]) }}">
 												@foreach ($prefillDates as $i => $date)
 													@include('terms.date-row', ['orig' => empty($date['id']) ? null : $term->term_dates->firstWhere('id', $date['id'])])
 												@endforeach
@@ -303,12 +303,14 @@
 
 			function summarise(row) {
 				const ensembles = Array.from(row.querySelectorAll('[name$="[ensemble_ids][]"]:checked'), input => input.closest('label').textContent.trim());
+				const leftOut = Array.from(row.querySelectorAll('[name$="[rehearsal_ensemble_ids][]"]:not(:checked)'), input => input.closest('label').textContent.trim());
+				row.querySelector('.rehearsal-ensembles')?.classList.toggle('d-none', ensembles.length > 0);
 				const isSingle = row.querySelector('.form-selectgroup') === null;
 				const vanDriver = field(row, '[van_driver_id]');
 				const name = field(row, '[name]')?.value.trim();
 				const parts = [
 					name ? scheduleLabel(row) : '',
-					ensembles.length === 0 ? labels.rehearsal : (isSingle ? labels.concert : `${labels.concert}: ${ensembles.join(', ')}`),
+					ensembles.length === 0 ? (leftOut.length === 0 ? labels.rehearsal : labels.rehearsal_without.replace(':ensembles', leftOut.join(', '))) : (isSingle ? labels.concert : `${labels.concert}: ${ensembles.join(', ')}`),
 					field(row, '[location_tbc]')?.checked ? labels.tbc : field(row, '[location_id]').selectedOptions[0]?.text,
 					selectedText(field(row, '[setup_group_id]')),
 					vanDriver?.value ? labels.van_driver.replace(':name', selectedText(vanDriver)) : '',

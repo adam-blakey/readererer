@@ -40,6 +40,10 @@ class UpdateTermRequest extends FormRequest
             'term_dates.*.end_datetime' => 'required|date',
             'term_dates.*.ensemble_ids' => 'array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
+            'term_dates.*.rehearsal_ensemble_options' => 'array',
+            'term_dates.*.rehearsal_ensemble_options.*' => 'integer|exists:ensembles,id',
+            'term_dates.*.rehearsal_ensemble_ids' => 'exclude_with:term_dates.*.ensemble_ids|required_with:term_dates.*.rehearsal_ensemble_options|array',
+            'term_dates.*.rehearsal_ensemble_ids.*' => 'integer|exists:ensembles,id',
             'term_dates.*.setup_group_id' => 'nullable|integer|exists:setup_groups,id',
             'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'term_dates.*.time_tbc' => 'sometimes|boolean',
@@ -52,5 +56,10 @@ class UpdateTermRequest extends FormRequest
             'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
             'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.')];
     }
 }

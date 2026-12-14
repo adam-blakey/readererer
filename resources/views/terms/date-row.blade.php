@@ -103,6 +103,29 @@
                             <small class="form-hint">{{ __('Tick none for a rehearsal') }}</small>
                         @endif
                     </div>
+                    @if (! $single_ensemble)
+                        @feature(\App\Features\RehearsalEnsembles::class)
+                            @php($rehearsalEnsembles = collect($date['rehearsal_ensemble_ids'] ?? (isset($date['rehearsal_ensemble_options']) ? [] : $ensembles->reject(fn ($ens) => $orig?->excluded_ensembles->contains($ens))->modelKeys()))->map(fn ($id) => (int) $id))
+                            <div @class(['col-12 rehearsal-ensembles', 'd-none' => $selectedEnsembles->isNotEmpty()])>
+                                <div class="form-label">{{ __('Rehearsal ensembles') }}</div>
+                                @foreach ($ensembles as $ens)
+                                    <input name="term_dates[{{ $i }}][rehearsal_ensemble_options][]" type="hidden" value="{{ $ens->id }}">
+                                @endforeach
+                                <div class="form-selectgroup">
+                                    @foreach ($ensembles as $ens)
+                                        <label class="form-selectgroup-item">
+                                            <input class="form-selectgroup-input" name="term_dates[{{ $i }}][rehearsal_ensemble_ids][]" type="checkbox" value="{{ $ens->id }}" data-initial="{{ $orig?->excluded_ensembles->contains($ens) ? '' : '1' }}" @checked($rehearsalEnsembles->contains($ens->id))>
+                                            <span class="form-selectgroup-label">{{ $ens->name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <small class="form-hint">{{ __('Untick the ensembles not at this rehearsal') }}</small>
+                                @error('term_dates.'.$i.'.rehearsal_ensemble_ids')
+                                    <x-forms.input-error :messages="$message" />
+                                @enderror
+                            </div>
+                        @endfeature
+                    @endif
                 </div>
             </div>
             <div class="col-lg-5">
