@@ -26,6 +26,7 @@
 							@endif
 							<form action="{{ route('login', request()->only('redirect', 'parameters')) }}" method="POST">
 								@csrf
+								<x-forms.error-summary />
 
 								<div class="mb-3">
 									<label class="form-label" for="username">{{ $with_email ? __('Username or email') : __('Username') }}</label>

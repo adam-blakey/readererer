@@ -11,7 +11,7 @@
 			<div class="card-body">
 				<h2 class="mb-3 text-center h2">{{ __('Two-factor authentication') }}</h2>
 
-				<x-forms.error-summary :fields="['code']" />
+				<x-forms.error-summary />
 				@if (session('status'))
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif

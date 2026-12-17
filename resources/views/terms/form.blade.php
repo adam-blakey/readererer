@@ -31,7 +31,7 @@
 							<h2 class="mb-0 card-heading">{{ __('Term details') }}</h2>
 						</div>
 						<div class="card-body">
-							<x-forms.error-summary :fields="['name', 'slug', 'location_id', 'hidden', 'term_dates.*.name', 'term_dates.*.start_datetime', 'term_dates.*.end_datetime', 'term_dates.*.time_tbc', 'term_dates.*.location_id', 'term_dates.*.location_tbc', 'term_dates.*.ensemble_ids', 'term_dates.*.rehearsal_ensemble_ids', 'term_dates.*.description', 'term_dates.*.concert_order', 'term_dates.*.dress_code_id', 'term_dates.*.arrival_time', 'term_dates.*.rehearsal_start_time', 'term_dates.*.rehearsal_end_time']" />
+							<x-forms.error-summary />
 
 							<form action="{{ $form_route }}" id="term-edit-form" method="POST" data-dirty-check data-default-label="{{ __('Default: :location') }}" data-tbc-label="{{ __('TBC') }}">
 								@csrf

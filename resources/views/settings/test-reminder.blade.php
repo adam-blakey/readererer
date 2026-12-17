@@ -5,7 +5,7 @@
 		<form action="{{ route('settings.test-reminder') }}" class="card" method="POST">
 			@csrf
 			<div class="card-body">
-				<x-forms.error-summary :fields="['test_reminder_at', 'test_reminder_email']" />
+				<x-forms.error-summary />
 				<h2 class="mb-1">{{ __('Test reminder') }}</h2>
 				<p class="text-secondary">{{ __('Sends a test email from the scheduled reminders command at the time you choose, to check that the scheduler is running and emails are sent.') }}</p>
 				@php($format = fn ($time) => \Illuminate\Support\Carbon::parse($time)->timezone(config('app.timezone'))->format('j F Y, '.time_format()))
