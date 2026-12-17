@@ -3,10 +3,8 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
-use App\Features\ClaimWithEmail;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
-use Laravel\Pennant\Feature;
 
 class UserPolicy
 {
@@ -131,7 +129,6 @@ class UserPolicy
         if ($user->role === UserRole::Ensemble
             && $user_->role !== UserRole::Ensemble
             && $user_->last_login_at === null
-            && (filled($user_->email) || Feature::active(ClaimWithEmail::class))
             && $user_->ensembles->pluck('id')->intersect($user->ensembles->pluck('id'))->isNotEmpty()) {
             return Response::allow();
         }

@@ -18,7 +18,7 @@
                             @method('POST')
                         @endif
                         <div class="card-body">
-                            <x-forms.error-summary :fields="array_keys($fields)" />
+                            <x-forms.error-summary />
 
                             <div class="space-y">
                                 <div class="row">

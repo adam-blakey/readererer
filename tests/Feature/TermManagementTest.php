@@ -2,7 +2,6 @@
 
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
-use App\Features\LocationTbc;
 use App\Mail\AttendanceListMail;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
@@ -10,7 +9,6 @@ use App\Models\Location;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
-use Laravel\Pennant\Feature;
 
 test('a term can be created with term dates', function () {
     $ensemble = Ensemble::factory()->create();
@@ -69,9 +67,6 @@ test('a term date can have its time to be confirmed and a location', function ()
 });
 
 test('a term date\'s location can be marked TBC over the term\'s default', function () {
-    config(['app.readererer_feature_flags' => [LocationTbc::class => ['enabled' => true]]]);
-    Feature::flushCache();
-
     $this->actingAs(make_user(UserRole::Admin))->post(route('terms.store'), [
         'name' => 'Spring 2026',
         'slug' => 'spring-2026',

@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Auth;
 
 use App\Enums\UserRole;
-use App\Features\LoginWithEmail;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -12,7 +11,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Laravel\Pennant\Feature;
 
 class LoginRequest extends FormRequest
 {
@@ -56,7 +54,7 @@ class LoginRequest extends FormRequest
     {
         $credentials = $this->only('username', 'password');
 
-        if (! Feature::active(LoginWithEmail::class) || User::where('username', $credentials['username'])->exists()) {
+        if (User::where('username', $credentials['username'])->exists()) {
             return $credentials;
         }
 
@@ -79,7 +77,7 @@ class LoginRequest extends FormRequest
     public function accountThrottleKey(): ?string
     {
         $id = User::where('username', $this->string('username'))->value('id')
-            ?? (Feature::active(LoginWithEmail::class) ? $this->accountIdByEmail() : null);
+            ?? $this->accountIdByEmail();
 
         return $id ? 'login-failures|user|'.$id : null;
     }

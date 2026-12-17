@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Contracts\EmailSender;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
-use App\Features\EncryptPersonalData;
 use App\Logging\NightwatchFailure;
 use App\Logging\NightwatchRedaction;
 use App\Models\EmailLog;
@@ -61,10 +60,6 @@ class AppServiceProvider extends ServiceProvider
         GeneralSettings::applyToConfig();
         DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
         $this->optimizes(optimize: 'cloudflare:refresh-ips', key: 'cloudflare');
-
-        if (EncryptPersonalData::released()) {
-            config(['session.encrypt' => true]);
-        }
 
         if (config('nightwatch.base_url')) {
             // The agent reads its server only from $_SERVER, which .env no longer fills once config is cached.

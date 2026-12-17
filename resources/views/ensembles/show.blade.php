@@ -49,18 +49,16 @@
 	<div class="page-body">
 		<div class="container-xl">
 			<x-claim-account-invite />
-			@feature(\App\Features\CalendarFeeds::class)
-				@if ($currentUser->role === UserRole::Ensemble || $currentUser->can('update', $ensemble))
-					<div class="alert alert-info" role="alert">
-						<x-calendar-feed
-							:url="calendar_feed_url($currentUser->role === UserRole::Ensemble ? $currentUser : $ensemble->sharedLogin())"
-							:name="$ensemble->name"
-							:title="__('Add :ensemble\'s rehearsals and concerts to a calendar', ['ensemble' => $ensemble->name])"
-							:text="__('Subscribe to see every date of this ensemble, with its details, in your own calendar. It keeps up as dates change.')"
-						/>
-					</div>
-				@endif
-			@endfeature
+			@if ($currentUser->role === UserRole::Ensemble || $currentUser->can('update', $ensemble))
+				<div class="alert alert-info" role="alert">
+					<x-calendar-feed
+						:url="calendar_feed_url($currentUser->role === UserRole::Ensemble ? $currentUser : $ensemble->sharedLogin())"
+						:name="$ensemble->name"
+						:title="__('Add :ensemble\'s rehearsals and concerts to a calendar', ['ensemble' => $ensemble->name])"
+						:text="__('Subscribe to see every date of this ensemble, with its details, in your own calendar. It keeps up as dates change.')"
+					/>
+				</div>
+			@endif
 			<div class="row g-3">
 				<div class="col">
                     <div class="mb-3 card">
@@ -124,7 +122,7 @@
 								@method('PUT')
 								<div class="card-body">
 									<div class="card-title">{{ __('Shared login') }}</div>
-									<x-forms.error-summary :fields="['username', 'password', 'password_confirmation']" />
+									<x-forms.error-summary />
 									<p class="text-secondary">{{ __('Members can sign in with this login to fill in the poll for anyone in the ensemble.') }}</p>
 									<div class="mb-3">
 										<label class="form-label required" for="login_username">{{ __('Username') }}</label>

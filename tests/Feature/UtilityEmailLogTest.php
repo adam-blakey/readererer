@@ -3,7 +3,6 @@
 use App\Enums\EmailLinkType;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
-use App\Features\VerifyEmailChanges;
 use App\Models\EmailLog;
 use App\Models\Term;
 use App\Models\TermDate;
@@ -11,7 +10,6 @@ use App\Notifications\EmailChange;
 use App\Notifications\EmailLink;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Event;
-use Laravel\Pennant\Feature;
 
 test('a password reset email is recorded without its token', function () {
     $user = make_user(UserRole::Member, ['email' => 'ada@example.com']);
@@ -49,8 +47,6 @@ test('a login link email is recorded and labelled', function () {
 });
 
 test('an email address change is recorded for the new and the old address', function () {
-    config(['app.readererer_feature_flags' => [VerifyEmailChanges::class => ['enabled' => true]]]);
-    Feature::flushCache();
     $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
 
     $this->actingAs($member)->put(route('users.update', $member), [

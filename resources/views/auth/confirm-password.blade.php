@@ -12,7 +12,7 @@
 				<h2 class="mb-3 text-center h2">{{ __('Confirm password') }}</h2>
 				<p class="mb-4 text-center text-secondary">{{ __('Please confirm your password before continuing.') }}</p>
 
-				<x-forms.error-summary :fields="['password']" />
+				<x-forms.error-summary />
 
 				<div class="mb-3">
 					<label class="form-label" for="password">

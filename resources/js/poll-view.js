@@ -19,7 +19,7 @@ if (view) {
     }
 }
 
-const linkedDate = document.querySelector('[data-linked-dates]') && window.location.hash.match(/^#date-(\d+)$/);
+const linkedDate = window.location.hash.match(/^#date-(\d+)$/);
 
 if (linkedDate) {
     const cells = document.querySelectorAll(`[data-term-date="${linkedDate[1]}"]`);

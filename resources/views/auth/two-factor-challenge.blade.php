@@ -9,7 +9,7 @@
 				<h2 class="mb-3 text-center h2">{{ __('Two-factor authentication') }}</h2>
 				<p class="mb-4 text-center text-secondary">{{ __('Enter the code from your authenticator app, or one of your recovery codes.') }}</p>
 
-				<x-forms.error-summary :fields="['code']" />
+				<x-forms.error-summary />
 
 				<div class="mb-3">
 					<label class="form-label" for="code">{{ __('Code') }}</label>

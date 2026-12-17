@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
-use Illuminate\Support\ViewErrorBag;
 
 /** The secret link to a user's calendar feed, or their ensemble's for a shared login. The token is random (a v4 UUID), not ordered or derived from the ID, so links cannot be guessed; it is made the first time it is needed. */
 function calendar_feed_url(User $user): string
@@ -424,14 +423,6 @@ function color_name_to_css_class(mixed $name): ?string
     $enum = Color::tryFrom(strtolower((string) $name));
 
     return $enum ? $enum->cssClass() : null;
-}
-
-function unhandled_error_messages(?ViewErrorBag $errors, array $rendered): array
-{
-    return collect($errors?->getBag('default')->getMessages() ?? [])
-        ->reject(fn ($messages, $key) => Str::is($rendered, $key))
-        ->flatten()
-        ->all();
 }
 
 function login_url(Request $request): string

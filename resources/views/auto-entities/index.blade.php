@@ -7,11 +7,9 @@
 				<x-card>
                     <div class="d-flex flex-wrap align-items-center">
                         <form method="GET" action="{{ url()->current() }}" class="d-flex flex-wrap align-items-center column-gap-2 row-gap-0">
-                            @feature(\App\Features\Search::class)
-                                <div class="m-2 m-md-4">
-                                    <x-forms.search-input />
-                                </div>
-                            @endfeature
+                            <div class="m-2 m-md-4">
+                                <x-forms.search-input />
+                            </div>
                             <label class="form-check m-2 m-md-4 pb-0">
                                 <input class="form-check-input" type="checkbox" id="withTrashed" name="with_trashed" value="1" {{ request('with_trashed') ? 'checked' : '' }} data-submit-on-change>
                                 <span class="form-check-label">{{ __('Show archived') }}</span>

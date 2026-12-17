@@ -15,7 +15,7 @@
 
 			<div class="card-body">
 				<h2 class="mb-4 text-center h2">{{ __('Login to your account') }}</h2>
-				<x-forms.error-summary :fields="[]" />
+				<x-forms.error-summary />
 				<p class="mb-4 text-secondary">{{ __('Log in as :email.', ['email' => $email]) }}</p>
 				<div class="form-footer">
 					<button class="btn btn-primary w-100" type="submit">
