@@ -173,10 +173,9 @@ return [
         'temporary_directory' => storage_path('app/backup-temp'),
 
         /*
-         * The password to be used for archive encryption.
-         * Set to `null` or leave it empty to disable encryption.
+         * The password to be used for archive encryption, set on the settings page.
          */
-        'password' => env('BACKUP_ARCHIVE_PASSWORD'),
+        'password' => null,
 
         /*
          * The encryption algorithm to be used for archive encryption.
