@@ -1,13 +1,9 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\DraggableLocationMap;
 use App\Models\Location;
-use Laravel\Pennant\Feature;
 
 test('dragging the map on the location form moves the pin and saves the new coordinates', function () {
-    config(['app.readererer_feature_flags' => [DraggableLocationMap::class => ['enabled' => true]]]);
-    Feature::flushCache();
     $location = Location::factory()->create(['latitude' => 51.5, 'longitude' => -0.1]);
 
     $this->actingAs(make_user(UserRole::Admin));

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
-use App\Features\TwoFactorStatus;
 use App\Traits\HasImage;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
 
@@ -96,9 +94,7 @@ class User extends Authenticatable
             ...(config('app.readererer_van_drivers') ? [] : ['van_driver_groups']),
         ];
 
-        if (Feature::active(TwoFactorStatus::class)) {
-            $visible[] = 'two_factor_enabled';
-        }
+        $visible[] = 'two_factor_enabled';
 
         return array_values(array_diff($visible, $hidden));
     }

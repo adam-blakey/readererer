@@ -3,7 +3,7 @@
     $zoom = 16;
     $height = 400;
     $position = $location->tilePosition($zoom);
-    $draggable = ($draggable ?? false) && Laravel\Pennant\Feature::active(App\Features\DraggableLocationMap::class);
+    $draggable ??= false;
     $centre = $position ? $location : App\Models\Location::whereNotNull('latitude')->whereNotNull('longitude')->latest('updated_at')->first();
 @endphp
 

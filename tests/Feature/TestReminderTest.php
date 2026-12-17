@@ -2,12 +2,10 @@
 
 use App\Contracts\EmailSender;
 use App\Enums\UserRole;
-use App\Features\TestReminders;
 use App\Mail\TestReminderMail;
 use App\Services\EmailSenders\SmtpEmailSender;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
-use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Mail::fake();
@@ -16,14 +14,7 @@ beforeEach(function () {
     Cache::forget('test_reminder_result');
 });
 
-function turn_on_test_reminders(): void
-{
-    config(['app.readererer_feature_flags' => [TestReminders::class => ['enabled' => true]]]);
-    Feature::flushCache();
-}
-
 test('a scheduled test reminder is sent to the given address once its time has come', function () {
-    turn_on_test_reminders();
     config(['app.readererer_reminder_minutes' => 0]);
     $admin = make_user(UserRole::Admin);
     $at = now()->addHour()->startOfMinute();
@@ -51,7 +42,6 @@ test('a scheduled test reminder is sent to the given address once its time has c
 });
 
 test('the settings page links to the test reminder page', function () {
-    turn_on_test_reminders();
 
     $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))
         ->assertSee(route('settings.test-reminder.create'));
@@ -59,25 +49,11 @@ test('the settings page links to the test reminder page', function () {
 });
 
 test('a test reminder needs a valid address and time', function () {
-    turn_on_test_reminders();
 
     $this->actingAs(make_user(UserRole::Admin))->post(route('settings.test-reminder'), [
         'test_reminder_at' => ['date' => '', 'time' => ''],
         'test_reminder_email' => 'not an address',
     ])->assertSessionHasErrors(['test_reminder_at', 'test_reminder_email']);
-
-    expect(Cache::get('test_reminder'))->toBeNull();
-});
-
-test('test reminders are hidden and refused while the flag is off', function () {
-    $admin = make_user(UserRole::Admin);
-
-    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee(route('settings.test-reminder.create'));
-    $this->actingAs($admin)->get(route('settings.test-reminder.create'))->assertStatus(400);
-    $this->actingAs($admin)->post(route('settings.test-reminder'), [
-        'test_reminder_at' => ['date' => now()->format('Y-m-d'), 'time' => '12:00'],
-        'test_reminder_email' => 'someone@example.com',
-    ])->assertStatus(400);
 
     expect(Cache::get('test_reminder'))->toBeNull();
 });

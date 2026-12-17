@@ -2,10 +2,6 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
-use App\Features\CalendarFeeds;
-use App\Features\ConcertDayRehearsals;
-use App\Features\DashboardNotices;
-use App\Features\RehearsalEnsembles;
 use App\Models\Attendance;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -14,13 +10,6 @@ use App\Models\User;
 use App\Support\ICalendar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Pennant\Feature;
-
-function enable_calendar_feeds(string ...$flags): void
-{
-    config(['app.readererer_feature_flags' => collect([CalendarFeeds::class, ...$flags])->mapWithKeys(fn (string $flag) => [$flag => ['enabled' => true]])->all()]);
-    Feature::flushCache();
-}
 
 /** The feed with its folded lines joined back up and its escaped commas restored. */
 function calendar_feed(string $url): string
@@ -36,7 +25,6 @@ function reply(User $member, $termDate, Ensemble $ensemble, AttendanceStatus $st
 }
 
 test('an ensemble feed lists its rehearsals and concerts with their details, and the arrival and rehearsal before a concert', function () {
-    enable_calendar_feeds(ConcertDayRehearsals::class);
     $ensemble = Ensemble::factory()->create(['name' => 'Wind Band', 'short_name' => null]);
     $other = Ensemble::factory()->create(['name' => 'Big Band', 'short_name' => null]);
     $rehearsal = make_term_date($term = Term::factory()->create());
@@ -65,7 +53,6 @@ test('an ensemble feed lists its rehearsals and concerts with their details, and
 });
 
 test('a member\'s feed covers all their ensembles and starts each title with their latest reply', function () {
-    enable_calendar_feeds();
     $member = make_user(UserRole::Member);
     join_ensemble($member, $wind = Ensemble::factory()->create(['short_name' => 'WB']));
     join_ensemble($member, $big = Ensemble::factory()->create(['short_name' => 'BB']));
@@ -87,7 +74,6 @@ test('a member\'s feed covers all their ensembles and starts each title with the
 });
 
 test('a rehearsal is left out of the feeds of ensembles it excludes, and its title names them', function () {
-    enable_calendar_feeds(RehearsalEnsembles::class);
     $wind = Ensemble::factory()->create(['short_name' => 'WB']);
     $big = Ensemble::factory()->create(['short_name' => 'BB']);
     $rehearsal = make_term_date();
@@ -98,7 +84,6 @@ test('a rehearsal is left out of the feeds of ensembles it excludes, and its tit
 });
 
 test('a feed link is a random token that stays the same, and anything else is not found', function () {
-    enable_calendar_feeds();
     $member = make_user(UserRole::Member);
     $url = calendar_feed_url($member);
 
@@ -113,7 +98,6 @@ test('a feed link is a random token that stays the same, and anything else is no
 });
 
 test('a feed request starts no session and sets no cookie, whether it is found or not', function () {
-    enable_calendar_feeds();
     $url = calendar_feed_url(make_user(UserRole::Member));
     config(['session.driver' => 'database']);
 
@@ -123,14 +107,7 @@ test('a feed request starts no session and sets no cookie, whether it is found o
     expect(DB::table('sessions')->count())->toBe(0);
 });
 
-test('feeds are not found while the flag is off', function () {
-    $url = calendar_feed_url(Ensemble::factory()->create()->sharedLogin());
-
-    $this->get($url)->assertNotFound();
-});
-
 test('members see their own feed on the dashboard, and shared logins their ensemble\'s', function () {
-    enable_calendar_feeds(DashboardNotices::class);
     $member = make_user(UserRole::Member);
     join_ensemble($member, $ensemble = Ensemble::factory()->create());
     $login = make_user(UserRole::Ensemble, ['email' => null]);

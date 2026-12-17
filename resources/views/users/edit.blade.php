@@ -23,7 +23,7 @@
 	<div class="page-body">
 		<div class="container-xl">
 
-			<x-forms.error-summary :fields="['first_name', 'last_name', 'email', 'role', 'setup_groups', 'setup_groups.*', 'phone_number', 'address_*', 'emergency_contact_*', 'date_of_birth', 'has_photo_permission', 'is_gift_aiding_subs']" />
+			<x-forms.error-summary />
 
 			<div class="row g-3">
 				<div class="col-lg-6">

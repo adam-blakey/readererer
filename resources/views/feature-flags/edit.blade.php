@@ -5,10 +5,6 @@
 	use Laravel\Pennant\Feature;
 
 	$roles = collect(UserRole::cases())->mapWithKeys(fn (UserRole $role) => [$role->value => $role->label()])->all();
-	$fields = ['flags', 'flags.*'];
-	foreach (['enabled', 'roles', 'roles.*', 'ensembles', 'ensembles.*', 'starts_at', 'from_version'] as $option) {
-		$fields[] = 'flags.*.'.$option;
-	}
 @endphp
 
 <x-layout>
@@ -18,7 +14,7 @@
 			@method('PUT')
 
 			<div class="card-body">
-				<x-forms.error-summary :fields="$fields" />
+				<x-forms.error-summary />
 				@if (filled($flags))
 					@php
 						$on = collect($flags)->filter(fn ($flag) => $flag::options()['enabled'])->count();

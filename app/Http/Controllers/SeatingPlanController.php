@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Features\SeatRowNames;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\TermDate;
@@ -102,10 +101,8 @@ class SeatingPlanController extends Controller
         $rowNames = $validated['row_names'] ?? [];
 
         DB::transaction(function () use ($seatingPlan, $rowNames, $ensemble) {
-            if (SeatRowNames::released()) {
-                $ensemble->seat_row_names = array_filter($rowNames, filled(...)) ?: null;
-                $ensemble->save();
-            }
+            $ensemble->seat_row_names = array_filter($rowNames, filled(...)) ?: null;
+            $ensemble->save();
 
             foreach ($seatingPlan as $row => $users) {
                 foreach ($users as $user) {

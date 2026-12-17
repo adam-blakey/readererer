@@ -5,7 +5,7 @@
 	@foreach ($term_dates as $term_date)
 		@php
 			$highlight = $ensemble ? $term_date->concert_ensembles->contains($ensemble) : $term_date->is_concert;
-			$passed = $term_date->isPassedFor(auth()->user());
+			$passed = $term_date->start_datetime->isPast();
 
 			$heading_tooltip = ($term_date->custom_name ?? ($term_date->is_concert ? $term_date->concert_label : __('Rehearsal'))) . ': ' . $term_date->schedule_label;
 

@@ -57,7 +57,7 @@
 			@method('PUT')
 
 			<fieldset class="card-body" @disabled(! $can_edit)>
-				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'two_factor', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email', 'backup_password']" />
+				<x-forms.error-summary />
 
 				<div class="row g-5">
 					<div class="col-xl-6">
@@ -348,9 +348,7 @@
 						<a class="btn" href="{{ route('settings.import') }}">{{ __('Import from Pollererer') }}</a>
 						<a class="btn" href="{{ route('settings.membermojo') }}">{{ __('Import from Membermojo') }}</a>
 						<a class="btn" href="{{ route('settings.monitoring') }}">{{ __('Monitoring') }}</a>
-						@feature(\App\Features\TestReminders::class)
-							<a class="btn" href="{{ route('settings.test-reminder.create') }}">{{ __('Test reminder') }}</a>
-						@endfeature
+						<a class="btn" href="{{ route('settings.test-reminder.create') }}">{{ __('Test reminder') }}</a>
 					</div>
 					<button class="btn btn-primary text-wrap" type="submit">{{ __('Save settings') }}</button>
 				</div>

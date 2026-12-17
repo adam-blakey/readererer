@@ -1,9 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\TwoFactorStatus;
 use App\Models\User;
-use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
 
 function current_code(string $secret): string
@@ -170,16 +168,11 @@ test('encouraging two-factor shows a dashboard notice only to members without it
         ->assertDontSee(__('Turn on two-factor authentication'));
 })->with([['encourage', true], ['off', false]]);
 
-test('the users list and user page show who has two-factor on behind its flag', function () {
+test('the users list and user page show who has two-factor on', function () {
     $admin = make_user(UserRole::Admin);
     $on = make_two_factor_user();
 
-    $this->actingAs($admin)->get(route('users.index'))->assertDontSee(__('Two factor enabled'));
-
-    config(['app.readererer_feature_flags' => [TwoFactorStatus::class => ['enabled' => true]]]);
-    Feature::flushCache();
-
-    $this->get(route('users.index'))->assertOk()->assertSee(__('Two factor enabled'));
+    $this->actingAs($admin)->get(route('users.index'))->assertOk()->assertSee(__('Two factor enabled'));
     $this->get(route('users.show', $on))->assertOk()->assertSeeInOrder([__('Two-factor authentication'), __('On')]);
     $this->get(route('users.show', $admin))->assertOk()->assertSeeInOrder([__('Two-factor authentication'), __('Off')]);
 });

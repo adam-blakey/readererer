@@ -23,6 +23,7 @@
 
 	<div class="page-body">
 		<div class="container-xl">
+			<x-forms.error-summary />
 			<div class="card">
 				<div class="card-header">
 					<h2 class="mb-0 card-heading">{{ __('Members (:count)', ['count' => $ensemble->users->count()]) }}</h2>
