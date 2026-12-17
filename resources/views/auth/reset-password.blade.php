@@ -14,6 +14,7 @@
 
 			<div class="card-body">
 				<h2 class="mb-4 text-center h2">{{ __('Reset your password') }}</h2>
+				<x-forms.error-summary />
 				<div class="mb-3">
 					<label class="form-label" for="email">{{ __('Email address') }}</label>
 					<input autocomplete="username" autofocus class="form-control" id="email" name="email" placeholder="{{ __('Enter email') }}" required type="email" value="{{ old('email', $request->email) }}">

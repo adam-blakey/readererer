@@ -124,7 +124,7 @@
 								@method('PUT')
 								<div class="card-body">
 									<div class="card-title">{{ __('Shared login') }}</div>
-									<x-forms.error-summary :fields="['username', 'password', 'password_confirmation']" />
+									<x-forms.error-summary />
 									<p class="text-secondary">{{ __('Members can sign in with this login to fill in the poll for anyone in the ensemble.') }}</p>
 									<div class="mb-3">
 										<label class="form-label required" for="login_username">{{ __('Username') }}</label>

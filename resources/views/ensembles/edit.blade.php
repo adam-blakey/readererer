@@ -21,7 +21,7 @@
 
 	<div class="page-body">
 		<div class="container-xl">
-			<x-forms.error-summary :fields="['name', 'short_name', 'admins']" />
+			<x-forms.error-summary />
 
 			<div class="row g-3">
 				<div class="col-lg-6">

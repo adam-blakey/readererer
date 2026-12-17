@@ -13,17 +13,11 @@ function render_error_summary(array $errors, array $fields): string
     return Blade::render('<x-forms.error-summary :fields="$fields" />', ['fields' => $fields]);
 }
 
-test('an error keyed on a field the form renders is left to that field', function () {
-    $html = render_error_summary(['name' => ['The name field is required.']], ['name']);
-
-    expect($html)->not->toContain('alert-danger');
-});
-
-test('an error with no field to sit next to is summarised', function () {
-    $html = render_error_summary(['password' => ['The password is rubbish.']], ['name']);
+test('every error is summarised, including those shown beside their field', function () {
+    $html = render_error_summary(['name' => ['The name field is required.']], []);
 
     expect($html)->toContain('alert alert-danger')
-        ->toContain('The password is rubbish.')
+        ->toContain('The name field is required.')
         ->toContain('There is a problem with this form');
 });
 
@@ -31,24 +25,30 @@ test('the summary heading is pluralised by the number of messages it carries', f
     $html = render_error_summary([
         'password' => ['The password is rubbish.'],
         'image' => ['The image is rubbish.'],
-    ], ['name']);
+    ], []);
 
     expect($html)->toContain('There are problems with this form')
         ->toContain('The password is rubbish.')
         ->toContain('The image is rubbish.');
 });
 
-test('a repeated row is matched by a wildcard, so its own messages are not duplicated', function () {
-    $html = render_error_summary(
-        ['term_dates.3.start_datetime' => ['The start is required.']],
-        ['name', 'term_dates.*.start_datetime'],
-    );
+test('a summary scoped to its form\'s fields stays hidden when another form failed', function () {
+    $html = render_error_summary(['verification_link' => ['The link is rubbish.']], ['export']);
 
     expect($html)->not->toContain('alert-danger');
 });
 
+test('a summary scoped by wildcard shows when its form failed', function () {
+    $html = render_error_summary(
+        ['term_dates.3.start_datetime' => ['The start is required.']],
+        ['term_dates.*.start_datetime'],
+    );
+
+    expect($html)->toContain('alert alert-danger')->toContain('The start is required.');
+});
+
 test('a message is escaped rather than rendered as markup', function () {
-    $html = render_error_summary(['password' => ['<b>nope</b>']], ['name']);
+    $html = render_error_summary(['password' => ['<b>nope</b>']], []);
 
     expect($html)->toContain('&lt;b&gt;nope&lt;/b&gt;')
         ->not->toContain('<b>nope</b>');
@@ -66,7 +66,7 @@ test('the generic form summarises an error on a field the controller removed', f
         ->assertSee('alert alert-danger', false);
 });
 
-test('the generic form leaves an error on a rendered field to that field', function () {
+test('the generic form summarises an error on a rendered field as well as showing it beside the field', function () {
     $admin = make_user(UserRole::Admin);
 
     $response = $this->actingAs($admin)
@@ -74,8 +74,42 @@ test('the generic form leaves an error on a rendered field to that field', funct
         ->get(route('users.create'));
 
     $response->assertOk()
-        ->assertSee('The first name field is required.')
-        ->assertDontSee('alert alert-danger', false);
+        ->assertSee('alert alert-danger', false)
+        ->assertSee('invalid-feedback', false);
+});
+
+test('the settings page summarises an error on one of its fields', function () {
+    $admin = make_user(UserRole::Admin);
+
+    $response = $this->actingAs($admin)
+        ->withSession(['errors' => view_errors(['name' => ['The site name field is required.']])])
+        ->get(route('settings.edit'));
+
+    $response->assertOk()
+        ->assertSee('alert alert-danger', false)
+        ->assertSee('The site name field is required.');
+});
+
+test('the password reset page shows its errors', function () {
+    $response = $this->withSession(['errors' => view_errors(['email' => ['This password reset token is invalid.']])])
+        ->get(route('password.reset', 'token'));
+
+    $response->assertOk()
+        ->assertSee('alert alert-danger', false)
+        ->assertSee('This password reset token is invalid.');
+});
+
+test('the ensemble members page shows errors from its add-member form', function () {
+    $admin = make_user(UserRole::Admin);
+    $ensemble = Ensemble::factory()->create();
+
+    $response = $this->actingAs($admin)
+        ->withSession(['errors' => view_errors(['user_id' => ['This user is already a member.']])])
+        ->get(route('ensembles.members.index', $ensemble));
+
+    $response->assertOk()
+        ->assertSee('alert alert-danger', false)
+        ->assertSee('This user is already a member.');
 });
 
 test('the term form summarises an error that has no field of its own', function () {

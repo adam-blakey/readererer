@@ -9,7 +9,7 @@
 						@csrf
 						@method('PUT')
 						<div class="card-body">
-							<x-forms.error-summary :fields="['password', 'password_confirmation']" />
+							<x-forms.error-summary />
 							<p class="text-secondary">{{ __('Setting a password logs :name out on every device.', ['name' => $user->name]) }}</p>
 							<div class="mb-3">
 								<label class="form-label" for="password">{{ __('New password') }}</label>

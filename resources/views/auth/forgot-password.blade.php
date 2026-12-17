@@ -12,7 +12,7 @@
 
 			<div class="card-body">
 				<h2 class="mb-4 text-center h2">{{ __('Forgot password') }}</h2>
-				<x-forms.error-summary :fields="['email']" />
+				<x-forms.error-summary />
 				@if (session('status'))
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif

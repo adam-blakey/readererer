@@ -12,7 +12,7 @@
 					<p class="mb-4 text-center text-secondary">{{ __('You need to choose a new password before you can continue.') }}</p>
 				@endif
 
-				<x-forms.error-summary :fields="['password', 'password_confirmation']" />
+				<x-forms.error-summary />
 				@if (session('status'))
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif

@@ -3,7 +3,7 @@
 <x-layout>
 	<div class="page-body">
 		<div class="container-xl">
-			<x-forms.error-summary :fields="[]" />
+			<x-forms.error-summary />
 			<div class="card">
 				<div class="card-header">
 					<div>
