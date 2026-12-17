@@ -60,6 +60,7 @@ class GeneralSettings extends Settings
         'backup_time' => ['app.readererer_backup_time'],
         'backup_keep_days' => ['backup.cleanup.default_strategy.keep_all_backups_for_days'],
         'backup_email' => ['backup.notifications.mail.to'],
+        'backup_password' => ['backup.backup.password'],
     ];
 
     public const AFTER_REMINDERS = ['nothing', 'follow_up', 'lock'];
@@ -171,6 +172,8 @@ class GeneralSettings extends Settings
 
     public ?string $backup_email;
 
+    public ?string $backup_password;
+
     public static function group(): string
     {
         return 'general';
@@ -178,7 +181,7 @@ class GeneralSettings extends Settings
 
     public static function encrypted(): array
     {
-        return ['google_client_secret', 'membermojo_password', 'membermojo_cookies'];
+        return ['google_client_secret', 'membermojo_password', 'membermojo_cookies', 'backup_password'];
     }
 
     private static bool $applied = false;

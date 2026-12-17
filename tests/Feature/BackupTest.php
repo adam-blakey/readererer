@@ -38,6 +38,35 @@ test('a backup zips a copy of the SQLite database without the sqlite3 command', 
     unlink($copy);
 });
 
+test('a backup is encrypted with the password and includes uploaded images and email snapshots', function () {
+    Storage::fake('local');
+    Storage::fake('public');
+    Storage::disk('public')->put('images/users/photo.jpg', 'photo');
+    Storage::disk('local')->put('emails/snapshot.html', '<p>Hello</p>');
+    config([
+        'backup.backup.source.databases' => [],
+        'backup.backup.source.files.include' => [Storage::disk('public')->path(''), Storage::disk('local')->path('emails')],
+        'backup.backup.source.files.relative_path' => dirname(Storage::disk('public')->path('')),
+        'backup.backup.password' => 'correct horse battery',
+    ]);
+
+    $this->artisan('backup:run', ['--disable-notifications' => true])->assertSuccessful();
+
+    $zip = new ZipArchive;
+    $zip->open(Storage::disk('local')->path(Storage::disk('local')->files('readererer')[0]));
+    $names = collect(range(0, $zip->numFiles - 1))->map(fn ($i) => $zip->getNameIndex($i));
+    $snapshot = $names->first(fn ($name) => str_ends_with($name, 'emails/snapshot.html'));
+
+    expect($names->contains(fn ($name) => str_ends_with($name, 'images/users/photo.jpg')))->toBeTrue()
+        ->and($snapshot)->not->toBeNull()
+        ->and($zip->statName($snapshot)['encryption_method'])->toBe(ZipArchive::EM_AES_256)
+        ->and($zip->getFromName($snapshot))->toBeFalse();
+
+    $zip->setPassword('correct horse battery');
+
+    expect($zip->getFromName($snapshot))->toBe('<p>Hello</p>');
+});
+
 test('backups are scheduled at the backup time', function () {
     $this->artisan('schedule:list')->expectsOutputToContain('backup:run')->expectsOutputToContain('backup:clean');
 });
