@@ -51,6 +51,7 @@ class UpdateSettingsRequest extends FormRequest
             'backup_time' => ['nullable', 'date_format:H:i'],
             'backup_keep_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'backup_email' => ['nullable', 'email:filter', 'max:255'],
+            'backup_password' => ['nullable', 'string', 'min:12', 'max:255', Rule::requiredIf(fn () => $this->boolean('backups') && blank(config('backup.backup.password')))],
             'reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
             'concert_reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],

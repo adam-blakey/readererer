@@ -57,7 +57,7 @@
 			@method('PUT')
 
 			<fieldset class="card-body" @disabled(! $can_edit)>
-				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'two_factor', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email']" />
+				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'two_factor', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email', 'backup_password']" />
 
 				<div class="row g-5">
 					<div class="col-xl-6">
@@ -294,7 +294,7 @@
 
 						<h2 class="mt-4 mb-1" id="backups">{{ __('Backups') }}</h2>
 						<p class="text-secondary">
-							{{ __('Saves a zip of the database and uploaded images every day.') }}
+							{{ __('Saves an encrypted zip of the database, uploaded images and copies of sent emails every day.') }}
 							@if ($latest_backup)
 								{{ __('Latest backup: :date (:size).', ['date' => $latest_backup->date()->format('j M Y '.time_format()), 'size' => Illuminate\Support\Number::fileSize($latest_backup->sizeInBytes())]) }}
 							@else
@@ -328,6 +328,14 @@
 							<input class="form-control @error('backup_email') is-invalid @enderror" id="backup_email" maxlength="255" name="backup_email" type="email" value="{{ old('backup_email', implode(',', (array) config('backup.notifications.mail.to'))) }}">
 							<div class="form-hint">{{ __('Leave empty to send no emails.') }}</div>
 							@error('backup_email')
+								<x-forms.input-error :messages="$message" />
+							@enderror
+						</div>
+						<div class="mb-3">
+							<label @class(['form-label', 'required' => blank(config('backup.backup.password'))]) for="backup_password">{{ __('Backup password') }}</label>
+							<input autocomplete="new-password" class="form-control @error('backup_password') is-invalid @enderror" id="backup_password" maxlength="255" minlength="12" name="backup_password" type="password">
+							<div class="form-hint">{{ filled(config('backup.backup.password')) ? __('A password is saved. Leave this empty to keep it.') : __('Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.') }}</div>
+							@error('backup_password')
 								<x-forms.input-error :messages="$message" />
 							@enderror
 						</div>

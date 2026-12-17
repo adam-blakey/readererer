@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Spatie\Backup\Enums\Encryption;
 
 class SystemChecks
 {
@@ -65,7 +66,12 @@ class SystemChecks
             return null;
         }
 
-        return [__('Backups are encrypted'), filled(config('backup.backup.password')), __('Set BACKUP_ARCHIVE_PASSWORD in the site\'s .env, as backups contain the whole database.')];
+        $password = filled(config('backup.backup.password'));
+        $encrypts = Encryption::from(config('backup.backup.encryption'))->shouldEncrypt();
+
+        return [__('Backups are encrypted'), $password && $encrypts, $password
+            ? __('This server\'s PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.')
+            : __('Set a backup password on this page, as backups contain the whole database.')];
     }
 
     private static function databaseCheck(): array
