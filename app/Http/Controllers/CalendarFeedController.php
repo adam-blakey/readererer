@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
-use App\Features\CalendarFeeds;
-use App\Features\ConcertDayRehearsals;
 use App\Models\Ensemble;
 use App\Models\TermDate;
 use App\Models\User;
@@ -19,8 +17,6 @@ class CalendarFeedController extends Controller
 {
     public function __invoke(string $token): Response
     {
-        abort_unless(CalendarFeeds::released(), 404);
-
         $user = User::where('calendar_token', $token)->firstOrFail();
 
         if ($user->role === UserRole::Ensemble) {
@@ -92,10 +88,6 @@ class CalendarFeedController extends Controller
             'all_day' => $termDate->time_tbc,
         ]];
 
-        if (! ConcertDayRehearsals::released()) {
-            return $events;
-        }
-
         $at = fn (?string $time) => $time ? $termDate->start_datetime->copy()->setTimeFromTimeString($time) : null;
 
         if ($arrival = $at($termDate->arrival_time)) {
@@ -121,12 +113,10 @@ class CalendarFeedController extends Controller
 
     private function description(TermDate $termDate, Ensemble $ensemble): string
     {
-        $dayTimes = ConcertDayRehearsals::released();
-
         return collect([
             $termDate->custom_name ? $termDate->schedule_label : null,
-            $dayTimes && $termDate->arrival_time ? __('Arrival: :time', ['time' => display_time($termDate->arrival_time)]) : null,
-            $dayTimes && $termDate->rehearsal_label ? __('Rehearsal: :time', ['time' => $termDate->rehearsal_label]) : null,
+            $termDate->arrival_time ? __('Arrival: :time', ['time' => display_time($termDate->arrival_time)]) : null,
+            $termDate->rehearsal_label ? __('Rehearsal: :time', ['time' => $termDate->rehearsal_label]) : null,
             $termDate->dress_code ? __('Dress code: :name', ['name' => $termDate->dress_code->name]) : null,
             config('app.readererer_setup_groups') && $termDate->setup_group ? __('Setup group: :name', ['name' => $termDate->setup_group->name]) : null,
             filled($termDate->concert_order) ? __('Concert order:')."\n".$termDate->concert_order : null,

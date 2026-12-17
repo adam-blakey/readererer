@@ -2,15 +2,14 @@
 
 namespace App\Casts;
 
-use App\Features\EncryptPersonalData;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Encrypts the attribute while EncryptPersonalData is on, and reads both encrypted and plain values,
- * so the `data:encrypt` command can convert stored rows whenever the flag changes.
+ * Encrypts the attribute, and reads both encrypted and plain values,
+ * so rows stored before encryption keep working until the `data:encrypt` command converts them.
  */
 class Encrypted implements CastsAttributes
 {
@@ -39,7 +38,7 @@ class Encrypted implements CastsAttributes
         $current = $attributes[$key] ?? null;
 
         // Encrypting again gives new ciphertext, so keep the stored value to leave an unchanged attribute clean.
-        if ($current !== null && self::decrypt($current) === $plain && self::isEncrypted($current) === self::shouldEncrypt($plain)) {
+        if ($current !== null && self::decrypt($current) === $plain && self::isEncrypted($current)) {
             return $current;
         }
 
@@ -48,7 +47,7 @@ class Encrypted implements CastsAttributes
 
     public static function encode(string $plain): string
     {
-        return self::shouldEncrypt($plain) ? self::PREFIX.Crypt::encryptString($plain) : $plain;
+        return self::PREFIX.Crypt::encryptString($plain);
     }
 
     public static function decrypt(string $value): string
@@ -59,11 +58,5 @@ class Encrypted implements CastsAttributes
     public static function isEncrypted(string $value): bool
     {
         return str_starts_with($value, self::PREFIX);
-    }
-
-    // Typed text that starts with the prefix is encrypted too, so it is never decrypted as if this cast had written it.
-    public static function shouldEncrypt(string $plain): bool
-    {
-        return EncryptPersonalData::released() || self::isEncrypted($plain);
     }
 }

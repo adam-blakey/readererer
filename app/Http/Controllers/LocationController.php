@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Features\DraggableLocationMap;
 use App\Http\Requests\StoreLocationRequest;
 use App\Models\Location;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
-use Laravel\Pennant\Feature;
 
 class LocationController extends Controller
 {
@@ -42,7 +40,7 @@ class LocationController extends Controller
             'update' => false,
             'fields' => get_create_fields(new Location),
             'form_route' => route('locations.store'),
-            'below' => Feature::active(DraggableLocationMap::class) ? 'locations.map' : null,
+            'below' => 'locations.map',
             'location' => new Location,
             'draggable' => true,
         ]);

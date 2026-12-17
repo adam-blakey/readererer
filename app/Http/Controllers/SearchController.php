@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Features\TestReminders;
 use App\Models\Attendance;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -18,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Laravel\Pennant\Feature;
 
 class SearchController extends Controller
 {
@@ -95,7 +93,7 @@ class SearchController extends Controller
             [__('Application log'), route('settings.monitoring.logs'), 'file-text', $can_edit_settings],
             [__('Import from Pollererer'), route('settings.import'), 'file-import', $can_edit_settings],
             [__('Import from Membermojo'), route('settings.membermojo'), 'file-import', $can_edit_settings],
-            [__('Test reminder'), route('settings.test-reminder.create'), 'mail', $can_edit_settings && Feature::active(TestReminders::class)],
+            [__('Test reminder'), route('settings.test-reminder.create'), 'mail', $can_edit_settings],
             [__('Site name'), $settings.'#name', 'settings', $can_view_settings],
             [__('Logo'), $settings.'#logo', 'settings', $can_view_settings],
             [__('Favicon'), $settings.'#favicon', 'settings', $can_view_settings],

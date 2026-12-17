@@ -1,15 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\LoginWithEmail;
 use App\Models\User;
-use Laravel\Pennant\Feature;
-
-function enableLoginWithEmail(bool $enabled = true): void
-{
-    config(['app.readererer_feature_flags' => [LoginWithEmail::class => ['enabled' => $enabled]]]);
-    Feature::flushCache();
-}
 
 test('login screen can be rendered', function () {
     $response = $this->get('/login');
@@ -77,8 +69,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('users can log in with their email address, ignoring its case, while the flag is on', function () {
-    enableLoginWithEmail();
+test('users can log in with their email address, ignoring its case', function () {
     $user = User::factory()->create(['email' => 'Jo.Bloggs@example.com']);
 
     $this->get('/login')->assertSee('Username or email');
@@ -87,18 +78,7 @@ test('users can log in with their email address, ignoring its case, while the fl
     $this->assertAuthenticatedAs($user);
 });
 
-test('an email address does not log in while the flag is off', function () {
-    enableLoginWithEmail(false);
-    $user = User::factory()->create();
-
-    $this->get('/login')->assertDontSee('Username or email');
-    $this->post('/login', ['username' => $user->email, 'password' => 'password']);
-
-    $this->assertGuest();
-});
-
 test('an email address does not log in with the wrong password, a shared login or an address used twice', function (string $case) {
-    enableLoginWithEmail();
     $user = User::factory()->create(['email' => 'shared@example.com', 'role' => $case === 'shared login' ? UserRole::Ensemble : UserRole::Member]);
     if ($case === 'address used twice') {
         User::factory()->create(['email' => 'SHARED@example.com']);
@@ -108,15 +88,6 @@ test('an email address does not log in with the wrong password, a shared login o
 
     $this->assertGuest();
 })->with(['wrong password', 'shared login', 'address used twice']);
-
-test('a username still logs in while the flag is on', function () {
-    enableLoginWithEmail();
-    $user = User::factory()->create();
-
-    $this->post('/login', ['username' => $user->username, 'password' => 'password']);
-
-    $this->assertAuthenticatedAs($user);
-});
 
 test('users can logout', function () {
     $user = User::factory()->create();
@@ -133,7 +104,6 @@ test('there is no public sign-up page', function () {
 });
 
 test('failed logins against one account from many addresses lock it, whether the username or the email was typed', function () {
-    enableLoginWithEmail();
     $user = make_user(attributes: ['email' => 'member@example.com']);
 
     foreach (range(1, 50) as $i) {

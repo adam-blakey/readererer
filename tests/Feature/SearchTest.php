@@ -1,15 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\Search;
 use App\Models\Ensemble;
 use App\Models\Location;
-use Laravel\Pennant\Feature;
-
-beforeEach(function () {
-    config(['app.readererer_feature_flags' => [Search::class => ['enabled' => true]]]);
-    Feature::flushCache();
-});
 
 test('an index page filters by every word of its search', function () {
     make_user(UserRole::Member, ['first_name' => 'Ada', 'last_name' => 'Lovelace']);
@@ -76,13 +69,4 @@ test('members find only the users and ensembles they may open', function () {
     $this->actingAs($member)->get(route('search', ['q' => 'zed']))
         ->assertSee('<h3 class="card-title">Users</h3>', false)
         ->assertDontSee('Zed Other');
-});
-
-test('search is hidden while its flag is off', function () {
-    config(['app.readererer_feature_flags' => []]);
-    Feature::flushCache();
-
-    $this->actingAs(make_user(UserRole::Moderator))->get(route('users.index'))->assertDontSee('name="search"', false);
-    $this->actingAs(make_user(UserRole::Moderator))->get(route('dashboard'))->assertDontSee(route('search'));
-    $this->actingAs(make_user(UserRole::Moderator))->get(route('search', ['q' => 'x']))->assertStatus(400);
 });

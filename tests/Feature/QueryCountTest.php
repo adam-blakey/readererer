@@ -73,6 +73,7 @@ dataset('pages', [
 
 test('the page runs the same number of queries however many members there are', function (Closure $page) {
     $ensemble = Ensemble::factory()->create();
+    calendar_feed_url($ensemble->sharedLogin());
     $term = Term::factory()->create();
     foreach (range(1, 3) as $i) {
         TermDate::factory()->create([

@@ -3,9 +3,6 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
-use App\Features\DashboardNotices;
-use App\Features\DashboardPolls;
-use App\Features\RegisterPrompt;
 use App\Mail\AttendanceListMail;
 use App\Models\Attendance;
 use App\Models\EmailLog;
@@ -15,7 +12,6 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
-use Laravel\Pennant\Feature;
 
 test('the dashboard shows the part and seat for each ensemble', function () {
     $member = make_user(UserRole::Member);
@@ -308,14 +304,7 @@ function register_prompt_date(string $start, string $end, bool $concertFor = fal
     return $termDate;
 }
 
-function turn_on_register_prompt(): void
-{
-    config(['app.readererer_feature_flags' => [RegisterPrompt::class => ['enabled' => true]]]);
-    Feature::flushCache();
-}
-
 test('moderators are asked to take the register from reminder time until an hour after the end, for clashing dates too', function () {
-    turn_on_register_prompt();
     config(['app.readererer_reminder_minutes' => 120]);
     $ensemble = Ensemble::factory()->create();
     $other = Ensemble::factory()->create();
@@ -335,7 +324,6 @@ test('moderators are asked to take the register from reminder time until an hour
 });
 
 test('with reminders off the register prompt starts when the date starts', function () {
-    turn_on_register_prompt();
     config(['app.readererer_reminder_minutes' => 0]);
     Ensemble::factory()->create();
     $started = register_prompt_date('-10 minutes', '+2 hours');
@@ -346,24 +334,16 @@ test('with reminders off the register prompt starts when the date starts', funct
     expect($due->pluck('term_date.id')->all())->toBe([$started->id]);
 });
 
-test('members and sites without the flag see no register prompt', function (UserRole $role, bool $flag) {
-    if ($flag) {
-        turn_on_register_prompt();
-    }
+test('members see no register prompt', function () {
     $ensemble = Ensemble::factory()->create();
-    $user = make_user($role);
+    $user = make_user(UserRole::Member);
     join_ensemble($user, $ensemble);
     register_prompt_date('-10 minutes', '+2 hours');
 
     expect($this->actingAs($user)->get('/dashboard')->viewData('registersDue'))->toBeEmpty();
-})->with([
-    'member with the flag' => [UserRole::Member, true],
-    'moderator without the flag' => [UserRole::Moderator, false],
-]);
+});
 
 test('dismissing a dashboard notice moves it to the dismissed notices section', function () {
-    config(['app.readererer_feature_flags' => [DashboardNotices::class => ['enabled' => true]]]);
-    Feature::flushCache();
     $member = make_user(UserRole::Member);
 
     $this->actingAs($member)->get('/dashboard')
@@ -379,15 +359,7 @@ test('dismissing a dashboard notice moves it to the dismissed notices section', 
     $this->put('/dashboard/notices/unknown/dismiss')->assertNotFound();
 });
 
-test('dashboard notices are hidden while their flag is off', function () {
-    $this->actingAs(make_user(UserRole::Member))->get('/dashboard')->assertDontSee('Install the app');
-    $this->put(route('dashboard.notices.dismiss', 'install-app'))->assertBadRequest();
-});
-
 test('the dashboard lists the current polls of the user\'s ensembles', function () {
-    config(['app.readererer_feature_flags' => [DashboardPolls::class => ['enabled' => true]]]);
-    Feature::flushCache();
-
     $member = make_user(UserRole::Member);
     $ensemble = Ensemble::factory()->create();
     join_ensemble($member, $ensemble);

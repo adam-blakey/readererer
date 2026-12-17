@@ -1,23 +1,15 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\VerifyEmailChanges;
 use App\Models\User;
 use App\Notifications\EmailChange;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
-use Laravel\Pennant\Feature;
 
 function profile_fields(User $user, array $overrides = []): array
 {
     return array_merge(['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email, 'role' => $user->role->value], $overrides);
-}
-
-function verify_email_changes(): void
-{
-    config(['app.readererer_feature_flags' => [VerifyEmailChanges::class => ['enabled' => true]]]);
-    Feature::flushCache();
 }
 
 function confirm_email_url(User $user, string $email, int $minutes = 60): string
@@ -62,18 +54,7 @@ test('a member keeps their own address while only its case changes', function ()
     expect($member->fresh()->email)->toBe('Ada@example.com');
 });
 
-test('with the flag off a member changes their own email address straight away', function () {
-    Notification::fake();
-    $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
-
-    $this->actingAs($member)->put(route('users.update', $member), profile_fields($member, ['email' => 'new@example.com']));
-
-    expect($member->fresh()->email)->toBe('new@example.com');
-    Notification::assertNothingSent();
-});
-
 test('a member\'s new email address waits for the link sent to it', function () {
-    verify_email_changes();
     Notification::fake();
     $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
 
@@ -94,7 +75,6 @@ test('a member\'s new email address waits for the link sent to it', function () 
 });
 
 test('an admin changing someone else\'s email address saves it straight away', function () {
-    verify_email_changes();
     Notification::fake();
     $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
 
@@ -130,7 +110,6 @@ test('a signed-out member opening the link logs in and comes back to it', functi
 });
 
 test('an email address can be removed', function (UserRole $role, bool $own) {
-    verify_email_changes();
     Notification::fake();
     $editor = make_user($role, ['email' => 'ada@example.com']);
     $user = $own ? $editor : make_user(UserRole::Member, ['email' => 'grace@example.com']);

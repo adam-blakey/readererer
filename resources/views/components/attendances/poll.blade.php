@@ -49,8 +49,7 @@
 	$self = auth()->user()?->role !== App\Enums\UserRole::Ensemble ? $members->firstWhere('id', auth()->id()) : null;
 	$guest = auth()->user()?->role === App\Enums\UserRole::Guest;
 	$own_view = $self && ($guest || auth()->user()->setting('poll_own_view', false));
-	$member_view = Laravel\Pennant\Feature::active(App\Features\PollMemberView::class);
-	$focus = $member_view && ! $own_view ? $members->firstWhere('id', (int) request()->query('member')) : null;
+	$focus = ! $own_view ? $members->firstWhere('id', (int) request()->query('member')) : null;
 	$shown = $focus ?? ($own_view ? $self : null);
 	$show_registers = $can_take_registers && $term_dates->isNotEmpty();
 
@@ -132,7 +131,7 @@
 	</div>
 @endif
 
-@if ($member_view && ! $own_view)
+@if (! $own_view)
 	<div data-poll-view="{{ $ensemble->id }}" data-poll-member="{{ $focus?->id }}" hidden></div>
 @endif
 
@@ -163,7 +162,7 @@
 @endif
 
 <div class="table-responsive">
-	<form action="{{ route('attendance.poll.store', ['ensemble' => $ensemble, 'term' => $term]) }}" method="POST" data-dirty-check @feature(\App\Features\LinkedDates::class) data-linked-dates @endfeature>
+	<form action="{{ route('attendance.poll.store', ['ensemble' => $ensemble, 'term' => $term]) }}" method="POST" data-dirty-check>
 		@csrf
 		@if ($errors->any())
 			<div class="card-body">
@@ -187,7 +186,7 @@
 					@endphp
 					<tr>
 						<td class="{{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}" data-term-date="{{ $term_date->id }}">
-							<span @class(['text-secondary text-decoration-line-through' => $term_date->isPassedFor(auth()->user())])>{{ $term_date->full_name }}</span>
+							<span @class(['text-secondary text-decoration-line-through' => $term_date->start_datetime->isPast()])>{{ $term_date->full_name }}</span>
 							@if ($symbol = $location_symbols[$term_date->inferred_location?->id] ?? null)
 								<strong title="{{ $term_date->location_label }}">{{ $symbol }}</strong>
 							@endif
@@ -249,13 +248,9 @@
 					<tr>
 						<td>
 							<div class="d-flex align-items-center">
-								@if ($member_view)
-									<a class="text-reset text-decoration-none" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term, 'sortby' => $sortby, 'sortdir' => $sortdir, 'member' => $member->id]) }}" title="{{ __('Show only :name', ['name' => $member->name]) }}">
-										<x-user-entry :add_route="false" :secondary_info="$instrument_families->get($member->pivot->instrument_family_id)?->name ?? ''" :user="$member" show_setup_group="true" />
-									</a>
-								@else
+								<a class="text-reset text-decoration-none" href="{{ route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term, 'sortby' => $sortby, 'sortdir' => $sortdir, 'member' => $member->id]) }}" title="{{ __('Show only :name', ['name' => $member->name]) }}">
 									<x-user-entry :add_route="false" :secondary_info="$instrument_families->get($member->pivot->instrument_family_id)?->name ?? ''" :user="$member" show_setup_group="true" />
-								@endif
+								</a>
 								@php
 									$last_updated = $member->lastAttendanceUpdateIn($ensemble);
 								@endphp

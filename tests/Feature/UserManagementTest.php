@@ -436,14 +436,13 @@ test('members can view and edit their own details but not their role, setup grou
     $this->actingAs($member)->patch(route('users.update', $member), [
         'first_name' => 'New',
         'last_name' => 'Name',
-        'email' => 'new@example.com',
+        'email' => $member->email,
         'role' => UserRole::Admin->value,
         'setup_groups' => [$group->id],
     ])->assertRedirect(route('users.show', $member));
 
     $member->refresh();
     expect($member->first_name)->toBe('New')
-        ->and($member->email)->toBe('new@example.com')
         ->and($member->role)->toBe(UserRole::Member)
         ->and($member->setup_groups)->toBeEmpty();
 

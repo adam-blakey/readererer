@@ -1,10 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\DraggableLocationMap;
 use App\Models\Location;
 use Illuminate\Support\Facades\Http;
-use Laravel\Pennant\Feature;
 
 test('moderators can view locations but only admins can change them', function () {
     $location = Location::factory()->create();
@@ -67,26 +65,18 @@ test('the location pages show an OpenStreetMap map once the coordinates are know
     $unpinned = Location::factory()->create(['latitude' => null, 'longitude' => null]);
     $admin = make_user(UserRole::Admin);
 
-    foreach (['locations.show', 'locations.edit'] as $route) {
-        $response = $this->actingAs($admin)->get(route($route, $pinned))->assertOk()
-            ->assertSee('src="https://tile.openstreetmap.org/16/32749/21794.png"', false)
-            ->assertSee('OpenStreetMap contributors');
+    $response = $this->actingAs($admin)->get(route('locations.show', $pinned))->assertOk()
+        ->assertSee('src="https://tile.openstreetmap.org/16/32749/21794.png"', false)
+        ->assertSee('OpenStreetMap contributors');
 
-        expect($response->headers->get('Content-Security-Policy'))->toContain('https://tile.openstreetmap.org');
-    }
+    expect($response->headers->get('Content-Security-Policy'))->toContain('https://tile.openstreetmap.org');
 
     $this->actingAs($admin)->get(route('locations.show', $unpinned))->assertOk()->assertDontSee('tile.openstreetmap.org')->assertSee('No coordinates yet.');
 });
 
-test('the location forms show a draggable map behind the DraggableLocationMap flag', function () {
+test('the location forms show a draggable map', function () {
     $admin = make_user(UserRole::Admin);
     $location = Location::factory()->create(['latitude' => 51.5, 'longitude' => -0.1]);
-
-    $this->actingAs($admin)->get(route('locations.create'))->assertOk()->assertDontSee('data-location-map', false);
-    $this->actingAs($admin)->get(route('locations.edit', $location))->assertOk()->assertDontSee('data-location-map', false);
-
-    config(['app.readererer_feature_flags' => [DraggableLocationMap::class => ['enabled' => true]]]);
-    Feature::flushCache();
 
     $response = $this->actingAs($admin)->get(route('locations.create'))->assertOk()
         ->assertSee('data-location-map data-latitude="51.5" data-longitude="-0.1" data-zoom="16"', false);

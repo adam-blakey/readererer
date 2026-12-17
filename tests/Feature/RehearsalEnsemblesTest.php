@@ -1,16 +1,9 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Features\RehearsalEnsembles;
 use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\TermDate;
-use Laravel\Pennant\Feature;
-
-beforeEach(function () {
-    config(['app.readererer_feature_flags' => [RehearsalEnsembles::class => ['enabled' => true]]]);
-    Feature::flushCache();
-});
 
 function save_rehearsal(Term $term, TermDate $date, array $row)
 {
@@ -78,7 +71,7 @@ test('a date is either a rehearsal or a concert, whichever ensembles are ticked'
     expect($date->excluded_ensembles)->toBeEmpty();
 });
 
-test('the form unticks left-out ensembles, and with the flag off neither the form nor the dates use them', function () {
+test('the form unticks left-out ensembles', function () {
     [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
     $term = Term::factory()->create();
     $rehearsal = make_term_date($term);
@@ -86,11 +79,4 @@ test('the form unticks left-out ensembles, and with the flag off neither the for
 
     $this->actingAs(make_user(UserRole::Admin))->get(route('terms.edit', $term))
         ->assertSee('name="term_dates[0][rehearsal_ensemble_ids][]" type="checkbox" value="'.$brass->id.'" data-initial="" >', false);
-
-    config(['app.readererer_feature_flags' => []]);
-    Feature::flushCache();
-
-    expect($rehearsal->fresh()->appliesToEnsemble($brass))->toBeTrue();
-    expect(TermDate::forEnsembles([$brass->id])->exists())->toBeTrue();
-    $this->get(route('terms.edit', $term))->assertDontSee('rehearsal_ensemble_options');
 });

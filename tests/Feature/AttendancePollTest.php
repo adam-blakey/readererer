@@ -2,9 +2,6 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
-use App\Features\LinkedDates;
-use App\Features\LockPassedDates;
-use App\Features\PollMemberView;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\Location;
@@ -12,7 +9,6 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use Illuminate\Support\Facades\DB;
-use Laravel\Pennant\Feature;
 
 test('the poll lists ensemble members who have an instrument family', function () {
     $ensemble = Ensemble::factory()->create();
@@ -563,7 +559,7 @@ test('the poll totals each date at the top and bottom', function () {
         ->and(preg_match_all('/\s2\s*<span class="text-secondary fw-normal">\(1\)<\/span>/', $html))->toBe(2);
 });
 
-test('replies to dates that have started are closed to members but not moderators', function () {
+test('replies to dates that have started are closed to members', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $past = poll_date($term, '-1 hour');
@@ -579,15 +575,9 @@ test('replies to dates that have started are closed to members but not moderator
     $this->actingAs($member)->post($store, $replies);
 
     expect(Attendance::pluck('term_date_id')->all())->toBe([$future->id]);
-
-    $this->actingAs(make_user(UserRole::Moderator))->post($store, $replies);
-
-    expect(Attendance::where('term_date_id', $past->id)->count())->toBe(1);
 });
 
-test('with the lock passed dates flag, admins can no longer change replies to dates that have started', function (bool $flag) {
-    config(['app.readererer_feature_flags' => [LockPassedDates::class => ['enabled' => $flag]]]);
-    Feature::flushCache();
+test('admins can no longer change replies to dates that have started', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $past = poll_date($term, '-1 hour');
@@ -600,13 +590,11 @@ test('with the lock passed dates flag, admins can no longer change replies to da
         "status-t{$future->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
     ]);
 
-    expect(Attendance::where('term_date_id', $past->id)->exists())->toBe(! $flag)
+    expect(Attendance::where('term_date_id', $past->id)->exists())->toBeFalse()
         ->and(Attendance::where('term_date_id', $future->id)->exists())->toBeTrue();
-})->with(['flag on' => [true], 'flag off' => [false]]);
+});
 
-test('with the lock passed dates flag, the poll strikes out a date that has started and disables its replies', function (bool $flag) {
-    config(['app.readererer_feature_flags' => [LockPassedDates::class => ['enabled' => $flag]]]);
-    Feature::flushCache();
+test('the poll strikes out a date that has started and disables its replies', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $past = poll_date($term, '-1 hour');
@@ -615,9 +603,9 @@ test('with the lock passed dates flag, the poll strikes out a date that has star
 
     $html = $this->actingAs(make_user(UserRole::Admin))->get(poll_url($ensemble, $term))->assertOk()->getContent();
 
-    expect(substr_count($html, 'text-secondary text-decoration-line-through'))->toBe($flag ? 1 : 0)
-        ->and(preg_match_all('/data-input-id="status-t'.$past->id.'m\d+"[^>]*disabled/', $html))->toBe($flag ? 1 : 0);
-})->with(['flag on' => [true], 'flag off' => [false]]);
+    expect(substr_count($html, 'text-secondary text-decoration-line-through'))->toBe(1)
+        ->and(preg_match_all('/data-input-id="status-t'.$past->id.'m\d+"[^>]*disabled/', $html))->toBe(1);
+});
 
 test('past dates can be left out of the poll', function () {
     $ensemble = Ensemble::factory()->create();
@@ -655,8 +643,6 @@ test('a poll whose dates have all passed points to the next term', function () {
 });
 
 test('clicking a member\'s name shows only their dates, and an unknown member falls back to everyone', function () {
-    config(['app.readererer_feature_flags' => [PollMemberView::class => ['enabled' => true]]]);
-    Feature::flushCache();
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $termDate = make_term_date($term);
@@ -686,10 +672,7 @@ test('clicking a member\'s name shows only their dates, and an unknown member fa
         ->assertSee("status-t{$termDate->id}m{$first->id}", false);
 });
 
-test('with linked dates on, a date links to its poll and term form by its anchor, which the poll marks', function () {
-    config(['app.readererer_feature_flags' => [LinkedDates::class => ['enabled' => true]]]);
-    Feature::flushCache();
-
+test('a date links to its poll and term form by its anchor, which the poll marks', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $termDate = TermDate::forceCreate([
@@ -705,7 +688,6 @@ test('with linked dates on, a date links to its poll and term form by its anchor
         ->assertSee(route('terms.edit', $term)."#date-{$termDate->id}", false);
 
     $this->actingAs($admin)->get(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]))
-        ->assertSee('data-linked-dates', false)
         ->assertSee("data-term-date=\"{$termDate->id}\"", false);
 
     $this->actingAs($admin)->get(route('terms.edit', $term))

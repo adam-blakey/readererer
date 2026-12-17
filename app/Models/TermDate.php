@@ -3,10 +3,6 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
-use App\Features\LocationTbc;
-use App\Features\LockPassedDates;
-use App\Features\RehearsalEnsembles;
-use App\Features\TermDateNames;
 use App\Observers\TermDateObserver;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -20,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Laravel\Pennant\Feature;
 
 #[ObservedBy(TermDateObserver::class)]
 class TermDate extends Model
@@ -181,7 +176,7 @@ class TermDate extends Model
     /** "Rehearsal", naming the shown ensembles left out of it. */
     public function getRehearsalTypeLabelAttribute(): string
     {
-        $names = RehearsalEnsembles::released() ? $this->excluded_ensembles->where('show', true)->pluck('short_label')->join(', ') : '';
+        $names = $this->excluded_ensembles->where('show', true)->pluck('short_label')->join(', ');
 
         return $names === '' ? __('Rehearsal') : __('Rehearsal (without :ensembles)', ['ensembles' => $names]);
     }
@@ -210,7 +205,7 @@ class TermDate extends Model
     {
         return $this->is_concert
             ? $this->concert_ensembles->contains($ensemble)
-            : ! (RehearsalEnsembles::released() && $this->excluded_ensembles->contains($ensemble));
+            : ! $this->excluded_ensembles->contains($ensemble);
     }
 
     /** The dates that apply to at least one of the ensembles, as appliesToEnsemble() decides. */
@@ -220,7 +215,7 @@ class TermDate extends Model
         $query->where(fn (Builder $query) => $query
             ->where(fn (Builder $query) => $query
                 ->whereDoesntHave('concert_ensembles')
-                ->when(RehearsalEnsembles::released(), fn (Builder $query) => $query->whereHas('excluded_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds), '<', count($ensembleIds))))
+                ->whereHas('excluded_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds), '<', count($ensembleIds)))
             ->orWhereHas('concert_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds)));
     }
 
@@ -245,18 +240,11 @@ class TermDate extends Model
         return now()->between($this->remindersDueAt() ?? $this->start_datetime, $until);
     }
 
-    /** Polls lock for everyone below moderator once the date has started, or once reminders are due when the site is set to lock them. */
+    /** Polls lock for everyone once the date has started, and for everyone below moderator once reminders are due when the site is set to lock them. */
     public function isLockedFor(User $user): bool
     {
-        return $this->isPassedFor($user)
-            || ($user->role->value < UserRole::Moderator->value
-                && ($this->start_datetime->isPast() || $this->isLockedByReminders()));
-    }
-
-    /** With the LockPassedDates flag on, a date that has started is over for everyone, moderators and admins included. */
-    public function isPassedFor(?User $user): bool
-    {
-        return $this->start_datetime->isPast() && Feature::for($user)->active(LockPassedDates::class);
+        return $this->start_datetime->isPast()
+            || ($user->role->value < UserRole::Moderator->value && $this->isLockedByReminders());
     }
 
     public function isLockedByReminders(): bool
@@ -314,10 +302,10 @@ class TermDate extends Model
         ];
     }
 
-    /** The date's own name, such as "Christmas concert", while date names are turned on. */
+    /** The date's own name, such as "Christmas concert". */
     public function getCustomNameAttribute(): ?string
     {
-        return filled($this->name) && TermDateNames::released() ? $this->name : null;
+        return filled($this->name) ? $this->name : null;
     }
 
     /** The custom name, else the date and time. For headings and links that show the date and time nearby or need no date. */
@@ -375,7 +363,7 @@ class TermDate extends Model
     /** The date's own location, else the term's default, unless the location is to be confirmed. */
     public function getInferredLocationAttribute(): ?Location
     {
-        if ($this->location_tbc && LocationTbc::released()) {
+        if ($this->location_tbc) {
             return null;
         }
 
