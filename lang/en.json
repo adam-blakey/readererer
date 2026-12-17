@@ -994,7 +994,7 @@
     "Deployment :number, deployed :time": "Deployment :number, deployed :time",
     "Last deployed :time": "Last deployed :time",
     "Register prompt on the dashboard": "Register prompt on the dashboard",
-    "Asks moderators and admins on the dashboard to take the register for each date that is under way: from when its reminders go out (or its start, with reminders off) until an hour after it ends.": "Asks moderators and admins on the dashboard to take the register for each date that is under way: from when its reminders go out (or its start, with reminders off) until an hour after it ends.",
+    "Asks moderators and admins on the dashboard to take the register for each date that is under way: for the times before and after it set on the settings page.": "Asks moderators and admins on the dashboard to take the register for each date that is under way: for the times before and after it set on the settings page.",
     "Take the register for :date": "Take the register for :date",
     "Take the register": "Take the register",
     "Seating row names": "Seating row names",
@@ -1114,5 +1114,9 @@
     "Set up two-factor": "Set up two-factor",
     "Two factor enabled": "Two factor enabled",
     "Two-factor status": "Two-factor status",
-    "Shows whether each user has turned on two-factor authentication, as a column in the users list and on their user page.": "Shows whether each user has turned on two-factor authentication, as a column in the users list and on their user page."
+    "Shows whether each user has turned on two-factor authentication, as a column in the users list and on their user page.": "Shows whether each user has turned on two-factor authentication, as a column in the users list and on their user page.",
+    "Register prompt before a date (minutes)": "Register prompt before a date (minutes)",
+    "Register prompt after a date (minutes)": "Register prompt after a date (minutes)",
+    "How long before a date starts the dashboard asks moderators and admins to take its register. Leave empty to ask from when its reminders go out, or from its start with reminders off.": "How long before a date starts the dashboard asks moderators and admins to take its register. Leave empty to ask from when its reminders go out, or from its start with reminders off.",
+    "How long after a date ends the dashboard keeps asking for its register. Leave empty for an hour.": "How long after a date ends the dashboard keeps asking for its register. Leave empty for an hour."
 }

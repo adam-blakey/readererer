@@ -104,6 +104,8 @@ class SearchController extends Controller
             [__('Time before a date to send reminders'), $settings.'#reminder_hours', 'settings', $can_view_settings],
             [__('Time before a concert to send reminders'), $settings.'#concert_reminder_hours', 'settings', $can_view_settings],
             [__('After reminders are sent'), $settings.'#after_reminders', 'settings', $can_view_settings],
+            [__('Register prompt before a date (minutes)'), $settings.'#register_prompt_before_minutes', 'settings', $can_view_settings],
+            [__('Register prompt after a date (minutes)'), $settings.'#register_prompt_after_minutes', 'settings', $can_view_settings],
             [__('Member details'), $settings.'#member-details', 'settings', $can_view_settings],
             [__('Wording'), $settings.'#wording', 'settings', $can_view_settings],
             [__('Social links'), $settings.'#social-links', 'settings', $can_view_settings],

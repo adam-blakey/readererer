@@ -29,6 +29,7 @@ function settings_payload(array $overrides = []): array
         'reminder_minutes' => '30',
         'concert_reminder_hours' => '72',
         'after_reminders' => 'lock',
+        'register_prompt_before_minutes' => '15',
         'two_factor' => 'encourage',
         'terminology' => ['rehearsal' => 'practice', 'rehearsals' => 'practices', 'concert' => ''],
     ], $overrides);
@@ -59,6 +60,8 @@ test('an admin can save the settings and they override the config', function () 
         ->and(config('app.readererer_reminder_minutes'))->toBe(48 * 60 + 30)
         ->and(config('app.readererer_concert_reminder_minutes'))->toBe(72 * 60)
         ->and(config('app.readererer_after_reminders'))->toBe('lock')
+        ->and(config('app.readererer_register_prompt_before_minutes'))->toBe(15)
+        ->and(config('app.readererer_register_prompt_after_minutes'))->toBe(60)
         ->and(config('app.readererer_two_factor'))->toBe('encourage')
         ->and(config('app.readererer_terminology'))->toBe(['rehearsal' => 'practice', 'rehearsals' => 'practices']);
 });

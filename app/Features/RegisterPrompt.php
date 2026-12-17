@@ -13,6 +13,6 @@ class RegisterPrompt extends FeatureFlag
 
     public function description(): string
     {
-        return __('Asks moderators and admins on the dashboard to take the register for each date that is under way: from when its reminders go out (or its start, with reminders off) until an hour after it ends.');
+        return __('Asks moderators and admins on the dashboard to take the register for each date that is under way: for the times before and after it set on the settings page.');
     }
 }

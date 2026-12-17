@@ -57,7 +57,7 @@
 			@method('PUT')
 
 			<fieldset class="card-body" @disabled(! $can_edit)>
-				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'two_factor', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email']" />
+				<x-forms.error-summary :fields="['name', 'logo', 'remove_logo', 'favicon', 'remove_favicon', 'primary_color', 'image_max_kilobytes', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'reminder_hours', 'reminder_minutes', 'concert_reminder_hours', 'concert_reminder_minutes', 'after_reminders', 'register_prompt_before_minutes', 'register_prompt_after_minutes', 'two_factor', 'log_emails', 'email_previews', 'analytics', 'abbreviate_surnames', 'twenty_four_hour_clock', 'terminology', 'terminology.*', 'social_links', 'social_links.*', 'shown_user_fields', 'shown_user_fields.*', 'google_login', 'google_client_id', 'google_client_secret', 'google_register_domain', 'google_register_role', 'backups', 'backup_time', 'backup_keep_days', 'backup_email']" />
 
 				<div class="row g-5">
 					<div class="col-xl-6">
@@ -173,6 +173,16 @@
 								<x-forms.input-error :messages="$message" />
 							@enderror
 						</div>
+						@foreach (['register_prompt_before_minutes' => [__('Register prompt before a date (minutes)'), __('How long before a date starts the dashboard asks moderators and admins to take its register. Leave empty to ask from when its reminders go out, or from its start with reminders off.')], 'register_prompt_after_minutes' => [__('Register prompt after a date (minutes)'), __('How long after a date ends the dashboard keeps asking for its register. Leave empty for an hour.')]] as $key => [$label, $hint])
+							<div class="mb-3">
+								<label class="form-label" for="{{ $key }}">{{ $label }}</label>
+								<input class="form-control @error($key) is-invalid @enderror" id="{{ $key }}" max="1440" min="0" name="{{ $key }}" type="number" value="{{ old($key, config('app.readererer_'.$key)) }}">
+								<div class="form-hint">{{ $hint }}</div>
+								@error($key)
+									<x-forms.input-error :messages="$message" />
+								@enderror
+							</div>
+						@endforeach
 
 						<h2 class="mt-4 mb-1" id="member-details">{{ __('Member details') }}</h2>
 						<p class="text-secondary">{{ __('Ticked details are shown on member pages and forms. Unticking one hides it but keeps the details already saved.') }}</p>

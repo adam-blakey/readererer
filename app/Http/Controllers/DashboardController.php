@@ -137,7 +137,7 @@ class DashboardController extends Controller
             return collect();
         }
 
-        $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
+        $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'), (int) config('app.readererer_register_prompt_before_minutes'));
         $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
 
         return TermDate::with('concert_ensembles', 'excluded_ensembles')

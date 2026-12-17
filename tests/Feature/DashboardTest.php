@@ -346,6 +346,20 @@ test('with reminders off the register prompt starts when the date starts', funct
     expect($due->pluck('term_date.id')->all())->toBe([$started->id]);
 });
 
+test('the register prompt follows the settings for its time before and after a date', function () {
+    turn_on_register_prompt();
+    config(['app.readererer_reminder_minutes' => 120, 'app.readererer_register_prompt_before_minutes' => 30, 'app.readererer_register_prompt_after_minutes' => 180]);
+    Ensemble::factory()->create();
+    $soon = register_prompt_date('+20 minutes', '+2 hours');
+    register_prompt_date('+90 minutes', '+3 hours');
+    $endedEarlier = register_prompt_date('-4 hours', '-150 minutes');
+    register_prompt_date('-5 hours', '-4 hours');
+
+    $due = $this->actingAs(make_user(UserRole::Admin))->get('/dashboard')->viewData('registersDue');
+
+    expect($due->pluck('term_date.id')->all())->toBe([$endedEarlier->id, $soon->id]);
+});
+
 test('members and sites without the flag see no register prompt', function (UserRole $role, bool $flag) {
     if ($flag) {
         turn_on_register_prompt();
