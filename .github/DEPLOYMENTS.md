@@ -451,16 +451,18 @@ commit, then stops because there is no `.env` yet.
      minute at a time and entries sent meanwhile are lost.
 7. **Backups.** Turn them on under **Settings → Backups**. Each backup is a
    zip in `storage/app/readererer/` holding the database (as a SQLite file
-   under `db-dumps/`) and the uploaded images (`public/`). Set
-   `BACKUP_ARCHIVE_PASSWORD` in `.env` to encrypt the zips. A backup on the
+   under `db-dumps/`), the uploaded images (`public/`) and the sent emails'
+   copies (`emails/`), encrypted with AES-256 using the backup password set
+   there; keep a copy of it, as the zips cannot be opened without it. A backup on the
    same server does not survive losing the server: to copy them elsewhere,
    add a filesystem disk (for example S3, after `composer require
    league/flysystem-aws-s3-v3`) and list it in `BACKUP_DISKS`, separated by
    commas. To restore, put the site in maintenance mode, replace
    `database/database.sqlite` with the zip's database file and
-   `storage/app/public` with its `public/` folder, then bring it back up.
+   `storage/app/public` and `storage/app/emails` with its `public/` and
+   `emails/` folders, then bring it back up.
    `.env` is not in the backup; keep the site's `APP_KEY`, or the Google
-   client secret and Membermojo password must be entered again.
+   client secret, Membermojo password and backup password must be entered again.
 
 ### Moving dev or qa to Deployer
 

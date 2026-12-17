@@ -407,10 +407,14 @@ test('saving social links logs the setting name but not the addresses', function
 
 test('an admin saves the backup settings and they override the config', function () {
     $this->actingAs(make_user(UserRole::Admin))
-        ->put(route('settings.update'), settings_payload(['backups' => '1', 'backup_time' => '6:05pm', 'backup_keep_days' => '14', 'backup_email' => 'backups@example.org']))
+        ->put(route('settings.update'), settings_payload(['backups' => '1', 'backup_time' => '6:05pm', 'backup_keep_days' => '14', 'backup_email' => 'backups@example.org', 'backup_password' => 'correct horse battery']))
         ->assertSessionHasNoErrors();
 
+    $stored = DB::table('settings')->where('name', 'backup_password')->value('payload');
     GeneralSettings::applyToConfig();
+
+    expect($stored)->not->toContain('correct horse battery')
+        ->and(config('backup.backup.password'))->toBe('correct horse battery');
 
     expect(config('app.readererer_backups'))->toBeTrue()
         ->and(config('app.readererer_backup_time'))->toBe('18:05')
@@ -422,6 +426,21 @@ test('backup settings reject invalid values', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->put(route('settings.update'), settings_payload(['backup_time' => '25:00', 'backup_keep_days' => '0', 'backup_email' => 'not an email']))
         ->assertSessionHasErrors(['backup_time', 'backup_keep_days', 'backup_email']);
+});
+
+test('backups need a password to be turned on, which is then kept when left empty', function () {
+    $admin = make_user(UserRole::Admin);
+    config(['backup.backup.password' => null]);
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['backups' => '1']))->assertSessionHasErrors('backup_password');
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['backups' => '1', 'backup_password' => 'too short']))->assertSessionHasErrors('backup_password');
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['backups' => '1', 'backup_password' => 'correct horse battery']))->assertSessionHasNoErrors();
+
+    reload_settings();
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['backups' => '1']))->assertSessionHasNoErrors();
+    reload_settings();
+
+    expect(config('backup.backup.password'))->toBe('correct horse battery');
 });
 
 test('Google registration is limited to the guest and member roles on a domain of its own', function () {

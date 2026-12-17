@@ -906,7 +906,7 @@
     "Term details": "Term details",
     "New": "New",
     "Backups": "Backups",
-    "Saves a zip of the database and uploaded images every day.": "Saves a zip of the database and uploaded images every day.",
+    "Saves an encrypted zip of the database, uploaded images and copies of sent emails every day.": "Saves an encrypted zip of the database, uploaded images and copies of sent emails every day.",
     "Latest backup: :date (:size).": "Latest backup: :date (:size).",
     "No backups yet.": "No backups yet.",
     "Back up the site every day": "Back up the site every day",
@@ -929,7 +929,6 @@
     "Set APP_URL in the site's .env to the https:// address, which links in emails use.": "Set APP_URL in the site's .env to the https:// address, which links in emails use.",
     "Session cookies are only sent over HTTPS": "Session cookies are only sent over HTTPS",
     "Backups are encrypted": "Backups are encrypted",
-    "Set BACKUP_ARCHIVE_PASSWORD in the site's .env, as backups contain the whole database.": "Set BACKUP_ARCHIVE_PASSWORD in the site's .env, as backups contain the whole database.",
     "Set SESSION_SECURE_COOKIE=true in the site's .env.": "Set SESSION_SECURE_COOKIE=true in the site's .env.",
     "Uploaded images can be served": "Uploaded images can be served",
     "Run php artisan storage:link.": "Run php artisan storage:link.",
@@ -1075,5 +1074,9 @@
     "Turn on two-factor authentication": "Turn on two-factor authentication",
     "Protect your account by asking for a code from an authenticator app when you log in.": "Protect your account by asking for a code from an authenticator app when you log in.",
     "Set up two-factor": "Set up two-factor",
-    "Two factor enabled": "Two factor enabled"
+    "Two factor enabled": "Two factor enabled",
+    "Backup password": "Backup password",
+    "Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.": "Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.",
+    "This server's PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.": "This server's PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.",
+    "Set a backup password on this page, as backups contain the whole database.": "Set a backup password on this page, as backups contain the whole database."
 }

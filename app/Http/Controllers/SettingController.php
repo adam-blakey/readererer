@@ -86,6 +86,10 @@ class SettingController extends Controller
         $settings->google_register_domain = strtolower((string) $request->validated('google_register_domain')) ?: null;
         $settings->google_register_role = $request->filled('google_register_role') ? (int) $request->validated('google_register_role') : null;
 
+        if ($request->filled('backup_password')) {
+            $settings->backup_password = $request->validated('backup_password');
+        }
+
         if ($request->filled('google_client_secret')) {
             $settings->google_client_secret = $request->validated('google_client_secret');
         }
