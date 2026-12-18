@@ -59,7 +59,7 @@ class PollererImporter
         'taxonomy_ensembles' => 'ensembles',
     ];
 
-    private const BOOLEAN_SETTINGS = ['assume_attending' => 'assume_attending', 'repeat_headings' => 'repeating_headings'];
+    private const BOOLEAN_SETTINGS = ['assume_attending' => 'assume_attending', 'repeat_headings' => 'repeating_headings', 'hide_past_dates' => 'hide_past_dates'];
 
     private const IMAGE_EXTENSIONS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
@@ -313,8 +313,15 @@ class PollererImporter
             $image = trim((string) $row['image']);
             $url = $this->imageUrl($image);
 
+            $name = trim((string) $row['name']);
+
+            if ($name === '') {
+                $name = __('Untitled ensemble :id', ['id' => (int) $row['ID']]);
+                $this->warnings[] = __('Ensemble :id has no name, so it was called :name.', ['id' => (int) $row['ID'], 'name' => $name]);
+            }
+
             $ensemble = Ensemble::forceCreate([
-                'name' => (string) $row['name'],
+                'name' => $name,
                 'slug' => self::slug($row, 'ensemble'),
                 'show' => ! (int) $row['hidden'],
                 'seating_plan_enabled' => isset($seated[(int) $row['ID']]),
@@ -408,7 +415,13 @@ class PollererImporter
                 // Written directly: the hashed cast refuses a bcrypt hash whose cost differs from the configured rounds.
                 DB::table('users')->where('id', $user->id)->update(['password' => $login['password']]);
             } elseif ($login) {
-                $this->warnings[] = __('The password for :name is not a bcrypt hash, so they will need to reset it.', ['name' => $name]);
+                $this->warnings[] = $email === null
+                    ? __('The password for :name is not a bcrypt hash and they have no email address, so an admin must set a password.', ['name' => $name])
+                    : __('The password for :name is not a bcrypt hash, so they will need to reset it.', ['name' => $name]);
+            } elseif ($id > 0) {
+                $this->warnings[] = $email === null
+                    ? __(':name has no login in the export and no email address, so an admin must set a password.', ['name' => $name])
+                    : __(':name has no login in the export, so they will need to reset their password.', ['name' => $name]);
             }
 
             if ($ensemble) {
@@ -593,8 +606,15 @@ class PollererImporter
     private function importTerms(): void
     {
         foreach ($this->table('terms') as $row) {
+            $name = trim((string) $row['name']);
+
+            if ($name === '') {
+                $name = __('Untitled term :id', ['id' => (int) $row['ID']]);
+                $this->warnings[] = __('Term :id has no name, so it was called :name.', ['id' => (int) $row['ID'], 'name' => $name]);
+            }
+
             $this->terms[(int) $row['ID']] = Term::forceCreate([
-                'name' => (string) $row['name'],
+                'name' => $name,
                 'slug' => self::slug($row, 'term'),
                 'deleted_at' => (int) $row['hidden'] ? now() : null,
             ])->id;
