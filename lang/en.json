@@ -1083,5 +1083,12 @@
     "On the term form, fills in a date's end date from its start date and warns when a date overlaps another date for the same ensemble.": "On the term form, fills in a date's end date from its start date and warns when a date overlaps another date for the same ensemble.",
     "Overlaps": "Overlaps",
     "Overlaps :dates for the same ensemble.": "Overlaps :dates for the same ensemble.",
-    ":date in :term": ":date in :term"
+    ":date in :term": ":date in :term",
+    "Untitled ensemble :id": "Untitled ensemble :id",
+    "Untitled term :id": "Untitled term :id",
+    "Ensemble :id has no name, so it was called :name.": "Ensemble :id has no name, so it was called :name.",
+    "Term :id has no name, so it was called :name.": "Term :id has no name, so it was called :name.",
+    "The password for :name is not a bcrypt hash and they have no email address, so an admin must set a password.": "The password for :name is not a bcrypt hash and they have no email address, so an admin must set a password.",
+    ":name has no login in the export and no email address, so an admin must set a password.": ":name has no login in the export and no email address, so an admin must set a password.",
+    ":name has no login in the export, so they will need to reset their password.": ":name has no login in the export, so they will need to reset their password."
 }
