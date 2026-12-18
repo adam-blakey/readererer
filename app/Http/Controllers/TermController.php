@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\TermDateFormHelp;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -18,6 +19,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 
 class TermController extends Controller
 {
@@ -62,6 +64,7 @@ class TermController extends Controller
             'van_drivers' => $van_drivers,
             'locations' => $this->locationOptions($term),
             'dress_codes' => $this->dressCodeOptions($term),
+            'overlap_dates' => $this->overlapDates($term),
             'form_route' => route('terms.store'),
             'form_method' => 'POST',
         ]);
@@ -146,6 +149,7 @@ class TermController extends Controller
             'van_drivers' => $van_drivers,
             'locations' => $this->locationOptions($term),
             'dress_codes' => $this->dressCodeOptions($term),
+            'overlap_dates' => $this->overlapDates($term),
             'form_route' => route('terms.update', $term),
             'form_method' => 'PATCH',
         ]);
@@ -190,6 +194,29 @@ class TermController extends Controller
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $term->term_dates->pluck('dress_code_id')->filter()))
             ->orderBy('name')
             ->get();
+    }
+
+    /** Every ensemble, and the dates of other terms with the ensembles each applies to, for the form's overlap warnings. */
+    private function overlapDates(Term $term): ?array
+    {
+        if (! Feature::active(TermDateFormHelp::class)) {
+            return null;
+        }
+
+        $ensembles = Ensemble::pluck('id');
+        $dates = TermDate::with('term', 'concert_ensembles', 'excluded_ensembles')
+            ->whereHas('term')
+            ->when($term->exists, fn ($query) => $query->where('term_id', '!=', $term->id))
+            ->where('end_datetime', '>=', now()->subYear())
+            ->get()
+            ->map(fn (TermDate $date) => [
+                'start' => $date->start_datetime->format('Y-m-d\TH:i'),
+                'end' => $date->end_datetime->format('Y-m-d\TH:i'),
+                'label' => __(':date in :term', ['date' => $date->full_name, 'term' => $date->term->name]),
+                'ensembles' => $date->is_concert ? $date->concert_ensembles->modelKeys() : $ensembles->diff($date->excluded_ensembles->modelKeys())->values()->all(),
+            ]);
+
+        return ['ensembles' => $ensembles->all(), 'dates' => $dates->all()];
     }
 
     private function syncTermDates(Term $term, array $rows): void

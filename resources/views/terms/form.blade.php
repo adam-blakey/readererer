@@ -170,7 +170,7 @@
 												@include('terms.date-row', ['i' => '__INDEX__', 'date' => [], 'orig' => null])
 											</template>
 
-											<div id="term-dates-list" data-labels="{{ json_encode(['new_date' => __('New date'), 'tbc' => __('TBC'), 'rehearsal' => __('Rehearsal'), 'rehearsal_without' => __('Rehearsal (without :ensembles)'), 'concert' => __('Concert'), 'van_driver' => __('Van driver: :name'), 'too_many' => __('That is more than :count dates. Choose a shorter range.', ['count' => 100]), 'last_before_first' => __('The last date must be on or after the first.')]) }}">
+											<div id="term-dates-list" data-labels="{{ json_encode(['new_date' => __('New date'), 'tbc' => __('TBC'), 'rehearsal' => __('Rehearsal'), 'rehearsal_without' => __('Rehearsal (without :ensembles)'), 'concert' => __('Concert'), 'van_driver' => __('Van driver: :name'), 'too_many' => __('That is more than :count dates. Choose a shorter range.', ['count' => 100]), 'last_before_first' => __('The last date must be on or after the first.'), 'overlaps' => __('Overlaps :dates for the same ensemble.')]) }}" @if ($overlap_dates) data-overlap-dates="{{ json_encode($overlap_dates) }}" @endif>
 												@foreach ($prefillDates as $i => $date)
 													@include('terms.date-row', ['orig' => empty($date['id']) ? null : $term->term_dates->firstWhere('id', $date['id'])])
 												@endforeach
@@ -257,7 +257,9 @@
 			function registerRow(row) {
 				bindRowButtons(row);
 				row.querySelectorAll('[data-initial]').forEach(attachChangeWatcher);
+				markEndDate(row);
 				summarise(row);
+				checkOverlaps();
 			}
 
 			function setOpen(row, open) {
@@ -326,6 +328,65 @@
 				row.querySelector('.term-date-changed').classList.toggle('d-none', isNew || removed || !changed);
 			}
 
+			const overlapData = list.dataset.overlapDates ? JSON.parse(list.dataset.overlapDates) : null;
+
+			function normaliseTime(time) {
+				const match = time.match(/^\s*(\d{1,2}):(\d{2})\s*([ap])\.?m\.?\s*$/i);
+				return match ? `${String(match[1] % 12 + (match[3].toLowerCase() === 'p' ? 12 : 0)).padStart(2, '0')}:${match[2]}` : time.trim();
+			}
+
+			function rowDateTime(row, name) {
+				const date = field(row, `[${name}][date]`).value;
+				const time = normaliseTime(field(row, `[${name}][time]`).value);
+				return date && /^\d{2}:\d{2}$/.test(time) ? `${date}T${time}` : '';
+			}
+
+			// The ensembles a row's date applies to, as the server saves it: a rehearsal plays every ensemble but the unticked ones.
+			function rowEnsembles(row) {
+				if (row.querySelector('[name$="[type]"]:checked')?.value === 'concert') {
+					const boxes = Array.from(row.querySelectorAll('[name$="[ensemble_ids][]"]'));
+					return boxes.length ? boxes.filter(box => box.checked).map(box => Number(box.value)) : overlapData.ensembles;
+				}
+				const unticked = Array.from(row.querySelectorAll('[name$="[rehearsal_ensemble_ids][]"]:not(:checked)'), box => Number(box.value));
+				return overlapData.ensembles.filter(id => !unticked.includes(id));
+			}
+
+			function checkOverlaps() {
+				if (!overlapData) return;
+				const rows = Array.from(list.querySelectorAll('.term-date-row'));
+				const dates = rows.map(row => row.querySelector('.term-date-removed').classList.contains('d-none')
+					? { row, start: rowDateTime(row, 'start_datetime'), end: rowDateTime(row, 'end_datetime'), ensembles: rowEnsembles(row), label: row.querySelector('.term-date-title').textContent }
+					: null);
+				const candidates = [...dates.filter(Boolean), ...overlapData.dates];
+				dates.forEach((date, index) => {
+					const overlaps = !date || !date.start || !date.end ? [] : candidates.filter(other => other !== date && other.start < date.end && date.start < other.end && other.ensembles.some(id => date.ensembles.includes(id)));
+					const row = rows[index];
+					row.querySelector('.term-date-overlap').classList.toggle('d-none', overlaps.length === 0);
+					row.querySelector('.term-date-overlaps').classList.toggle('d-none', overlaps.length === 0);
+					row.querySelector('.term-date-overlaps span').textContent = labels.overlaps.replace(':dates', overlaps.map(other => other.label).join('; '));
+				});
+			}
+
+			// An end date set apart from its start, or typed in, is the user's; otherwise it follows the start date.
+			function markEndDate(row) {
+				const start = field(row, '[start_datetime][date]');
+				const end = field(row, '[end_datetime][date]');
+				if (end.value && end.value !== start.value) end.dataset.touched = '1';
+			}
+
+			function followStartDate(event) {
+				const row = event.target.closest?.('.term-date-row');
+				if (!row || !overlapData) return;
+				const start = field(row, '[start_datetime][date]');
+				const end = field(row, '[end_datetime][date]');
+				if (event.target === end) {
+					end.dataset.touched = '1';
+				} else if (event.target === start && start.value && !end.dataset.touched && end.value !== start.value) {
+					end.value = start.value;
+					end.dispatchEvent(new Event('change', { bubbles: true }));
+				}
+			}
+
 			function addRow() {
 				const row = buildRow(nextIndex());
 				list.appendChild(row);
@@ -391,11 +452,17 @@
 			form?.querySelectorAll('[data-initial]').forEach(attachChangeWatcher);
 			list.querySelectorAll('.term-date-row').forEach(row => {
 				bindRowButtons(row);
+				markEndDate(row);
 				summarise(row);
 			});
+			checkOverlaps();
 
-			form.addEventListener('input', event => event.target.closest?.('.term-date-row') && summarise(event.target.closest('.term-date-row')));
-			form.addEventListener('change', event => event.target.closest?.('.term-date-row') && summarise(event.target.closest('.term-date-row')));
+			form.addEventListener('input', followStartDate);
+			['input', 'change'].forEach(type => form.addEventListener(type, event => {
+				const row = event.target.closest?.('.term-date-row');
+				if (row) summarise(row);
+				checkOverlaps();
+			}));
 			document.getElementById('expand-term-dates').addEventListener('click', () => list.querySelectorAll('.term-date-row').forEach(row => setOpen(row, true)));
 			document.getElementById('collapse-term-dates').addEventListener('click', () => list.querySelectorAll('.term-date-row').forEach(row => setOpen(row, false)));
 

@@ -21,6 +21,9 @@
         </button>
         <span class="badge bg-green-lt d-none term-date-new">{{ __('New') }}</span>
         <span class="badge bg-azure-lt d-none term-date-changed">{{ __('Changed') }}</span>
+        @feature(\App\Features\TermDateFormHelp::class)
+            <span class="badge bg-yellow-lt d-none term-date-overlap">{{ __('Overlaps') }}</span>
+        @endfeature
         <span class="text-danger d-none term-date-removed">{{ __('Removed when you save') }}</span>
         <span class="text-secondary small term-date-summary"></span>
         <div class="card-actions btn-list my-0">
@@ -56,6 +59,11 @@
                             <x-forms.input-error :messages="$message" />
                         @enderror
                     </div>
+                    @feature(\App\Features\TermDateFormHelp::class)
+                        <div class="col-12 mt-2 d-none text-warning small term-date-overlaps">
+                            <x-icon name="alert-triangle" /> <span></span>
+                        </div>
+                    @endfeature
                     <div class="col-12 mt-2">
                         <label class="form-check mb-0">
                             <input class="form-check-input" name="term_dates[{{ $i }}][time_tbc]" type="checkbox" value="1" data-initial="{{ $orig?->time_tbc ? '1' : '' }}" @checked(!empty($date['time_tbc']))>
