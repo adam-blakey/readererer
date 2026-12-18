@@ -173,16 +173,6 @@
 								<x-forms.input-error :messages="$message" />
 							@enderror
 						</div>
-						@foreach (['register_prompt_before_minutes' => [__('Register prompt before a date (minutes)'), __('How long before a date starts the dashboard asks moderators and admins to take its register. Leave empty to ask from when its reminders go out, or from its start with reminders off.')], 'register_prompt_after_minutes' => [__('Register prompt after a date (minutes)'), __('How long after a date ends the dashboard keeps asking for its register. Leave empty for an hour.')]] as $key => [$label, $hint])
-							<div class="mb-3">
-								<label class="form-label" for="{{ $key }}">{{ $label }}</label>
-								<input class="form-control @error($key) is-invalid @enderror" id="{{ $key }}" max="1440" min="0" name="{{ $key }}" type="number" value="{{ old($key, config('app.readererer_'.$key)) }}">
-								<div class="form-hint">{{ $hint }}</div>
-								@error($key)
-									<x-forms.input-error :messages="$message" />
-								@enderror
-							</div>
-						@endforeach
 
 						<h2 class="mt-4 mb-1" id="member-details">{{ __('Member details') }}</h2>
 						<p class="text-secondary">{{ __('Ticked details are shown on member pages and forms. Unticking one hides it but keeps the details already saved.') }}</p>

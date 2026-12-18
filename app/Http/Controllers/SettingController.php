@@ -73,8 +73,6 @@ class SettingController extends Controller
         $settings->image_max_kilobytes = (int) $request->validated('image_max_kilobytes');
         $settings->reminder_minutes = $request->validated('reminder_hours') * 60 + $request->validated('reminder_minutes');
         $settings->concert_reminder_minutes = $request->validated('concert_reminder_hours') * 60 + $request->validated('concert_reminder_minutes');
-        $settings->register_prompt_before_minutes = $request->filled('register_prompt_before_minutes') ? (int) $request->validated('register_prompt_before_minutes') : null;
-        $settings->register_prompt_after_minutes = $request->filled('register_prompt_after_minutes') ? (int) $request->validated('register_prompt_after_minutes') : null;
         $settings->after_reminders = $request->validated('after_reminders');
         $settings->two_factor = $request->validated('two_factor');
         $settings->terminology = array_filter($request->validated('terminology', []), 'filled') ?: null;

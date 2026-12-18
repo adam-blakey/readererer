@@ -155,8 +155,6 @@ return [
     'readererer_analytics' => env('READERERER_ANALYTICS', false),
     'readererer_reminder_minutes' => env('READERERER_REMINDER_MINUTES'),
     'readererer_concert_reminder_minutes' => env('READERERER_CONCERT_REMINDER_MINUTES'),
-    'readererer_register_prompt_before_minutes' => env('READERERER_REGISTER_PROMPT_BEFORE_MINUTES'),
-    'readererer_register_prompt_after_minutes' => env('READERERER_REGISTER_PROMPT_AFTER_MINUTES', 60),
     'readererer_after_reminders' => env('READERERER_AFTER_REMINDERS', 'nothing'),
     'readererer_two_factor' => env('READERERER_TWO_FACTOR', 'off'),
     'readererer_google_login' => env('READERERER_GOOGLE_LOGIN', false),

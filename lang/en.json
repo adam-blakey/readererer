@@ -1078,9 +1078,5 @@
     "Backup password": "Backup password",
     "Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.": "Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.",
     "This server's PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.": "This server's PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.",
-    "Set a backup password on this page, as backups contain the whole database.": "Set a backup password on this page, as backups contain the whole database.",
-    "Register prompt before a date (minutes)": "Register prompt before a date (minutes)",
-    "Register prompt after a date (minutes)": "Register prompt after a date (minutes)",
-    "How long before a date starts the dashboard asks moderators and admins to take its register. Leave empty to ask from when its reminders go out, or from its start with reminders off.": "How long before a date starts the dashboard asks moderators and admins to take its register. Leave empty to ask from when its reminders go out, or from its start with reminders off.",
-    "How long after a date ends the dashboard keeps asking for its register. Leave empty for an hour.": "How long after a date ends the dashboard keeps asking for its register. Leave empty for an hour."
+    "Set a backup password on this page, as backups contain the whole database.": "Set a backup password on this page, as backups contain the whole database."
 }
