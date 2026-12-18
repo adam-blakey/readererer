@@ -835,6 +835,8 @@
     "The part after membermojo.co.uk/ in your site's address.": "The part after membermojo.co.uk/ in your site's address.",
     "Rows left out as not active": "Rows left out as not active",
     ":name has the same email address as another user, so their email address was not imported.": ":name has the same email address as another user, so their email address was not imported.",
+    ":name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.": ":name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.",
+    "The email address of :name was changed to the one Membermojo holds.": "The email address of :name was changed to the one Membermojo holds.",
     "Verify and download": "Verify and download",
     "The Membermojo members have been imported.": "The Membermojo members have been imported.",
     "No longer active in Membermojo": "No longer active in Membermojo",
