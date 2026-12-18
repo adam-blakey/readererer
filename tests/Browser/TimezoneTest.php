@@ -18,8 +18,10 @@ test('the poll and the term form show the same times in a browser in another tim
 
     visit(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term], absolute: false))
         ->withTimezone('Pacific/Auckland')
-        ->assertSee($termDate->date_label)
-        ->assertSee('19:30')
+        ->assertSeeIn("[data-term-date=\"{$termDate->id}\"]", 'Mar')
+        ->assertSeeIn("[data-term-date=\"{$termDate->id}\"]", '28')
+        ->assertSeeIn("[data-term-date=\"{$termDate->id}\"]", '19:30')
+        ->assertSeeIn("[data-term-date=\"{$termDate->id}\"]", '21:30')
         ->assertNoJavaScriptErrors();
 
     visit(route('terms.edit', $term, absolute: false))
