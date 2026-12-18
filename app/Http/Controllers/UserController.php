@@ -397,8 +397,8 @@ class UserController extends Controller
         $validated = $request->validate([
             'ensemble_id' => 'required|exists:ensembles,id',
             'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => 'nullable|string|max:10',
-            'seat_column' => 'nullable|string|max:10',
+            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
+            'seat_column' => ['nullable', 'integer', 'min:1'],
         ]);
 
         if ($user->ensembles()->where('ensembles.id', $validated['ensemble_id'])->exists()) {

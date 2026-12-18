@@ -11,11 +11,11 @@ test('membership describes the seat and instrument family', function () {
     $user = User::factory()->create();
     $user->ensembles()->attach($ensemble->id, [
         'instrument_family_id' => $instrumentFamily->id,
-        'seat_row' => 1,
-        'seat_column' => 'A',
+        'seat_row' => 'A',
+        'seat_column' => 1,
     ]);
 
-    expect($user->membership($ensemble))->toBe('1A in Strings');
+    expect($user->membership($ensemble))->toBe('A1 in Strings');
 });
 
 test('membership describes the instrument family when no seat is assigned', function () {
