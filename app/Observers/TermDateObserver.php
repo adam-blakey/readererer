@@ -17,8 +17,8 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
     /** Alert everyone in the old and new setup groups when an upcoming date's group changes, and the old and new drivers when its driver does. */
     public function updated(TermDate $termDate): void
     {
-        $groupChanged = $termDate->wasChanged('setup_group_id');
-        $driverChanged = $termDate->wasChanged('van_driver_id');
+        $groupChanged = $termDate->wasChanged('setup_group_id') && config('app.readererer_setup_groups');
+        $driverChanged = $termDate->wasChanged('van_driver_id') && config('app.readererer_van_drivers');
 
         if (! $groupChanged && ! $driverChanged) {
             return;
@@ -28,9 +28,9 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
-        $oldGroup = $groupChanged ? SetupGroup::withTrashed()->find(($termDate->getPrevious()['setup_group_id'] ?? null)) : $termDate->setup_group;
+        $oldGroup = $groupChanged ? SetupGroup::withTrashed()->find(($termDate->getPrevious()['setup_group_id'] ?? null)) : null;
         $newGroup = $termDate->setup_group;
-        $oldDriver = $driverChanged ? User::withTrashed()->find(($termDate->getPrevious()['van_driver_id'] ?? null)) : $termDate->van_driver;
+        $oldDriver = $driverChanged ? User::withTrashed()->find(($termDate->getPrevious()['van_driver_id'] ?? null)) : null;
         $newDriver = $termDate->van_driver;
 
         $changes = [];
@@ -49,7 +49,7 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
             ]);
         }
 
-        $recipients = $this->affectedUsers(config('app.readererer_setup_groups') ? [$oldGroup, $newGroup] : [], $driverChanged ? [$oldDriver, $newDriver] : []);
+        $recipients = $this->affectedUsers($groupChanged ? [$oldGroup, $newGroup] : [], $driverChanged ? [$oldDriver, $newDriver] : []);
 
         if ($recipients->isEmpty()) {
             return;
@@ -68,9 +68,11 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
         $users = collect($drivers)->filter();
 
         foreach (array_filter($groups) as $group) {
-            $users = $users
-                ->merge($group->members)
-                ->merge($group->van_drivers);
+            $users = $users->merge($group->members);
+
+            if (config('app.readererer_van_drivers')) {
+                $users = $users->merge($group->van_drivers);
+            }
         }
 
         return $users

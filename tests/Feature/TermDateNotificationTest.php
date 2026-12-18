@@ -371,6 +371,58 @@ test('changing the van driver of an upcoming date alerts the old and new drivers
     Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($newDriver->email));
 });
 
+test('changing only the van driver emails only the old and new drivers, not the setup group', function () {
+    Mail::fake();
+
+    $group = SetupGroup::factory()->create();
+    $groupMember = make_user(UserRole::Member, ['setup_groups' => [$group->id]]);
+    $oldDriver = make_user(UserRole::Member);
+    $newDriver = make_user(UserRole::Member);
+
+    $termDate = make_notification_term_date([
+        'start_datetime' => now()->addWeek(),
+        'end_datetime' => now()->addWeek()->addHours(2),
+        'setup_group_id' => $group->id,
+        'van_driver_id' => $oldDriver->id,
+    ]);
+
+    $termDate->update(['van_driver_id' => $newDriver->id]);
+
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($oldDriver->email));
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($newDriver->email));
+    Mail::assertNotSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($groupMember->email));
+    expect(EmailLog::where('term_date_id', $termDate->id)->first()->recipients)->toHaveCount(2);
+});
+
+test('with van drivers off, a driver change sends nothing and group changes skip the groups\' drivers', function () {
+    config(['app.readererer_van_drivers' => false]);
+    Mail::fake();
+
+    $groupDriver = make_user(UserRole::Member);
+    $oldDriver = make_user(UserRole::Member);
+    $newDriver = make_user(UserRole::Member);
+    $oldGroup = SetupGroup::factory()->create();
+    $newGroup = SetupGroup::factory()->create();
+    $oldGroup->van_drivers()->attach($groupDriver->id);
+    $member = make_user(UserRole::Member, ['setup_groups' => [$oldGroup->id]]);
+
+    $termDate = make_notification_term_date([
+        'start_datetime' => now()->addWeek(),
+        'end_datetime' => now()->addWeek()->addHours(2),
+        'setup_group_id' => $oldGroup->id,
+        'van_driver_id' => $oldDriver->id,
+    ]);
+
+    $termDate->update(['van_driver_id' => $newDriver->id]);
+
+    Mail::assertNotSent(RosterChangedMail::class);
+
+    $termDate->update(['setup_group_id' => $newGroup->id]);
+
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($member->email));
+    Mail::assertNotSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($groupDriver->email));
+});
+
 test('changing the roster of a past date does not send alerts', function () {
     Mail::fake();
 
