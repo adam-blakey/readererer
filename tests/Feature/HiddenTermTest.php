@@ -1,9 +1,18 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Mail\AttendanceListMail;
+use App\Mail\RosterChangedMail;
+use App\Mail\SetupReminderMail;
+use App\Mail\VanDriverDatesChangedMail;
+use App\Mail\VanDriverReminderMail;
+use App\Models\EmailLog;
 use App\Models\Ensemble;
+use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
+use App\Services\VanDriverRota;
+use Illuminate\Support\Facades\Mail;
 
 function hidden_term_setup(): array
 {
@@ -54,4 +63,121 @@ test('the dashboard and date pages leave out the dates of a hidden term for memb
         ->assertViewHas('nextConcerts', fn ($concerts) => $concerts->isEmpty());
     $this->get(route('term-dates.show', $rehearsal))->assertNotFound();
     $this->get(route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => $concert]))->assertNotFound();
+});
+
+function hidden_term_roster(bool $hidden): array
+{
+    config(['app.readererer_setup_groups' => true, 'app.readererer_van_drivers' => true, 'app.readererer_reminder_minutes' => 24 * 60]);
+
+    $setupGroup = SetupGroup::factory()->create();
+    $driver = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
+    $setupGroup->van_drivers()->attach($driver->id, ['sort' => 0]);
+    $term = Term::factory()->create(['hidden' => $hidden]);
+    $termDate = TermDate::forceCreate([
+        'term_id' => $term->id,
+        'start_datetime' => now()->addHours(12),
+        'end_datetime' => now()->addHours(14),
+        'setup_group_id' => $setupGroup->id,
+    ]);
+
+    return [$setupGroup, $driver, $termDate];
+}
+
+test('the dashboard shows the next setup and van drive of a hidden term to moderators only', function () {
+    [$setupGroup, $driver, $termDate] = hidden_term_roster(true);
+    $moderator = make_user(UserRole::Moderator, ['setup_groups' => [$setupGroup->id]]);
+    $assigned = TermDate::forceCreate([
+        'term_id' => $termDate->term_id,
+        'start_datetime' => now()->addDays(2),
+        'end_datetime' => now()->addDays(2)->addHours(2),
+        'setup_group_id' => $setupGroup->id,
+        'van_driver_id' => $moderator->id,
+    ]);
+    join_ensemble($driver, Ensemble::factory()->create());
+    join_ensemble($moderator, Ensemble::factory()->create());
+
+    $this->actingAs($driver)->get(route('dashboard'))
+        ->assertViewHas('nextSetup', fn ($date) => $date === null)
+        ->assertViewHas('nextVanDrive', fn ($date) => $date === null);
+
+    $this->actingAs($moderator)->get(route('dashboard'))
+        ->assertViewHas('nextSetup', fn ($date) => $date->is($termDate))
+        ->assertViewHas('nextVanDrive', fn ($date) => $date->is($assigned));
+});
+
+test('the dashboard keeps a rehearsal, setup and van drive until the date ends', function () {
+    [, $driver, $termDate] = hidden_term_roster(false);
+    $termDate->forceFill(['start_datetime' => now()->subHour(), 'end_datetime' => now()->addHour(), 'van_driver_id' => $driver->id])->save();
+    join_ensemble($driver, Ensemble::factory()->create());
+
+    $this->actingAs($driver)->get(route('dashboard'))
+        ->assertViewHas('nextRehearsal', fn ($date) => $date->is($termDate))
+        ->assertViewHas('nextSetup', fn ($date) => $date->is($termDate))
+        ->assertViewHas('nextVanDrive', fn ($date) => $date->is($termDate));
+});
+
+test('reminders are not emailed for a hidden term', function () {
+    Mail::fake();
+    [$setupGroup, $driver, $termDate] = hidden_term_roster(true);
+    $termDate->update(['van_driver_id' => $driver->id]);
+    $admin = make_user();
+    Ensemble::factory()->create()->admins()->attach($admin->id);
+
+    $this->artisan('reminders:send')->assertSuccessful();
+
+    Mail::assertNothingSent();
+    expect(EmailLog::count())->toBe(0);
+});
+
+test('reminders are emailed for the same dates in a shown term', function () {
+    Mail::fake();
+    [$setupGroup, $driver, $termDate] = hidden_term_roster(false);
+    $termDate->update(['van_driver_id' => $driver->id]);
+    $admin = make_user();
+    Ensemble::factory()->create()->admins()->attach($admin->id);
+
+    $this->artisan('reminders:send')->assertSuccessful();
+
+    Mail::assertSent(AttendanceListMail::class);
+    Mail::assertSent(SetupReminderMail::class);
+    Mail::assertSent(VanDriverReminderMail::class);
+});
+
+test('roster changes to a hidden term are not emailed', function () {
+    Mail::fake();
+    [$setupGroup, $driver, $termDate] = hidden_term_roster(true);
+    $other = SetupGroup::factory()->create();
+
+    $termDate->update(['setup_group_id' => $other->id, 'van_driver_id' => $driver->id]);
+
+    Mail::assertNothingSent();
+});
+
+test('roster changes to a shown term are emailed', function () {
+    Mail::fake();
+    [$setupGroup, $driver, $termDate] = hidden_term_roster(false);
+
+    $termDate->update(['van_driver_id' => $driver->id]);
+
+    Mail::assertSent(RosterChangedMail::class);
+});
+
+test('van rota changes to a hidden term are not emailed', function () {
+    Mail::fake();
+    [$setupGroup] = hidden_term_roster(true);
+    $newDriver = make_user();
+
+    app(VanDriverRota::class)->notifyingChanges(fn () => $setupGroup->van_drivers()->sync([$newDriver->id => ['sort' => 0]]));
+
+    Mail::assertNothingSent();
+});
+
+test('van rota changes to a shown term are emailed', function () {
+    Mail::fake();
+    [$setupGroup] = hidden_term_roster(false);
+    $newDriver = make_user();
+
+    app(VanDriverRota::class)->notifyingChanges(fn () => $setupGroup->van_drivers()->sync([$newDriver->id => ['sort' => 0]]));
+
+    Mail::assertSent(VanDriverDatesChangedMail::class);
 });
