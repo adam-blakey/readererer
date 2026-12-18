@@ -34,13 +34,16 @@ test('moderators can open the poll of a hidden term', function () {
 
 test('an admin can hide and unhide a term', function () {
     $term = Term::factory()->create();
+    $date = TermDate::forceCreate(['term_id' => $term->id, 'start_datetime' => '2026-01-05 19:00:00', 'end_datetime' => '2026-01-05 21:00:00']);
     $this->actingAs(make_user(UserRole::Admin));
+    $dates = [['id' => $date->id, 'start_datetime' => '2026-01-05 19:00:00', 'end_datetime' => '2026-01-05 21:00:00']];
 
-    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'hidden' => '1'])->assertSessionHasNoErrors();
+    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'hidden' => '1', 'term_dates' => $dates])->assertSessionHasNoErrors();
     expect($term->fresh()->hidden)->toBeTrue();
 
-    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'hidden' => '0']);
-    expect($term->fresh()->hidden)->toBeFalse();
+    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'hidden' => '0', 'term_dates' => $dates]);
+    expect($term->fresh()->hidden)->toBeFalse()
+        ->and($term->term_dates()->count())->toBe(1);
 });
 
 test('the dashboard and date pages leave out the dates of a hidden term for members', function () {

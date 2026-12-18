@@ -33,11 +33,11 @@ class UpdateTermRequest extends FormRequest
             'location_id' => 'nullable|integer|exists:locations,id',
             'hidden' => 'sometimes|boolean',
 
-            'term_dates' => 'array',
-            'term_dates.*.id' => 'nullable|integer',
+            'term_dates' => 'required|array',
+            'term_dates.*.id' => ['nullable', 'integer', Rule::exists('term_dates', 'id')->where('term_id', $this->term->id)->whereNull('deleted_at')],
             'term_dates.*.name' => 'nullable|string|max:255',
             'term_dates.*.start_datetime' => 'required|date',
-            'term_dates.*.end_datetime' => 'required|date',
+            'term_dates.*.end_datetime' => 'required|date|after_or_equal:term_dates.*.start_datetime',
             'term_dates.*.type' => 'required|in:rehearsal,concert',
             'term_dates.*.ensemble_ids' => 'required_if:term_dates.*.type,concert|array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
@@ -61,9 +61,36 @@ class UpdateTermRequest extends FormRequest
 
     public function messages(): array
     {
+        return self::termDateMessages();
+    }
+
+    public function attributes(): array
+    {
+        return self::termDateAttributes();
+    }
+
+    /** @return array<string, string> */
+    public static function termDateMessages(): array
+    {
         return [
+            'term_dates.required' => __('A term needs at least one date.'),
+            'term_dates.*.id.prohibited' => __('A new term cannot update an existing date.'),
+            'term_dates.*.id.exists' => __('A date does not belong to this term.'),
+            'term_dates.*.end_datetime.after_or_equal' => __('A date must end on or after its start.'),
             'term_dates.*.ensemble_ids.required_if' => __('Tick at least one ensemble for the concert.'),
             'term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.'),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function termDateAttributes(): array
+    {
+        return [
+            'term_dates.*.start_datetime' => __('start'),
+            'term_dates.*.end_datetime' => __('end'),
+            'term_dates.*.arrival_time' => __('arrival time'),
+            'term_dates.*.rehearsal_start_time' => __('rehearsal start'),
+            'term_dates.*.rehearsal_end_time' => __('rehearsal end'),
         ];
     }
 }

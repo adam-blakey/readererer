@@ -82,11 +82,11 @@ class TermController extends Controller
             'location_id' => 'nullable|integer|exists:locations,id',
             'hidden' => 'sometimes|boolean',
 
-            'term_dates' => 'array',
-            'term_dates.*.id' => 'nullable|integer',
+            'term_dates' => 'required|array',
+            'term_dates.*.id' => 'prohibited',
             'term_dates.*.name' => 'nullable|string|max:255',
             'term_dates.*.start_datetime' => 'required|date',
-            'term_dates.*.end_datetime' => 'required|date',
+            'term_dates.*.end_datetime' => 'required|date|after_or_equal:term_dates.*.start_datetime',
             'term_dates.*.type' => 'required|in:rehearsal,concert',
             'term_dates.*.ensemble_ids' => 'required_if:term_dates.*.type,concert|array',
             'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
@@ -105,10 +105,7 @@ class TermController extends Controller
             'term_dates.*.arrival_time' => 'nullable|date_format:H:i',
             'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
             'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
-        ], [
-            'term_dates.*.ensemble_ids.required_if' => __('Tick at least one ensemble for the concert.'),
-            'term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.'),
-        ]);
+        ], UpdateTermRequest::termDateMessages(), UpdateTermRequest::termDateAttributes());
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
             $term = Term::create(Arr::only($validated, ['name', 'slug', 'location_id', 'hidden']));
@@ -259,7 +256,9 @@ class TermController extends Controller
                 continue;
             }
 
-            $termDate->concert_ensembles()->sync($row['ensemble_ids'] ?? []);
+            if (array_key_exists('ensemble_ids', $row)) {
+                $termDate->concert_ensembles()->sync($row['ensemble_ids']);
+            }
 
             // A concert leaves none out; a rehearsal changes only the ensembles shown on the form.
             if ($row['type'] === 'concert') {

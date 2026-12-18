@@ -476,13 +476,14 @@ function normalise_row_times(array $rows, array $fields): array
     return array_map(fn ($row) => is_array($row) ? array_map(normalise_time(...), Arr::only($row, $fields)) + $row : $row, $rows);
 }
 
-/** Gives each term date row its type (a concert when it names ensembles, if not given) and keeps only that type's ensemble fields; a single-ensemble site's concert plays its one ensemble. */
+/** Gives each term date row its type (a concert when it names ensembles, if not given) and keeps only that type's ensemble fields (a rehearsal named as one, or with an empty ensemble list, clears its concert ensembles; a row naming neither leaves them alone); a single-ensemble site's concert plays its one ensemble. */
 function normalise_date_types(array $rows): array
 {
     return array_map(function ($row) {
         if (! is_array($row)) {
             return $row;
         }
+        $clearsEnsembles = isset($row['type']) || array_key_exists('ensemble_ids', $row);
         $row['type'] ??= empty($row['ensemble_ids']) ? 'rehearsal' : 'concert';
         if ($row['type'] === 'concert') {
             unset($row['rehearsal_ensemble_ids'], $row['rehearsal_ensemble_options']);
@@ -491,6 +492,9 @@ function normalise_date_types(array $rows): array
             }
         } elseif ($row['type'] === 'rehearsal') {
             unset($row['ensemble_ids']);
+            if ($clearsEnsembles) {
+                $row['ensemble_ids'] = [];
+            }
         }
 
         return $row;
