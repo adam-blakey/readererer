@@ -58,8 +58,8 @@ test('a test reminder needs a valid address and time', function () {
     expect(Cache::get('test_reminder'))->toBeNull();
 });
 
-test('a test reminder states the reminder times for rehearsals and concerts', function (int $rehearsal, ?int $concert, array $expected) {
-    config(['app.readererer_reminder_minutes' => $rehearsal, 'app.readererer_concert_reminder_minutes' => $concert]);
+test('a test reminder states the reminder times for rehearsals and concerts', function (int $rehearsal, string $mode, ?int $concert, array $expected) {
+    config(['app.readererer_reminder_minutes' => $rehearsal, 'app.readererer_concert_reminders' => $mode, 'app.readererer_concert_reminder_minutes' => $concert]);
 
     $html = (new TestReminderMail(now()))->render();
 
@@ -67,8 +67,11 @@ test('a test reminder states the reminder times for rehearsals and concerts', fu
         expect($html)->toContain($text);
     }
 })->with([
-    'both set' => [90, 1440, ['sent 1 hour 30 minutes before each rehearsal', 'sent 1 day before each concert']],
-    'concerts fall back' => [60, null, ['sent 1 hour before each rehearsal', 'sent 1 hour before each concert']],
-    'concerts only' => [0, 120, ['turned off for rehearsals', 'sent 2 hours before each concert']],
-    'both off' => [0, null, ['Automatic reminders are turned off, so']],
+    'both set' => [90, 'custom', 1440, ['sent 1 hour 30 minutes before each rehearsal', 'sent 1 day before each concert']],
+    'concerts follow rehearsals' => [60, 'same', null, ['sent 1 hour before each rehearsal', 'sent 1 hour before each concert']],
+    'concerts follow rehearsals and ignore a stale custom time' => [60, 'same', 1440, ['sent 1 hour before each rehearsal', 'sent 1 hour before each concert']],
+    'concerts off' => [60, 'off', null, ['sent 1 hour before each rehearsal', 'turned off for concerts']],
+    'concerts only' => [0, 'custom', 120, ['turned off for rehearsals', 'sent 2 hours before each concert']],
+    'rehearsals off turns concerts off too' => [0, 'same', null, ['Automatic reminders are turned off, so']],
+    'both off' => [0, 'off', null, ['Automatic reminders are turned off, so']],
 ]);

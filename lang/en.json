@@ -121,7 +121,6 @@
     "Concert ensembles": "Concert ensembles",
     "Concert order": "Concert order",
     "Concerts": "Concerts",
-    "Concerts use this instead when it is set. Leave empty to use the same time as rehearsals.": "Concerts use this instead when it is set. Leave empty to use the same time as rehearsals.",
     "Confirm": "Confirm",
     "Confirm password": "Confirm password",
     "Copyright &copy; 2024–:year :author. All rights reserved.": "Copyright &copy; 2024–:year :author. All rights reserved.",
@@ -568,7 +567,6 @@
     "Sending a dep": "Sending a dep",
     "Sending a dep: :name": "Sending a dep: :name",
     "Sends page timings, errors and logs to Laravel Nightwatch so the Readererer developers can find problems. Members appear only as an ID, and email and IP addresses are removed. Also needs the site's Nightwatch token.": "Sends page timings, errors and logs to Laravel Nightwatch so the Readererer developers can find problems. Members appear only as an ID, and email and IP addresses are removed. Also needs the site's Nightwatch token.",
-    "Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty to send them only by hand.": "Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty to send them only by hand.",
     "Sent": "Sent",
     "Sent :time": "Sent :time",
     "Server error": "Server error",
@@ -1083,5 +1081,12 @@
     "On the term form, fills in a date's end date from its start date and warns when a date overlaps another date for the same ensemble.": "On the term form, fills in a date's end date from its start date and warns when a date overlaps another date for the same ensemble.",
     "Overlaps": "Overlaps",
     "Overlaps :dates for the same ensemble.": "Overlaps :dates for the same ensemble.",
-    ":date in :term": ":date in :term"
+    ":date in :term": ":date in :term",
+    "Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.": "Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.",
+    "Sends the same reminders for concerts this long before each one.": "Sends the same reminders for concerts this long before each one.",
+    "Reminders for concerts": "Reminders for concerts",
+    "Concerts can be reminded at the same time as rehearsals, not at all, or at a time of their own.": "Concerts can be reminded at the same time as rehearsals, not at all, or at a time of their own.",
+    "Same as rehearsals": "Same as rehearsals",
+    "Custom": "Custom",
+    "Enter how long before a concert to send reminders.": "Enter how long before a concert to send reminders."
 }

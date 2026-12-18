@@ -34,6 +34,7 @@ class GeneralSettings extends Settings
         'log_emails' => ['app.readererer_log_emails'],
         'analytics' => ['app.readererer_analytics'],
         'reminder_minutes' => ['app.readererer_reminder_minutes'],
+        'concert_reminders' => ['app.readererer_concert_reminders'],
         'concert_reminder_minutes' => ['app.readererer_concert_reminder_minutes'],
         'after_reminders' => ['app.readererer_after_reminders'],
         'two_factor' => ['app.readererer_two_factor'],
@@ -62,6 +63,8 @@ class GeneralSettings extends Settings
     ];
 
     public const AFTER_REMINDERS = ['nothing', 'follow_up', 'lock'];
+
+    public const CONCERT_REMINDERS = ['same', 'off', 'custom'];
 
     public const TWO_FACTOR = ['off', 'encourage', 'enforce'];
 
@@ -117,6 +120,8 @@ class GeneralSettings extends Settings
     public ?bool $analytics;
 
     public ?int $reminder_minutes;
+
+    public ?string $concert_reminders;
 
     public ?int $concert_reminder_minutes;
 
