@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\TermDateFormHelp;
+use App\Models\Ensemble;
 use App\Models\SetupGroup;
 use App\Models\Term;
 
@@ -54,4 +56,47 @@ test('repeating dates take the setup groups in turn from the one chosen', functi
 
     expect($term->term_dates()->orderBy('start_datetime')->pluck('setup_group_id')->all())
         ->toBe([$groups[1]->id, $groups[2]->id, $groups[0]->id, $groups[1]->id]);
+});
+
+test('a new date\'s end date follows its start date until it is changed', function () {
+    config(['app.readererer_feature_flags' => [TermDateFormHelp::class => ['enabled' => true]]]);
+    $term = Term::factory()->create();
+
+    $this->actingAs(make_user(UserRole::Admin));
+
+    visit(route('terms.edit', $term, absolute: false))
+        ->click('#add-term-date')
+        ->fill('[name="term_dates[0][start_datetime][date]"]', '2027-02-03')
+        ->assertValue('[name="term_dates[0][end_datetime][date]"]', '2027-02-03')
+        ->fill('[name="term_dates[0][start_datetime][date]"]', '2027-02-10')
+        ->assertValue('[name="term_dates[0][end_datetime][date]"]', '2027-02-10')
+        ->fill('[name="term_dates[0][end_datetime][date]"]', '2027-02-11')
+        ->fill('[name="term_dates[0][start_datetime][date]"]', '2027-02-09')
+        ->assertValue('[name="term_dates[0][end_datetime][date]"]', '2027-02-11')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a date that overlaps another date for the same ensemble is flagged', function () {
+    config(['app.readererer_feature_flags' => [TermDateFormHelp::class => ['enabled' => true]]]);
+    [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
+    make_term_date(Term::factory()->create(['name' => 'Spring']), $brass)
+        ->update(['start_datetime' => '2027-02-03 19:00', 'end_datetime' => '2027-02-03 21:00']);
+    $term = Term::factory()->create();
+
+    $this->actingAs(make_user(UserRole::Admin));
+
+    visit(route('terms.edit', $term, absolute: false))
+        ->click('#add-term-date')
+        ->fill('[name="term_dates[0][start_datetime][date]"]', '2027-02-03')
+        ->fill('[name="term_dates[0][start_datetime][time]"]', '20:00')
+        ->fill('[name="term_dates[0][end_datetime][time]"]', '22:00')
+        ->assertVisible('#term-dates-list .term-date-overlap')
+        ->assertSee('in Spring for the same ensemble.')
+        ->click('[name="term_dates[0][type]"][value="concert"]')
+        ->click('label:has([name="term_dates[0][ensemble_ids][]"][value="'.$wind->id.'"])')
+        ->assertMissing('#term-dates-list .term-date-overlap')
+        ->fill('[name="term_dates[0][start_datetime][time]"]', '21:00')
+        ->click('label:has([name="term_dates[0][ensemble_ids][]"][value="'.$brass->id.'"])')
+        ->assertMissing('#term-dates-list .term-date-overlap')
+        ->assertNoJavaScriptErrors();
 });

@@ -1078,5 +1078,10 @@
     "Backup password": "Backup password",
     "Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.": "Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.",
     "This server's PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.": "This server's PHP zip extension cannot encrypt with AES-256, so backups are not encrypted.",
-    "Set a backup password on this page, as backups contain the whole database.": "Set a backup password on this page, as backups contain the whole database."
+    "Set a backup password on this page, as backups contain the whole database.": "Set a backup password on this page, as backups contain the whole database.",
+    "Term date form help": "Term date form help",
+    "On the term form, fills in a date's end date from its start date and warns when a date overlaps another date for the same ensemble.": "On the term form, fills in a date's end date from its start date and warns when a date overlaps another date for the same ensemble.",
+    "Overlaps": "Overlaps",
+    "Overlaps :dates for the same ensemble.": "Overlaps :dates for the same ensemble.",
+    ":date in :term": ":date in :term"
 }
