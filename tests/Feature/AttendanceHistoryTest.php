@@ -141,3 +141,17 @@ test('the attendance updates table shows the term date as Y-m-d', function () {
         ->assertOk()
         ->assertSee('2030-03-04');
 });
+
+test('attendance updates still list replies edited by an archived user', function () {
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $termDate = history_term_date($term, '2026-10-01 19:00:00');
+    $member = make_user(UserRole::Member);
+    $editor = make_user(UserRole::Member);
+    record_history_change($member, $termDate, $ensemble, AttendanceStatus::Attending, $editor, '2026-09-01 10:00:00');
+    $editor->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))->get(route('attendance.index'))
+        ->assertOk()
+        ->assertSee($editor->name);
+});
