@@ -304,15 +304,17 @@ function register_prompt_date(string $start, string $end, bool $concertFor = fal
     return $termDate;
 }
 
-test('moderators are asked to take the register from reminder time until an hour after the end, for clashing dates too', function () {
+test('moderators are asked to take the register from reminder time until midnight after the end, for clashing dates too', function () {
+    $this->travelTo(today()->setTime(18, 0));
     config(['app.readererer_reminder_minutes' => 120]);
     $ensemble = Ensemble::factory()->create();
     $other = Ensemble::factory()->create();
 
     $soon = register_prompt_date('+90 minutes', '+3 hours');
     $concert = register_prompt_date('-2 hours', '-30 minutes', ensemble: $ensemble);
-    $tooEarly = register_prompt_date('+3 hours', '+5 hours');
-    $over = register_prompt_date('-4 hours', '-2 hours');
+    register_prompt_date('+3 hours', '+5 hours');
+    $earlierToday = register_prompt_date('-6 hours', '-4 hours');
+    register_prompt_date('-1 day -2 hours', '-1 day');
 
     $due = $this->actingAs(make_user(UserRole::Moderator))->get('/dashboard')->assertOk()
         ->assertSee(route('attendance.register.show', ['ensemble' => $ensemble, 'termDate' => $concert]))
@@ -320,7 +322,7 @@ test('moderators are asked to take the register from reminder time until an hour
         ->assertSee(route('attendance.register.show', ['ensemble' => $other, 'termDate' => $soon]))
         ->viewData('registersDue');
 
-    expect($due->pluck('term_date.id')->all())->toBe([$concert->id, $soon->id]);
+    expect($due->pluck('term_date.id')->all())->toBe([$earlierToday->id, $concert->id, $soon->id]);
 });
 
 test('with reminders off the register prompt starts when the date starts', function () {

@@ -232,12 +232,10 @@ class TermDate extends Model
         return $this->remindersDueAt()?->isPast() ?? false;
     }
 
-    /** From when the reminders go out (or the start, with reminders off) until an hour after the end, or the end of the day for a date whose time is to be confirmed. */
+    /** From when the reminders go out (or the start, with reminders off) until midnight at the end of its day. */
     public function isRegisterDue(): bool
     {
-        $until = $this->time_tbc ? $this->end_datetime->copy()->endOfDay() : $this->end_datetime->copy()->addHour();
-
-        return now()->between($this->remindersDueAt() ?? $this->start_datetime, $until);
+        return now()->between($this->remindersDueAt() ?? $this->start_datetime, $this->end_datetime->copy()->endOfDay());
     }
 
     /** Polls lock for everyone once the date has started, and for everyone below moderator once reminders are due when the site is set to lock them. */
