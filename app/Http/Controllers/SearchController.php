@@ -59,9 +59,10 @@ class SearchController extends Controller
     /** @param  class-string<Model>  $class */
     private function records(User $user, string $class, string $search)
     {
-        // shortcut: checks `view` on the first 50 matches only, so a member may miss a match past them; scope the query by access if that bites.
         return $class::search($search)
-            ->when($class === User::class, fn ($query) => $query->withoutSharedLogins())
+            ->when($class === User::class, fn ($query) => $query->withoutSharedLogins()
+                ->when(! $user->can('viewAny', User::class), fn ($query) => $query->whereKey($user->getKey())))
+            ->when($class === Ensemble::class && ! $user->can('viewAny', Ensemble::class), fn ($query) => $query->whereHas('users', fn ($query) => $query->whereKey($user->getKey())))
             ->when($class === TermDate::class, fn ($query) => $query->with('term')->orderBy('start_datetime'))
             ->limit(50)
             ->get()
