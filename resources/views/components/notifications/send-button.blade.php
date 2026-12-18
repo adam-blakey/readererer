@@ -12,7 +12,7 @@
 			: [null])
 		->map(fn ($args) => (new \App\Models\EmailLog(['mailable_class' => $mailable, 'mailable_args' => $args]))->setRelation('termDate', $termDate)->resendableMailable())
 		->filter();
-	$modal_id = 'modal-preview-'.Str::kebab(class_basename($mailable));
+	$modal_id = 'modal-preview-'.Str::kebab(class_basename($mailable)).'-'.$termDate->id;
 @endphp
 
 <form method="POST" action="{{ route($route, $termDate) }}">

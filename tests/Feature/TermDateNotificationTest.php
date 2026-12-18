@@ -584,9 +584,24 @@ test('the send button previews the email in a modal only while the setting is on
 
     $this->actingAs($admin)->get(route('term-dates.show', $termDate))
         ->assertOk()
-        ->assertSee('data-bs-target="#modal-preview-attendance-list-mail"', false)
-        ->assertSee('<h4 class="modal-title" id="modal-preview-attendance-list-mail-title">'.$subject.'</h4>', false)
+        ->assertSee('data-bs-target="#modal-preview-attendance-list-mail-'.$termDate->id.'"', false)
+        ->assertSee('<h4 class="modal-title" id="modal-preview-attendance-list-mail-'.$termDate->id.'-title">'.$subject.'</h4>', false)
         ->assertSee('<iframe sandbox srcdoc="&lt;!DOCTYPE', false);
+});
+
+test('each date on the upcoming rehearsals page previews and sends its own email', function () {
+    config(['app.readererer_email_previews' => true]);
+    $ensemble = Ensemble::factory()->create();
+    $dates = collect([1, 2])->map(fn (int $weeks) => make_notification_term_date(['start_datetime' => now()->addWeeks($weeks), 'end_datetime' => now()->addWeeks($weeks)->addHours(2)], $ensemble));
+
+    $this->actingAs(make_user(UserRole::Admin))->get(route('attendance.register.index'))
+        ->assertOk()
+        ->assertSeeInOrder($dates->flatMap(fn (TermDate $termDate) => [
+            'action="'.route('term-dates.send-attendance-list', $termDate).'"',
+            'data-bs-target="#modal-preview-attendance-list-mail-'.$termDate->id.'"',
+            'id="modal-preview-attendance-list-mail-'.$termDate->id.'"',
+            e($termDate->full_name),
+        ])->all(), false);
 });
 
 function make_rota_date(SetupGroup $group, int $weeksAhead, array $attributes = []): TermDate
