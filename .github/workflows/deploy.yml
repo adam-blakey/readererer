@@ -47,6 +47,44 @@ jobs:
           name: browser-traces
           path: tests/Browser/Traces
           if-no-files-found: ignore
+      # shortcut: prints the traces into the log while investigating #572's timeouts, remove once they are fixed.
+      - name: Summarise browser traces
+        if: failure()
+        run: |
+          python3 -I - tests/Browser/Traces <<'EOF'
+          import glob, json, sys, zipfile
+          from urllib.parse import urlparse
+
+          for path in sorted(glob.glob(sys.argv[1] + '/*.zip')):
+              print('=== ' + path)
+              with zipfile.ZipFile(path) as z:
+                  names = z.namelist()
+                  calls = {}
+                  for name in [n for n in names if n.endswith('.trace')]:
+                      for line in z.read(name).decode().splitlines():
+                          e = json.loads(line)
+                          if e.get('type') == 'before':
+                              calls[e['callId']] = {'method': e.get('method') or e.get('apiName'), 'start': e.get('startTime', 0), 'log': []}
+                          elif e.get('type') == 'log' and e.get('callId') in calls:
+                              calls[e['callId']]['log'].append(e.get('message', ''))
+                          elif e.get('type') == 'after' and e.get('callId') in calls:
+                              c = calls[e['callId']]
+                              c['ms'] = round(e.get('endTime', 0) - c['start'])
+                              c['error'] = (e.get('error') or {}).get('message', '')[:200]
+                  for c in calls.values():
+                      if c.get('ms', 0) > 1000 or c.get('error') or 'ms' not in c:
+                          print('call', c['method'], c.get('ms', 'unfinished'), 'ms', c.get('error', ''))
+                          for m in c['log'][-15:]:
+                              print('    ' + m)
+                  for name in [n for n in names if n.endswith('.network')]:
+                      for line in z.read(name).decode().splitlines():
+                          s = json.loads(line).get('snapshot')
+                          if not s:
+                              continue
+                          url = s['request']['url']
+                          if s.get('time', 0) > 500 or not urlparse(url).netloc.startswith('127.0.0.1'):
+                              print('request', round(s.get('time', 0)), 'ms', s['response'].get('status'), s['response'].get('_failureText') or '', url[:100])
+          EOF
       - run: composer install --no-interaction --no-progress --prefer-dist --no-dev --optimize-autoloader
       # Production build smoke test. Must run after the tests: a cached config ignores APP_ENV=testing and CSRF would be enforced.
       - run: php artisan optimize --env=production
