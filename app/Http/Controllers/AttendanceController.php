@@ -124,6 +124,7 @@ class AttendanceController extends Controller
         $changed = [];
         $replies = 0;
         $locked = 0;
+        $refused = 0;
 
         if (config('app.readererer_depping')) {
             $request->validate(collect($request->keys())
@@ -163,6 +164,12 @@ class AttendanceController extends Controller
                 continue;
             }
 
+            if ($status === AttendanceStatus::Unknown && $latest && $latest->status !== AttendanceStatus::Unknown && ! config('app.readererer_allow_change_to_unknown')) {
+                $refused++;
+
+                continue;
+            }
+
             if (AttendanceFollowUps::applies($term_date)) {
                 $previous = ($latest?->status ?? AttendanceStatus::Unknown)->effective();
 
@@ -188,6 +195,10 @@ class AttendanceController extends Controller
 
         if ($locked) {
             Log::warning('Poll replies ignored because their dates are locked', ['ensemble_id' => $ensemble->id, 'term_id' => $term->id, 'replies' => $locked]);
+        }
+
+        if ($refused) {
+            Log::warning('Poll replies ignored because changing to unknown is not allowed', ['ensemble_id' => $ensemble->id, 'term_id' => $term->id, 'replies' => $refused]);
         }
 
         foreach ($changed as $term_date) {

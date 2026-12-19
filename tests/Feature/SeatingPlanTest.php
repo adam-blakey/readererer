@@ -9,6 +9,8 @@ use App\Models\InstrumentFamily;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use Barryvdh\DomPDF\PDF;
+use Illuminate\Support\Facades\DB;
 
 test('the seating plan page requires permission to update the ensemble', function () {
     $ensemble = Ensemble::factory()->create();
@@ -154,6 +156,66 @@ test('a seating plan with a malformed row or seat is refused', function (mixed $
     'column not a number' => fn () => json_encode(['B' => [['id' => 1, 'column' => 'x']]]),
 ]);
 
+test('a seating plan with clashing, incomplete or foreign seats is refused', function (Closure $plan) {
+    $ensemble = Ensemble::factory()->create();
+    $first = make_user(UserRole::Member);
+    $second = make_user(UserRole::Member);
+    $outsider = make_user(UserRole::Member);
+    join_ensemble($first, $ensemble, null, 'A', 1);
+    join_ensemble($second, $ensemble, null, 'A', 2);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('ensembles.seating-plan.update', $ensemble), ['seating_plan' => json_encode($plan($first, $second, $outsider))])
+        ->assertSessionHasErrors();
+
+    expect($ensemble->users->map(fn ($user) => $user->pivot->seat_row.$user->pivot->seat_column)->sort()->values()->all())->toBe(['A1', 'A2']);
+})->with([
+    'two members in one seat' => [fn ($first, $second) => ['B' => [['id' => $first->id, 'column' => 1], ['id' => $second->id, 'column' => 1]]]],
+    'a row with no column' => [fn ($first) => ['B' => [['id' => $first->id, 'column' => null]]]],
+    'a column with no row' => [fn ($first) => ['unassigned' => [['id' => $first->id, 'column' => 3]]]],
+    'someone outside the ensemble' => [fn ($first, $second, $outsider) => ['B' => [['id' => $outsider->id, 'column' => 1]]]],
+]);
+
+test('seating plan errors are shown on the page', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble, null, 'A', 1);
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)
+        ->from(route('ensembles.seating-plan.show', $ensemble))
+        ->followingRedirects()
+        ->put(route('ensembles.seating-plan.update', $ensemble), ['seating_plan' => json_encode(['B' => [['id' => $member->id, 'column' => null]]])])
+        ->assertSee('Every seat needs both a row and a column.');
+});
+
+test('a seat must be a capital-letter row and a column of at least 1 wherever it is entered', function (string $route, array $seat) {
+    $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true]);
+    $family = make_instrument_family('Brass');
+    $member = make_user(UserRole::Member);
+    $fields = match ($route) {
+        'ensembles.members.store' => ['user_id' => $member->id, 'instrument_family_id' => $family->id],
+        'users.ensembles.store' => ['ensemble_id' => $ensemble->id, 'instrument_family_id' => $family->id],
+        'users.store' => ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'role' => UserRole::Member->value, 'ensemble' => $ensemble->id, 'instrument_family' => $family->id],
+    };
+    $parameters = match ($route) {
+        'ensembles.members.store' => $ensemble,
+        'users.ensembles.store' => $member,
+        'users.store' => [],
+    };
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route($route, $parameters), $fields + $seat)
+        ->assertSessionHasErrors(array_key_first($seat));
+
+    expect(DB::table('user_ensemble')->where('ensemble_id', $ensemble->id)->exists())->toBeFalse();
+})->with(['ensembles.members.store', 'users.ensembles.store', 'users.store'])->with([
+    'lower-case row' => [['seat_row' => 'a']],
+    'numeric row' => [['seat_row' => '2']],
+    'letter column' => [['seat_column' => 'C']],
+    'zero column' => [['seat_column' => '0']],
+]);
+
 test('updating the seating plan is forbidden without permission to update the ensemble', function () {
     $ensemble = Ensemble::factory()->create();
     $member = make_user(UserRole::Member);
@@ -181,7 +243,7 @@ test('updating the seating plan is forbidden without permission to update the en
 test('moving a member to unassigned clears their seat', function () {
     $ensemble = Ensemble::factory()->create();
     $member = make_user(UserRole::Member);
-    join_ensemble($member, $ensemble, null, 1, 'A');
+    join_ensemble($member, $ensemble, null, 'A', 1);
 
     $this->actingAs(make_user(UserRole::Admin))
         ->put(route('ensembles.seating-plan.update', $ensemble), [
@@ -206,7 +268,7 @@ test('the seating plan pdf downloads for authorised users', function () {
     ]);
 
     $member = make_user(UserRole::Member, ['image' => null]);
-    join_ensemble($member, $ensemble, null, 1, 'A');
+    join_ensemble($member, $ensemble, null, 'A', 1);
 
     $response = $this->actingAs(make_user(UserRole::Admin))
         ->get(route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => $termDate->id]));
@@ -261,6 +323,30 @@ test('the seating plan pdf view groups members by row and marks who is not atten
     expect($html)->toContain('Row A')->toContain('Row B');
     expect($html)->toMatch('/<s [^>]*>\s*'.$backRow->name.'\s*<\/s>/');
     expect($html)->not->toMatch('/<s [^>]*>\s*'.$frontRow->name.'\s*<\/s>/');
+});
+
+test('the seating plan pdf includes members with no instrument family', function () {
+    $ensemble = Ensemble::factory()->create();
+    $withInstrument = make_user(UserRole::Member, ['first_name' => 'Ada', 'last_name' => 'Strings', 'image' => null]);
+    $without = make_user(UserRole::Member, ['first_name' => 'Bea', 'last_name' => 'Nothing', 'image' => null]);
+    join_ensemble($withInstrument, $ensemble, make_instrument_family('Violins'), 'A', 1);
+    join_ensemble_without_instrument($without, $ensemble);
+    $ensemble->users()->updateExistingPivot($without->id, ['seat_row' => 'A', 'seat_column' => 2]);
+
+    $pdf = Mockery::mock(PDF::class);
+    $pdf->shouldReceive('setPaper')->andReturnSelf();
+    $pdf->shouldReceive('stream')->andReturn(response('pdf'));
+    Barryvdh\DomPDF\Facade\Pdf::shouldReceive('loadView')->once()->andReturnUsing(function ($view, $data) use ($pdf, $without) {
+        $html = view($view, $data)->render();
+        expect($data['members']->pluck('id')->all())->toContain($without->id)
+            ->and($html)->toContain('Bea Nothing')->toContain('Ada Strings')->toContain('No instrument');
+
+        return $pdf;
+    });
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('ensembles.seating-plan.download-generic', $ensemble))
+        ->assertOk();
 });
 
 test('the seating plan pdf shows rows past Z and leaves out members with no seat', function () {

@@ -43,6 +43,7 @@ class SendReminders extends Command
         }
 
         $termDates = TermDate::with('email_logs.recipients')
+            ->inShownTerm()
             ->whereBetween('start_datetime', [now(), now()->addMinutes($minutes)])
             ->get()
             ->filter->isPastReminderTime()

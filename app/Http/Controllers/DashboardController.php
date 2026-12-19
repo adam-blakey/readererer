@@ -65,7 +65,7 @@ class DashboardController extends Controller
         $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
             ->forEnsembles($ensembles->modelKeys())
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
-            ->where('start_datetime', '>', Carbon::now())
+            ->where('end_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
             ->first();
 
@@ -79,12 +79,14 @@ class DashboardController extends Controller
 
         $nextSetup = $setupGroups->isNotEmpty()
             ? TermDate::whereIn('setup_group_id', $setupGroups->modelKeys())
-                ->where('start_datetime', '>', Carbon::now())
+                ->whereHas('term', fn ($query) => $query->visibleTo($user))
+                ->where('end_datetime', '>', Carbon::now())
                 ->orderBy('start_datetime')
                 ->first()
             : null;
 
-        $nextVanDrive = TermDate::where('start_datetime', '>', Carbon::now())
+        $nextVanDrive = TermDate::whereHas('term', fn ($query) => $query->visibleTo($user))
+            ->where('end_datetime', '>', Carbon::now())
             ->where(fn ($query) => $query
                 ->where('van_driver_id', $user->id)
                 ->orWhereIn('setup_group_id', $vanDriverGroupIds))

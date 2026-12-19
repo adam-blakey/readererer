@@ -693,3 +693,27 @@ test('a date links to its poll and term form by its anchor, which the poll marks
     $this->actingAs($admin)->get(route('terms.edit', $term))
         ->assertSee("id=\"date-{$termDate->id}\"", false);
 });
+
+test('a reply back to unknown is ignored when changing to unknown is not allowed', function () {
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $termDate = TermDate::forceCreate([
+        'term_id' => $term->id,
+        'start_datetime' => now()->addWeek(),
+        'end_datetime' => now()->addWeek()->addHours(2),
+    ]);
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+    $admin = make_user(UserRole::Admin);
+    $url = route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]);
+    $key = "status-t{$termDate->id}m{$member->id}";
+
+    config(['app.readererer_allow_change_to_unknown' => false]);
+    $this->actingAs($admin)->post($url, [$key => AttendanceStatus::Attending->value]);
+    $this->actingAs($admin)->post($url, [$key => AttendanceStatus::Unknown->value]);
+    expect(Attendance::count())->toBe(1)->and(Attendance::first()->status)->toBe(AttendanceStatus::Attending);
+
+    config(['app.readererer_allow_change_to_unknown' => true]);
+    $this->actingAs($admin)->post($url, [$key => AttendanceStatus::Unknown->value]);
+    expect(Attendance::count())->toBe(2);
+});

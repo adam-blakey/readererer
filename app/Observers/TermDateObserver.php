@@ -24,7 +24,7 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
-        if ($termDate->start_datetime === null || $termDate->start_datetime->isPast()) {
+        if ($termDate->start_datetime === null || $termDate->start_datetime->isPast() || $termDate->term?->hidden) {
             return;
         }
 
