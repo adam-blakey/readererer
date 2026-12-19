@@ -185,6 +185,12 @@ class MembermojoImporter
                 ->whereNull('membermojo_id')
                 ->where('role', '!=', UserRole::Ensemble)
                 ->first();
+
+            if ($user && $user->role->value >= UserRole::Moderator->value) {
+                $this->warnings[] = __(':name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.', ['name' => $name, 'user' => $user->name]);
+
+                return;
+            }
         }
 
         if ($user?->trashed()) {
@@ -197,6 +203,10 @@ class MembermojoImporter
             $this->warnings[] = __('Membermojo member :id has no name, so it was left out.', ['id' => $id]);
 
             return;
+        }
+
+        if ($user && $user->role->value >= UserRole::Moderator->value) {
+            $email = null;
         }
 
         if ($email && User::withTrashed()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->when($user, fn ($query) => $query->whereKeyNot($user->id))->exists()) {
@@ -226,6 +236,11 @@ class MembermojoImporter
             }
 
             $user->forceFill($attributes + ['membermojo_id' => $id]);
+
+            if ($user->isDirty('email')) {
+                $this->warnings[] = __('The email address of :name was changed to the one Membermojo holds.', ['name' => $name]);
+            }
+
             $changed = $user->isDirty();
             $user->save();
             $changed = $this->syncSetupGroups($user, $setupGroupIds) || $changed;
