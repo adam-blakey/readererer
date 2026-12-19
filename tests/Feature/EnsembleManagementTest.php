@@ -264,10 +264,10 @@ test('removing a user who is not in the ensemble returns not found', function ()
         ->assertNotFound();
 });
 
-test('the ensemble show page renders with management buttons for moderators', function () {
+test('the ensemble show page renders with management buttons for admins', function () {
     $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true]);
 
-    $this->actingAs(make_user(UserRole::Moderator))
+    $this->actingAs(make_user(UserRole::Admin))
         ->get(route('ensembles.show', $ensemble))
         ->assertOk()
         ->assertSee('Seating plan')
@@ -277,7 +277,7 @@ test('the ensemble show page renders with management buttons for moderators', fu
 test('the ensemble show page hides the seating plan button when seating is disabled', function () {
     $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => false]);
 
-    $this->actingAs(make_user(UserRole::Moderator))
+    $this->actingAs(make_user(UserRole::Admin))
         ->get(route('ensembles.show', $ensemble))
         ->assertOk()
         ->assertDontSee('Seating plan')
