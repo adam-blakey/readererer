@@ -2,7 +2,6 @@
 
 use App\Enums\UserRole;
 use App\Models\Ensemble;
-use App\Models\SetupGroup;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -14,14 +13,12 @@ beforeEach(function () {
 
 function update_user_payload(User $user, array $overrides = []): array
 {
-    $setup_group = SetupGroup::firstOrCreate(['name' => 'Group A'], ['week' => 1, 'color' => 'blue']);
-
     return array_merge([
         'first_name' => $user->first_name,
         'last_name' => $user->last_name,
         'email' => $user->email,
         'role' => $user->role->value,
-        'setup_group' => $setup_group->id,
+        'setup_groups' => $user->setup_groups()->pluck('setup_groups.id')->all(),
     ], $overrides);
 }
 

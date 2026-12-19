@@ -20,8 +20,8 @@ function make_notification_term_date(array $attributes = [], Ensemble ...$concer
 
     $termDate = TermDate::forceCreate(array_merge([
         'term_id' => $term->id,
-        'start_datetime' => '2026-06-01 19:00:00',
-        'end_datetime' => '2026-06-01 21:00:00',
+        'start_datetime' => now()->subMonths(6)->setTime(19, 0),
+        'end_datetime' => now()->subMonths(6)->setTime(21, 0),
     ], $attributes));
     $termDate->concert_ensembles()->attach(array_map(fn (Ensemble $ensemble) => $ensemble->id, $concertEnsembles));
 
@@ -375,7 +375,7 @@ test('changing the roster of a past date does not send alerts', function () {
     Mail::fake();
 
     $driver = make_user(UserRole::Member);
-    $termDate = make_notification_term_date(); // 2026-06-01 is in the past.
+    $termDate = make_notification_term_date(); // The default date is six months ago.
 
     $termDate->update(['van_driver_id' => $driver->id]);
 
