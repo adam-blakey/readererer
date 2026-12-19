@@ -1104,5 +1104,13 @@
     "Due registers": "Due registers",
     "Register dep notes": "Register dep notes",
     "Lists every date whose register is due at the top of the register page, with a link for each ensemble that meets.": "Lists every date whose register is due at the top of the register page, with a link for each ensemble that meets.",
-    "When the register is filled from the poll, adds a dep's name to the note of the member sending them, after any note already there.": "When the register is filled from the poll, adds a dep's name to the note of the member sending them, after any note already there."
+    "When the register is filled from the poll, adds a dep's name to the note of the member sending them, after any note already there.": "When the register is filled from the poll, adds a dep's name to the note of the member sending them, after any note already there.",
+    "A new term cannot update an existing date.": "A new term cannot update an existing date.",
+    "A date does not belong to this term.": "A date does not belong to this term.",
+    "A date must end on or after its start.": "A date must end on or after its start.",
+    "start": "start",
+    "end": "end",
+    "arrival time": "arrival time",
+    "rehearsal start": "rehearsal start",
+    "rehearsal end": "rehearsal end"
 }

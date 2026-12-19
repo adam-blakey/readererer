@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Features\TermDateFormHelp;
 use App\Http\Requests\UpdateTermRequest;
 use App\Models\DressCode;
@@ -17,7 +16,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravel\Pennant\Feature;
 
@@ -72,7 +70,6 @@ class TermController extends Controller
 
     public function store(Request $request, VanDriverRota $rota): RedirectResponse
     {
-        $single = single_ensemble();
         if (is_array($request->input('term_dates'))) {
             $request->merge(['term_dates' => normalise_date_types(normalise_row_times($request->input('term_dates'), TermDate::DAY_TIMES))]);
         }
@@ -82,33 +79,8 @@ class TermController extends Controller
             'location_id' => 'nullable|integer|exists:locations,id',
             'hidden' => 'sometimes|boolean',
 
-            'term_dates' => 'array',
-            'term_dates.*.id' => 'nullable|integer',
-            'term_dates.*.name' => 'nullable|string|max:255',
-            'term_dates.*.start_datetime' => 'required|date',
-            'term_dates.*.end_datetime' => 'required|date',
-            'term_dates.*.type' => 'required|in:rehearsal,concert',
-            'term_dates.*.ensemble_ids' => 'required_if:term_dates.*.type,concert|array',
-            'term_dates.*.ensemble_ids.*' => ['integer', 'exists:ensembles,id', ...($single ? [Rule::in([$single->id])] : [])],
-            'term_dates.*.rehearsal_ensemble_options' => 'array',
-            'term_dates.*.rehearsal_ensemble_options.*' => 'integer|exists:ensembles,id',
-            'term_dates.*.rehearsal_ensemble_ids' => 'required_with:term_dates.*.rehearsal_ensemble_options|array',
-            'term_dates.*.rehearsal_ensemble_ids.*' => 'integer|exists:ensembles,id',
-            'term_dates.*.setup_group_id' => 'nullable|integer|exists:setup_groups,id',
-            'term_dates.*.van_driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
-            'term_dates.*.time_tbc' => 'sometimes|boolean',
-            'term_dates.*.location_id' => 'nullable|integer|exists:locations,id',
-            'term_dates.*.location_tbc' => 'sometimes|boolean',
-            'term_dates.*.description' => 'nullable|string|max:5000',
-            'term_dates.*.concert_order' => 'nullable|string|max:5000',
-            'term_dates.*.dress_code_id' => 'nullable|integer|exists:dress_codes,id',
-            'term_dates.*.arrival_time' => 'nullable|date_format:H:i',
-            'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
-            'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
-        ], [
-            'term_dates.*.ensemble_ids.required_if' => __('Tick at least one ensemble for the concert.'),
-            'term_dates.*.rehearsal_ensemble_ids.required_with' => __('Tick at least one ensemble for the rehearsal.'),
-        ]);
+            ...UpdateTermRequest::termDateRules(['prohibited']),
+        ], UpdateTermRequest::termDateMessages(), UpdateTermRequest::termDateAttributes());
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
             $term = Term::create(Arr::only($validated, ['name', 'slug', 'location_id', 'hidden']));
@@ -158,7 +130,7 @@ class TermController extends Controller
     public function update(UpdateTermRequest $request, Term $term, VanDriverRota $rota)
     {
         $rota->notifyingChanges(fn () => DB::transaction(function () use ($request, $term) {
-            $this->syncTermDates($term, $request->validated('term_dates', []));
+            $this->syncTermDates($term, $request->validated('term_dates') ?? []);
             $term->update($request->safe()->only(['name', 'slug', 'location_id', 'hidden']));
         }));
 
@@ -221,11 +193,15 @@ class TermController extends Controller
 
     private function syncTermDates(Term $term, array $rows): void
     {
-        $rows = collect($rows);
-
-        $term->term_dates()->whereNotIn('id', $rows->pluck('id')->filter())->delete();
-
         foreach ($rows as $row) {
+            if (! empty($row['deleted'])) {
+                if (! empty($row['id'])) {
+                    $term->term_dates()->whereKey($row['id'])->delete();
+                }
+
+                continue;
+            }
+
             $payload = array_filter([
                 'name' => $row['name'] ?? null,
                 'start_datetime' => $row['start_datetime'],
@@ -259,7 +235,9 @@ class TermController extends Controller
                 continue;
             }
 
-            $termDate->concert_ensembles()->sync($row['ensemble_ids'] ?? []);
+            if (array_key_exists('ensemble_ids', $row)) {
+                $termDate->concert_ensembles()->sync($row['ensemble_ids']);
+            }
 
             // A concert leaves none out; a rehearsal changes only the ensembles shown on the form.
             if ($row['type'] === 'concert') {
