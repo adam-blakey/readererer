@@ -22,8 +22,10 @@ function setWholeRegister(value) {
 
 // Marks everyone the poll accounts for; anyone it doesn't is left alone
 // so that a genuine "we don't know" stays visible. A dep's name goes in an
-// empty note.
+// empty note, or after the existing note when the table has data-append-poll-notes.
 function fillRegisterFromPoll() {
+    const append = document.getElementById('attendance-register')?.hasAttribute('data-append-poll-notes');
+
     registerRows().forEach((row) => {
         const value = Number(row.getAttribute('data-poll-status'));
         const note = row.getAttribute('data-poll-note');
@@ -33,8 +35,15 @@ function fillRegisterFromPoll() {
             setRegisterRowStatus(row, value);
         }
 
-        if (note != null && noteInput != null && noteInput.value.trim() === '') {
-            noteInput.value = note;
+        if (note == null || noteInput == null) {
+            return;
+        }
+
+        const existing = noteInput.value.trim();
+        const filled = existing === '' ? note : (append && !existing.includes(note) ? existing + '; ' + note : null);
+
+        if (filled != null && (noteInput.maxLength < 0 || filled.length <= noteInput.maxLength)) {
+            noteInput.value = filled;
             noteInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
     });
