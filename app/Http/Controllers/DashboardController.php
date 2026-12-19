@@ -7,7 +7,6 @@ use App\Models\Attendance;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
-use App\Models\RegisterEntry;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
@@ -15,9 +14,7 @@ use App\Models\User;
 use App\Traits\ShowEnsemble;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
@@ -47,7 +44,7 @@ class DashboardController extends Controller
         $notifications = $user->can('view.notifications')
             ? EmailLog::with(['recipients', 'termDate'])->newestOrSorted()->limit(5)->get()
             : null;
-        $registersDue = $this->registersDue($user);
+        $registersDue = TermDate::registersDueFor($user);
         [$dismissedNotices, $notices] = collect(self::NOTICES)
             ->reject(fn (string $notice) => $notice === 'calendar' && $ensembles->isEmpty())
             ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
@@ -123,30 +120,6 @@ class DashboardController extends Controller
         $request->user()->putSetting('dismissed_notices', array_values(array_unique([...$dismissed, $notice])));
 
         return redirect()->route('dashboard');
-    }
-
-    /** Each date under way, with the ensembles whose register the user can take for it. */
-    private function registersDue(User $user): Collection
-    {
-        if (! $user->can('create', RegisterEntry::class)) {
-            return collect();
-        }
-
-        $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
-        $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
-
-        return TermDate::with('concert_ensembles', 'excluded_ensembles')
-            ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
-            ->where('end_datetime', '>=', now()->subDay())
-            ->orderBy('start_datetime')
-            ->get()
-            ->filter->isRegisterDue()
-            ->map(fn (TermDate $termDate) => [
-                'term_date' => $termDate,
-                'ensembles' => $ensembles->filter(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble))->values(),
-            ])
-            ->filter(fn (array $due) => $due['ensembles']->isNotEmpty())
-            ->values();
     }
 
     private function managementCards(User $user): array

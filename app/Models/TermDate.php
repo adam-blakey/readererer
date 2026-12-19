@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 #[ObservedBy(TermDateObserver::class)]
 class TermDate extends Model
@@ -243,6 +244,30 @@ class TermDate extends Model
     public function isRegisterDue(): bool
     {
         return now()->between($this->remindersDueAt() ?? $this->start_datetime, $this->end_datetime->copy()->endOfDay());
+    }
+
+    /** Each date under way, with the ensembles whose register the user can take for it. */
+    public static function registersDueFor(User $user): Collection
+    {
+        if (! $user->can('create', RegisterEntry::class)) {
+            return collect();
+        }
+
+        $leadMinutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
+        $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
+
+        return static::with('concert_ensembles', 'excluded_ensembles')
+            ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
+            ->where('end_datetime', '>=', now()->subDay())
+            ->orderBy('start_datetime')
+            ->get()
+            ->filter->isRegisterDue()
+            ->map(fn (TermDate $termDate) => [
+                'term_date' => $termDate,
+                'ensembles' => $ensembles->filter(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble))->values(),
+            ])
+            ->filter(fn (array $due) => $due['ensembles']->isNotEmpty())
+            ->values();
     }
 
     /** Polls lock for everyone once the date has started, and for everyone below moderator once reminders are due when the site is set to lock them. */
