@@ -139,11 +139,15 @@ class EnsembleController extends Controller
     public function addMember(Ensemble $ensemble)
     {
         $validated = request()->validate([
-            'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
+            'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)->whereNull('deleted_at')],
             'instrument_family_id' => 'required|exists:instrument_families,id',
             'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
             'seat_column' => ['nullable', 'integer', 'min:1'],
         ]);
+
+        if ($ensemble->users()->where('users.id', $validated['user_id'])->exists()) {
+            return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
+        }
 
         $seat = $ensemble->seating_plan_enabled
             ? ['seat_row' => $validated['seat_row'] ?? null, 'seat_column' => $validated['seat_column'] ?? null]
