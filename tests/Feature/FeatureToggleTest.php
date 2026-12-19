@@ -6,6 +6,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Illuminate\Support\Facades\DB;
 
 test('the feature switches are saved with the settings', function () {
     $this->actingAs(make_user(UserRole::Admin))
@@ -26,6 +27,27 @@ test('the feature switches are saved with the settings', function () {
     expect(config('app.readererer_setup_groups'))->toBeFalse()
         ->and(config('app.readererer_van_drivers'))->toBeFalse()
         ->and(config('app.readererer_single_ensemble'))->toBeTrue();
+});
+
+test('a feature switch missing from the form keeps its stored value', function () {
+    app(GeneralSettings::class)->fill(['setup_groups' => false])->save();
+    GeneralSettings::applyToConfig();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('settings.update'), [
+            'name' => config('app.name'),
+            'image_max_kilobytes' => config('app.readererer_image_max_kilobytes'),
+            'after_reminders' => config('app.readererer_after_reminders'),
+            'concert_reminders' => 'same',
+            'two_factor' => 'off',
+            'van_drivers' => config('app.readererer_van_drivers') ? '1' : '0',
+        ])
+        ->assertSessionHasNoErrors();
+
+    GeneralSettings::applyToConfig();
+
+    expect(config('app.readererer_setup_groups'))->toBeFalse()
+        ->and(DB::table('settings')->where('name', 'van_drivers')->value('payload'))->toBe('null');
 });
 
 test('single-ensemble mode cannot be turned on while there are several ensembles', function () {
