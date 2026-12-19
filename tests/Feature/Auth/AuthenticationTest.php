@@ -103,7 +103,8 @@ test('there is no public sign-up page', function () {
     $this->post('/register', ['email' => 'new@example.com'])->assertNotFound();
 });
 
-test('failed logins against one account from many addresses lock it, whether the username or the email was typed', function () {
+test('failed logins against one account from many addresses refuse wrong passwords but not the right one, whether the username or the email was typed', function () {
+    $this->freezeTime();
     $user = make_user(attributes: ['email' => 'member@example.com']);
 
     foreach (range(1, 50) as $i) {
@@ -112,12 +113,24 @@ test('failed logins against one account from many addresses lock it, whether the
     }
 
     $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])
-        ->post('/login', ['username' => 'member@example.com', 'password' => 'password'])
-        ->assertSessionHasErrors('username');
+        ->post('/login', ['username' => 'member@example.com', 'password' => 'wrong'])
+        ->assertSessionHasErrors(['username' => trans('auth.throttle', ['seconds' => 3600, 'minutes' => 60])]);
     $this->assertGuest();
 
-    $other = make_user();
     $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])
-        ->post('/login', ['username' => $other->username, 'password' => 'password']);
-    $this->assertAuthenticatedAs($other);
+        ->post('/login', ['username' => 'member@example.com', 'password' => 'password']);
+    $this->assertAuthenticatedAs($user);
+});
+
+test('five failures from one address refuse a correct password for that username', function () {
+    $this->freezeTime();
+    $user = make_user();
+
+    foreach (range(1, 5) as $i) {
+        $this->post('/login', ['username' => $user->username, 'password' => 'wrong']);
+    }
+
+    $this->post('/login', ['username' => $user->username, 'password' => 'password'])
+        ->assertSessionHasErrors(['username' => trans('auth.throttle', ['seconds' => 60, 'minutes' => 1])]);
+    $this->assertGuest();
 });
