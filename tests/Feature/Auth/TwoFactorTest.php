@@ -133,8 +133,15 @@ test('the code used to turn on two-factor authentication cannot be replayed at l
 test('too many wrong two-factor codes in an hour refuse even a correct code', function () {
     $user = make_two_factor_user();
 
-    foreach (range(1, 20) as $i) {
-        expect($user->verifyTwoFactorCode('00000'.($i % 10)))->toBeFalse();
+    $google2fa = app(Google2FA::class);
+    $timestep = $google2fa->getTimestamp();
+    $valid = collect(range(-3, 3))->map(fn ($offset) => $google2fa->oathTotp($user->two_factor_secret, $timestep + $offset));
+    $wrong = collect(range(0, 30))->map(fn ($i) => str_pad((string) $i, 6, '0', STR_PAD_LEFT))->reject(fn ($code) => $valid->contains($code))->take(20);
+
+    expect($wrong)->toHaveCount(20);
+
+    foreach ($wrong as $code) {
+        expect($user->verifyTwoFactorCode($code))->toBeFalse();
     }
 
     expect($user->verifyTwoFactorCode(current_code($user->two_factor_secret)))->toBeFalse();

@@ -25,8 +25,8 @@ function make_failure_term_date(array $attributes = []): TermDate
 
     return TermDate::forceCreate(array_merge([
         'term_id' => $term->id,
-        'start_datetime' => '2026-06-01 19:00:00',
-        'end_datetime' => '2026-06-01 21:00:00',
+        'start_datetime' => now()->subMonths(6)->setTime(19, 0),
+        'end_datetime' => now()->subMonths(6)->setTime(21, 0),
     ], $attributes));
 }
 

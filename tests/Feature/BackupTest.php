@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
 
 test('the settings page shows the latest backup', function () {
@@ -67,6 +68,17 @@ test('a backup is encrypted with the password and includes uploaded images and e
     expect($zip->getFromName($snapshot))->toBe('<p>Hello</p>');
 });
 
-test('backups are scheduled at the backup time', function () {
-    $this->artisan('schedule:list')->expectsOutputToContain('backup:run')->expectsOutputToContain('backup:clean');
+test('backups are scheduled daily at the backup time and only while they are on', function () {
+    [$hour, $minute] = array_map('intval', explode(':', config('app.readererer_backup_time')));
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn ($event) => str_contains($event->command, 'backup:run') || str_contains($event->command, 'backup:clean'));
+
+    expect($events)->toHaveCount(2)
+        ->and($events->every(fn ($event) => $event->expression === "$minute $hour * * *"))->toBeTrue();
+
+    config(['app.readererer_backups' => false]);
+    expect($events->contains(fn ($event) => $event->filtersPass(app())))->toBeFalse();
+
+    config(['app.readererer_backups' => true]);
+    expect($events->every(fn ($event) => $event->filtersPass(app())))->toBeTrue();
 });
