@@ -58,7 +58,7 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
+        if ($user->role === UserRole::Admin || ($user->role === UserRole::Moderator && ($user->is($user_) || $user_->role->value < UserRole::Moderator->value))) {
             return Response::allow();
         }
 
@@ -71,7 +71,11 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
+        if (($user_->role === UserRole::Admin && once(static fn () => User::where('role', UserRole::Admin)->count()) <= 1) || $user->is($user_)) {
+            return Response::deny();
+        }
+
+        if ($user->role === UserRole::Admin || ($user->role === UserRole::Moderator && $user_->role->value < UserRole::Moderator->value)) {
             return Response::allow();
         }
 

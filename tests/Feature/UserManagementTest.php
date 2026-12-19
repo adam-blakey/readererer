@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\SetupGroup;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 test('the user index, create form and show page render', function () {
     $viewer = make_user(UserRole::Moderator);
@@ -458,22 +459,123 @@ test('ensemble logins cannot view or edit their own details', function () {
     $this->actingAs($login)->get(route('users.edit', $login))->assertNotFound();
 });
 
-test('moderators cannot grant a role above their own or edit an admin', function () {
+test('moderators cannot grant the moderator or admin role', function (UserRole $role) {
     $moderator = make_user(UserRole::Moderator);
     $member = make_user(UserRole::Member);
+    $payload = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.com', 'role' => $role->value];
+
+    $this->actingAs($moderator)->patch(route('users.update', $member), $payload)->assertSessionHasErrors('role');
+    $this->actingAs($moderator)->post(route('users.store'), $payload)->assertSessionHasErrors('role');
+    $this->actingAs($moderator)->get(route('users.edit', $member))->assertOk()->assertDontSee('<option value="'.$role->value.'"', false);
+    $this->actingAs($moderator)->get(route('users.create'))->assertOk()->assertDontSee('<option value="'.$role->value.'"', false);
+
+    expect($member->fresh()->role)->toBe(UserRole::Member)
+        ->and(User::where('email', 'a@example.com')->exists())->toBeFalse();
+})->with([UserRole::Moderator, UserRole::Admin]);
+
+test('moderators cannot edit or archive other moderators or admins, so cannot take over their account through its email address', function (UserRole $role) {
+    $moderator = make_user(UserRole::Moderator);
+    $target = make_user($role, ['email' => 'peer@example.com']);
+    $payload = ['first_name' => 'A', 'last_name' => 'B', 'email' => $moderator->email, 'role' => UserRole::Member->value];
+
+    $this->actingAs($moderator)->get(route('users.edit', $target))->assertForbidden();
+    $this->actingAs($moderator)->patch(route('users.update', $target), $payload)->assertForbidden();
+    $this->actingAs($moderator)->delete(route('users.destroy', $target))->assertForbidden();
+    $this->actingAs($moderator)->delete(route('users.ensembles.destroy', [$target, Ensemble::factory()->create()]))->assertForbidden();
+
+    $target->refresh();
+    expect($target->email)->toBe('peer@example.com')
+        ->and($target->role)->toBe($role)
+        ->and($target->trashed())->toBeFalse();
+})->with([UserRole::Moderator, UserRole::Admin]);
+
+test('moderators can edit and archive members and guests', function (UserRole $role) {
+    $moderator = make_user(UserRole::Moderator);
+    $target = make_user($role);
+
+    $this->actingAs($moderator)->patch(route('users.update', $target), [
+        'first_name' => 'New', 'last_name' => 'Name', 'email' => $target->email, 'role' => UserRole::Member->value,
+    ])->assertSessionHasNoErrors()->assertRedirect(route('users.show', $target));
+    expect($target->fresh())->first_name->toBe('New')->role->toBe(UserRole::Member);
+
+    $this->actingAs($moderator)->delete(route('users.destroy', $target))->assertRedirect();
+    expect($target->fresh()->trashed())->toBeTrue();
+})->with([UserRole::Member, UserRole::Guest]);
+
+test('admins can edit and archive other admins', function () {
     $admin = make_user(UserRole::Admin);
-    $payload = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.com'];
+    $other = make_user(UserRole::Admin);
 
-    $this->actingAs($moderator)
-        ->patch(route('users.update', $member), $payload + ['role' => UserRole::Admin->value])
-        ->assertSessionHasErrors('role');
-    $this->actingAs($moderator)
-        ->patch(route('users.update', $admin), $payload + ['role' => UserRole::Member->value])
-        ->assertForbidden();
-    $this->actingAs($moderator)->delete(route('users.destroy', $admin))->assertForbidden();
+    $this->actingAs($admin)->patch(route('users.update', $other), [
+        'first_name' => 'New', 'last_name' => 'Name', 'email' => $other->email, 'role' => UserRole::Moderator->value,
+    ])->assertSessionHasNoErrors();
+    expect($other->fresh())->first_name->toBe('New')->role->toBe(UserRole::Moderator);
 
-    expect($member->fresh()->role)->toBe(UserRole::Member);
-    expect($admin->fresh()->role)->toBe(UserRole::Admin);
+    $other->update(['role' => UserRole::Admin]);
+    $this->actingAs($admin)->delete(route('users.destroy', $other))->assertRedirect();
+    expect($other->fresh()->trashed())->toBeTrue();
+});
+
+test('nobody can archive themselves', function (UserRole $role) {
+    make_user(UserRole::Admin);
+    $actor = make_user($role);
+
+    $this->actingAs($actor)->delete(route('users.destroy', $actor))->assertForbidden();
+
+    expect($actor->fresh()->trashed())->toBeFalse();
+})->with([UserRole::Moderator, UserRole::Admin]);
+
+test('the last admin cannot be archived', function () {
+    $last = make_user(UserRole::Admin);
+    $archived = make_user(UserRole::Admin);
+    $archived->delete();
+
+    expect(Gate::forUser($archived)->denies('delete', $last))->toBeTrue();
+});
+
+test('an admin can be archived while another admin remains', function () {
+    $admin = make_user(UserRole::Admin);
+    $other = make_user(UserRole::Admin);
+    make_user(UserRole::Admin)->delete();
+
+    $this->actingAs($other)->delete(route('users.destroy', $admin))->assertRedirect();
+
+    expect($admin->fresh()->trashed())->toBeTrue();
+});
+
+test('moderators can edit their own profile, setup groups and ensembles but not their own role', function () {
+    config(['app.readererer_setup_groups' => true]);
+    $moderator = make_user(UserRole::Moderator, ['setup_groups' => []]);
+    $group = SetupGroup::factory()->create();
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs($moderator)->patch(route('users.update', $moderator), [
+        'first_name' => 'New', 'last_name' => 'Name', 'email' => $moderator->email, 'role' => UserRole::Admin->value, 'setup_groups' => [$group->id],
+    ])->assertSessionHasNoErrors()->assertRedirect(route('users.show', $moderator));
+    $this->actingAs($moderator)->post(route('users.ensembles.store', $moderator), [
+        'ensemble_id' => $ensemble->id, 'instrument_family_id' => make_instrument_family()->id,
+    ])->assertRedirect();
+
+    $moderator->refresh();
+    expect($moderator->first_name)->toBe('New')
+        ->and($moderator->role)->toBe(UserRole::Moderator)
+        ->and($moderator->setup_groups->modelKeys())->toBe([$group->id])
+        ->and($moderator->ensembles->modelKeys())->toBe([$ensemble->id]);
+});
+
+test('the users list and a user\'s page only offer the edit and archive buttons a moderator may use', function () {
+    $moderator = make_user(UserRole::Moderator);
+    $peer = make_user(UserRole::Moderator);
+    $member = make_user(UserRole::Member);
+
+    $html = $this->actingAs($moderator)->get(route('users.index'))->assertOk()->getContent();
+    expect($html)->toContain('href="'.route('users.edit', $member).'"')
+        ->not->toContain('href="'.route('users.edit', $peer).'"')
+        ->toMatch('/action="'.preg_quote(route('users.destroy', $member), '/').'".*?<button type="submit" class="btn-outline-danger btn btn-sm">/s')
+        ->toMatch('/action="'.preg_quote(route('users.destroy', $peer), '/').'".*?<button type="submit" class="btn-outline-danger btn btn-sm opacity-50 pointer-events-none cursor-not-allowed">/s');
+
+    $this->actingAs($moderator)->get(route('users.show', $peer))->assertOk()->assertDontSee('href="'.route('users.edit', $peer).'"', false);
+    $this->actingAs($moderator)->get(route('users.show', $member))->assertOk()->assertSee('href="'.route('users.edit', $member).'"', false);
 });
 
 test('users cannot change their own role', function (UserRole $role) {

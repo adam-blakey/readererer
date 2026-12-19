@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\User;
 
 beforeEach(fn () => $this->withSession(['auth.password_confirmed_at' => 0]));
 
@@ -70,6 +71,21 @@ test('erasing a user asks for the password', function () {
         ->assertRedirect(route('password.confirm'));
 
     expect($user->fresh()->username)->not->toBe("erased-{$user->id}");
+});
+
+test('creating or archiving a user asks for the password', function () {
+    $user = make_user();
+    $moderator = make_user(UserRole::Moderator);
+
+    $this->actingAs($moderator)
+        ->post(route('users.store'), ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'role' => UserRole::Member->value])
+        ->assertRedirect(route('password.confirm'));
+    $this->actingAs($moderator)
+        ->delete(route('users.destroy', $user))
+        ->assertRedirect(route('password.confirm'));
+
+    expect(User::where('first_name', 'Ada')->exists())->toBeFalse()
+        ->and($user->fresh()->trashed())->toBeFalse();
 });
 
 function submit_confirm_password_form($test, string $password)
