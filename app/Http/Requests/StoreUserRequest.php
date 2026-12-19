@@ -23,8 +23,8 @@ class StoreUserRequest extends FormRequest
         return [
             ...($choose_ensemble ? ['ensemble' => ['nullable', 'exists:ensembles,id']] : []),
             ...(single_ensemble() !== null || $choose_ensemble ? [
-                'seat_row' => ['nullable', 'string', 'max:10'],
-                'seat_column' => ['nullable', 'string', 'max:10'],
+                'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
+                'seat_column' => ['nullable', 'integer', 'min:1'],
             ] : []),
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],

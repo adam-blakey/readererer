@@ -3,6 +3,7 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\RegisterStatus;
 use App\Enums\UserRole;
+use App\Features\RegisterDepNotes;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\RegisterEntry;
@@ -60,3 +61,43 @@ test('a moderator can mark everyone present on the register and save it', functi
 
     expect(RegisterEntry::where('status', RegisterStatus::Present)->count())->toBe(2);
 });
+
+test('filling the register from the poll adds a dep to an existing note only with the flag on', function (bool $flag, string $expected) {
+    config([
+        'app.readererer_depping' => true,
+        'app.readererer_feature_flags' => [RegisterDepNotes::class => ['enabled' => $flag]],
+    ]);
+
+    $ensemble = Ensemble::factory()->create();
+    $termDate = make_term_date();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+    $moderator = make_user(UserRole::Moderator);
+
+    Attendance::create([
+        'user_id' => $member->id,
+        'term_date_id' => $termDate->id,
+        'ensemble_id' => $ensemble->id,
+        'status' => AttendanceStatus::Depping,
+        'dep_name' => 'Jo Bloggs',
+        'edit_user_id' => $moderator->id,
+        'edit_ip' => '127.0.0.1',
+    ]);
+    RegisterEntry::create([
+        'user_id' => $member->id,
+        'term_date_id' => $termDate->id,
+        'ensemble_id' => $ensemble->id,
+        'status' => RegisterStatus::Unmarked,
+        'notes' => 'Late train',
+    ]);
+
+    $this->actingAs($moderator);
+
+    visit(route('attendance.register.show', ['ensemble' => $ensemble, 'termDate' => $termDate], absolute: false))
+        ->click('Fill from poll')
+        ->assertValue('input[name="notes['.$member->id.']"]', $expected)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'flag on' => [true, 'Late train; Dep: Jo Bloggs'],
+    'flag off' => [false, 'Late train'],
+]);

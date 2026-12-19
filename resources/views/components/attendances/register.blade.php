@@ -89,7 +89,7 @@
 <form action="{{ route('attendance.register.store', ['ensemble' => $ensemble, 'termDate' => $term_date, 'sortby' => $sortby]) }}" method="POST" data-dirty-check>
 	@csrf
 	<div class="table-responsive">
-		<table class="table table-vcenter card-table" id="attendance-register">
+		<table class="table table-vcenter card-table" id="attendance-register" @if (Laravel\Pennant\Feature::active(App\Features\RegisterDepNotes::class)) data-append-poll-notes @endif>
 			<thead>
 				<tr>
 					<th>{{ __('Member') }}</th>

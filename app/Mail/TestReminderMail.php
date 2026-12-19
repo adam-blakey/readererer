@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\TermDate;
 use Carbon\CarbonInterval;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -26,8 +27,8 @@ class TestReminderMail extends Mailable
         return new Content(markdown: 'emails.test-reminder', with: [
             'scheduledFor' => $this->scheduledFor->format('j F Y, '.time_format()),
             'sentAt' => now()->format('j F Y, '.time_format()),
-            'rehearsalLead' => $this->lead((int) config('app.readererer_reminder_minutes')),
-            'concertLead' => $this->lead((int) (config('app.readererer_concert_reminder_minutes') ?: config('app.readererer_reminder_minutes'))),
+            'rehearsalLead' => $this->lead(TermDate::reminderMinutes(false)),
+            'concertLead' => $this->lead(TermDate::reminderMinutes(true)),
         ]);
     }
 

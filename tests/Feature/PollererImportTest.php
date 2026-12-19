@@ -189,15 +189,37 @@ test('seat rows become letters', function (string $row, ?string $letter) {
 ]);
 
 test('null names are imported as empty strings', function () {
-    import_pollererer(function (&$export) {
+    $report = import_pollererer(function (&$export) {
         $export['tables']['members'][2]['last_name'] = null;
         $export['tables']['terms'][0]['name'] = null;
-        $export['tables']['ensembles'][1]['name'] = null;
+        $export['tables']['ensembles'][1]['name'] = ' ';
     });
 
+    $term = Term::where('slug', 'autumn-2025')->firstOrFail();
+    $ensemble = Ensemble::where('slug', 'jazz-group')->firstOrFail();
+
     expect(User::where('email', 'alice@example.com')->value('last_name'))->toBe('')
-        ->and(Term::where('slug', 'autumn-2025')->value('name'))->toBe('')
-        ->and(Ensemble::where('slug', 'jazz-group')->value('name'))->toBe('');
+        ->and($term->name)->toBe('Untitled term '.$term->id)
+        ->and($ensemble->name)->toBe('Untitled ensemble '.$ensemble->id)
+        ->and($report['warnings'])->toContain('Term '.$term->id.' has no name, so it was called Untitled term '.$term->id.'.')
+        ->toContain('Ensemble '.$ensemble->id.' has no name, so it was called Untitled ensemble '.$ensemble->id.'.');
+});
+
+test('a user without an email address is told an admin must set the password', function () {
+    $report = import_pollererer(function (&$export) {
+        $export['tables']['logins'][1]['email'] = 'alice.login';
+        $export['tables']['logins'][1]['password'] = 'plain';
+    });
+
+    expect($report['warnings'])->toContain('The password for Alice Smith is not a bcrypt hash and they have no email address, so an admin must set a password.');
+});
+
+test('a member with no login row gets a warning', function () {
+    $report = import_pollererer(function (&$export) {
+        $export['tables']['logins'] = array_values(array_filter($export['tables']['logins'], fn ($row) => $row['ID'] !== '1'));
+    });
+
+    expect(collect($report['warnings'])->contains(fn ($warning) => str_contains($warning, 'has no login in the export')))->toBeTrue();
 });
 
 test('warnings name a member with no name by their ID', function () {
@@ -298,9 +320,10 @@ test('settings map onto the settings page and unknown ones are listed', function
         'name' => 'North Band',
         'assume_attending' => true,
         'repeating_headings' => false,
+        'hide_past_dates' => true,
         'terminology' => ['rehearsal' => 'practice', 'rehearsals' => 'practices'],
     ])
-        ->and($report['ignored_settings'])->toBe(['software_name', 'hide_past_dates']);
+        ->and($report['ignored_settings'])->toBe(['software_name']);
 });
 
 test('images are downloaded to the public disk', function () {

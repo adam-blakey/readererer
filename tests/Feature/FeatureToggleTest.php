@@ -13,6 +13,7 @@ test('the feature switches are saved with the settings', function () {
             'name' => 'Riverside Band',
             'image_max_kilobytes' => 2048,
             'after_reminders' => 'nothing',
+            'concert_reminders' => 'same',
             'two_factor' => 'off',
             'setup_groups' => '0',
             'van_drivers' => '0',
@@ -35,6 +36,7 @@ test('single-ensemble mode cannot be turned on while there are several ensembles
             'name' => 'Riverside Band',
             'image_max_kilobytes' => 2048,
             'after_reminders' => 'nothing',
+            'concert_reminders' => 'same',
             'two_factor' => 'off',
             'single_ensemble' => '1',
         ])

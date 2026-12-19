@@ -147,7 +147,7 @@ test('a reply that repeats the latest one is not saved again', function () {
 });
 
 test('changes to a date\'s replies email the ensemble\'s admins at most once every 15 minutes, then send the ones held back', function () {
-    config(['app.readererer_after_reminders' => 'follow_up', 'app.readererer_reminder_minutes' => 24 * 60]);
+    config(['app.readererer_allow_change_to_unknown' => true, 'app.readererer_after_reminders' => 'follow_up', 'app.readererer_reminder_minutes' => 24 * 60]);
     $ensemble = Ensemble::factory()->create();
     $ensemble->admins()->attach(make_user(UserRole::Member)->id);
     [$ada, $bob, $cy] = collect(range(1, 3))->map(function () use ($ensemble) {
@@ -190,7 +190,7 @@ test('the attendance changed email renders', function () {
 });
 
 test('concerts can have their own reminder time', function () {
-    config(['app.readererer_concert_reminder_minutes' => 72 * 60]);
+    config(['app.readererer_concert_reminders' => 'custom', 'app.readererer_concert_reminder_minutes' => 72 * 60]);
     $ensemble = Ensemble::factory()->create();
     $ensemble->admins()->attach(make_user(UserRole::Member)->id);
     $concert = make_term_date_in(48);
@@ -201,6 +201,38 @@ test('concerts can have their own reminder time', function () {
 
     Mail::assertSentCount(1);
     Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->termDate->is($concert));
+});
+
+test('concert and rehearsal reminders are each sent only when their own mode allows it', function (int $rehearsal, string $mode, int $custom, bool $rehearsalSent, bool $concertSent) {
+    config(['app.readererer_reminder_minutes' => $rehearsal, 'app.readererer_concert_reminders' => $mode, 'app.readererer_concert_reminder_minutes' => $custom]);
+    $ensemble = Ensemble::factory()->create();
+    $ensemble->admins()->attach(make_user(UserRole::Member)->id);
+    $concert = make_term_date_in(48);
+    $concert->concert_ensembles()->attach($ensemble->id);
+    $rehearsalDate = make_term_date_in(48);
+
+    $this->artisan('reminders:send')->assertSuccessful();
+
+    $sentFor = fn (TermDate $date) => Mail::sent(AttendanceListMail::class, fn ($mail) => $mail->termDate->is($date))->isNotEmpty();
+    expect($sentFor($rehearsalDate))->toBe($rehearsalSent)->and($sentFor($concert))->toBe($concertSent);
+})->with([
+    'same with rehearsals on' => [72 * 60, 'same', 0, true, true],
+    'same with rehearsals off' => [0, 'same', 72 * 60, false, false],
+    'off with rehearsals on' => [72 * 60, 'off', 0, true, false],
+    'custom with rehearsals on' => [72 * 60, 'custom', 24 * 60, true, false],
+    'custom with rehearsals off' => [0, 'custom', 72 * 60, false, true],
+    'custom longer than rehearsals' => [24 * 60, 'custom', 72 * 60, false, true],
+]);
+
+test('the window ignores a lead time that is off', function () {
+    config(['app.readererer_reminder_minutes' => 60, 'app.readererer_concert_reminders' => 'off', 'app.readererer_concert_reminder_minutes' => 72 * 60]);
+    expect(max(TermDate::reminderMinutes(false), TermDate::reminderMinutes(true)))->toBe(60);
+
+    config(['app.readererer_reminder_minutes' => 0, 'app.readererer_concert_reminders' => 'same']);
+    expect(max(TermDate::reminderMinutes(false), TermDate::reminderMinutes(true)))->toBe(0);
+
+    $this->artisan('reminders:send')->assertSuccessful();
+    Mail::assertNothingSent();
 });
 
 test('the attendance list carries its ensemble\'s seating plan when it has one', function () {

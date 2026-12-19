@@ -179,7 +179,6 @@ class Ensemble extends Model
     public function seatingPlanPdf(?TermDate $termDate = null): SeatingPlanPdf
     {
         $members = $this->users()
-            ->wherePivotNotNull('instrument_family_id')
             ->when($termDate, fn ($query) => $query->with(['attendances' => fn ($query) => $query->where('term_date_id', $termDate->id)]))
             ->get();
 

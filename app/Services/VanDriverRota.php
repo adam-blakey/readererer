@@ -50,6 +50,7 @@ class VanDriverRota
     private function upcoming(): Collection
     {
         return TermDate::with(['van_driver', 'setup_group.van_drivers'])
+            ->inShownTerm()
             ->where('start_datetime', '>', now())
             ->orderBy('start_datetime')
             ->get()

@@ -25,9 +25,9 @@ class StoreSetupGroupRequest extends FormRequest
             'color' => ['required', new Enum(Color::class)],
             'mailing_list_email' => ['nullable', 'email', 'max:255'],
             'van_drivers' => ['nullable', 'array'],
-            'van_drivers.*' => [Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
+            'van_drivers.*' => [Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)->whereNull('deleted_at')],
             'members' => ['nullable', 'array'],
-            'members.*' => [Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
+            'members.*' => [Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)->whereNull('deleted_at')],
         ];
     }
 }

@@ -22,7 +22,7 @@ test('changing your own password ends your other sessions and keeps you signed i
     $this->actingAs($user)->get(route('password.edit'));
     $other = seed_session($user);
 
-    $this->put(route('password.update'), ['password' => 'a-new-Password-123', 'password_confirmation' => 'a-new-Password-123'])
+    $this->put(route('password.update'), ['current_password' => 'password', 'password' => 'a-new-Password-123', 'password_confirmation' => 'a-new-Password-123'])
         ->assertSessionHasNoErrors();
 
     expect(DB::table('sessions')->where('id', $other)->exists())->toBeFalse()
@@ -37,7 +37,7 @@ test('turning on two-factor ends your other sessions', function () {
     $other = seed_session($user);
     $code = app(Google2FA::class)->getCurrentOtp(session('two_factor.setup_secret'));
 
-    $this->post(route('two-factor.store'), ['code' => $code])->assertRedirect(route('two-factor.edit'));
+    $this->post(route('two-factor.store'), ['password' => 'password', 'code' => $code])->assertRedirect(route('two-factor.edit'));
 
     expect(DB::table('sessions')->where('id', $other)->exists())->toBeFalse()
         ->and($user->fresh()->remember_token)->not->toBe($token);

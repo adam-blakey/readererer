@@ -9,9 +9,10 @@
     $selectedDressCode = $date['dress_code_id'] ?? null;
 @endphp
 
-<div class="card card-sm mb-3 term-date-row" @if (!empty($date['id'])) id="date-{{ $date['id'] }}" @endif data-index="{{ $i }}" data-new="{{ empty($date['id']) ? '1' : '' }}">
+<div class="card card-sm mb-3 term-date-row" @if (!empty($date['id'])) id="date-{{ $date['id'] }}" @endif data-index="{{ $i }}" data-new="{{ empty($date['id']) ? '1' : '' }}" @if (!empty($date['id']) && !empty($date['deleted'])) data-removed="1" @endif>
     @if (!empty($date['id']))
         <input type="hidden" name="term_dates[{{ $i }}][id]" value="{{ $date['id'] }}">
+        <input type="hidden" name="term_dates[{{ $i }}][deleted]" value="1" disabled>
     @endif
     @php($open = empty($date['id']) || $errors->has('term_dates.'.$i.'.*'))
     <div class="card-header flex-wrap gap-2 py-2 border-bottom-0">

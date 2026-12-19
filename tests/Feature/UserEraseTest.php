@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Storage;
 beforeEach(function () {
     Mail::fake();
     Storage::fake('public');
+    config(['session.driver' => 'database']);
+    $this->withSession(['auth.password_confirmed_at' => time()]);
 });
 
 function erase(User $admin, User $user, ?string $name = null)
@@ -32,7 +34,7 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
     $ensemble = Ensemble::factory()->create();
     $setupGroup = SetupGroup::factory()->create();
     $image = UploadedFile::fake()->image('face.png')->store('images/users', 'public');
-    $user = make_user(UserRole::Member, ['image' => $image, 'setup_groups' => [$setupGroup->id], 'must_change_password' => true]);
+    $user = make_user(UserRole::Member, ['image' => $image, 'setup_groups' => [$setupGroup->id], 'must_change_password' => true, 'address_line2' => 'Flat 2', 'address_city' => 'Testville', 'membermojo_id' => 'mm-1', 'member_since' => '2020-01-01', 'last_login_at' => now(), 'two_factor_secret' => 'SECRET', 'two_factor_recovery_codes' => ['code-1'], 'two_factor_last_timestep' => 123]);
     $email = $user->email;
     $passwordHash = $user->password;
     calendar_feed_url($user);
@@ -46,8 +48,9 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
     DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $user->id, 'ip_address' => '1.2.3.4', 'payload' => '', 'last_activity' => time()]);
     DB::table('password_reset_tokens')->insert(['email' => $email, 'token' => 'x']);
 
-    $attendance = Attendance::create(['user_id' => $user->id, 'edit_user_id' => $user->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::Attending, 'edit_ip' => '1.2.3.4']);
-    $edited = Attendance::create(['user_id' => $admin->id, 'edit_user_id' => $user->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::Attending, 'edit_ip' => '5.6.7.8']);
+    $attendance = Attendance::create(['user_id' => $user->id, 'edit_user_id' => $user->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::Depping, 'dep_name' => 'Dep One', 'edit_ip' => '1.2.3.4']);
+    $edited = Attendance::create(['user_id' => $admin->id, 'edit_user_id' => $user->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::Depping, 'dep_name' => 'Dep Two', 'edit_ip' => '5.6.7.8']);
+    $others = Attendance::create(['user_id' => $admin->id, 'edit_user_id' => $admin->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::Depping, 'dep_name' => 'Dep Three', 'edit_ip' => '9.9.9.9']);
     $entry = RegisterEntry::create(['user_id' => $user->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => RegisterStatus::Present, 'notes' => 'Broke a leg']);
 
     $log = EmailLog::create(['mailable_class' => 'X', 'status' => EmailStatus::Failed]);
@@ -76,7 +79,15 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
         ->and($user->address_post_code)->toBeNull()
         ->and($user->emergency_contact_name)->toBeNull()
         ->and($user->emergency_contact_number)->toBeNull()
-        ->and($user->date_of_birth)->toBeNull();
+        ->and($user->date_of_birth)->toBeNull()
+        ->and($user->address_line2)->toBeNull()
+        ->and($user->address_city)->toBeNull()
+        ->and($user->membermojo_id)->toBeNull()
+        ->and($user->member_since)->toBeNull()
+        ->and($user->last_login_at)->toBeNull()
+        ->and($user->two_factor_secret)->toBeNull()
+        ->and($user->two_factor_recovery_codes)->toBeNull()
+        ->and($user->two_factor_last_timestep)->toBeNull();
 
     Storage::disk('public')->assertMissing($image);
 
@@ -88,6 +99,9 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
         ->and(DB::table('password_reset_tokens')->where('email', $email)->exists())->toBeFalse()
         ->and($attendance->fresh()->edit_ip)->toBe('')
         ->and($edited->fresh()->edit_ip)->toBe('')
+        ->and($attendance->fresh()->dep_name)->toBeNull()
+        ->and($edited->fresh()->dep_name)->toBeNull()
+        ->and($others->fresh()->dep_name)->toBe('Dep Three')
         ->and($entry->fresh()->notes)->toBeNull()
         ->and($recipient->fresh()->only(['name', 'email', 'error_message']))->toBe(['name' => null, 'email' => null, 'error_message' => null]);
 
@@ -163,6 +177,39 @@ test('erasing deletes email snapshots naming the user, and a failing snapshot sc
     Storage::disk('local')->assertMissing('emails/other-uuid.html');
     Storage::disk('local')->assertExists('emails/unrelated-uuid.html');
     expect($own->fresh()->view_uuid)->toBeNull()->and($other->fresh()->view_uuid)->toBeNull()->and($unrelated->fresh()->view_uuid)->toBe('unrelated-uuid');
+});
+
+test('erasing does not delete snapshots that only mention a longer name', function () {
+    Storage::fake('local');
+    $admin = make_user(UserRole::Admin);
+    $user = make_user(UserRole::Member, ['first_name' => 'Ann', 'last_name' => '']);
+    $log = EmailLog::create(['mailable_class' => 'X', 'status' => EmailStatus::Sent]);
+    $exact = $log->recipients()->create(['user_id' => $admin->id, 'status' => EmailStatus::Sent, 'view_uuid' => 'exact-uuid']);
+    $longer = $log->recipients()->create(['user_id' => $admin->id, 'status' => EmailStatus::Sent, 'view_uuid' => 'longer-uuid']);
+    Storage::disk('local')->put('emails/exact-uuid.html', '<li>Ann</li>');
+    Storage::disk('local')->put('emails/longer-uuid.html', '<li>Anna</li><li>Joann Lee</li>');
+
+    erase($admin, $user, 'Ann')->assertSessionHas('status');
+
+    Storage::disk('local')->assertMissing('emails/exact-uuid.html');
+    Storage::disk('local')->assertExists('emails/longer-uuid.html');
+    expect($exact->fresh()->view_uuid)->toBeNull()->and($longer->fresh()->view_uuid)->toBe('longer-uuid');
+});
+
+test('archiving a user signs them out and turns off two-factor', function () {
+    $admin = make_user(UserRole::Admin);
+    $user = make_user(UserRole::Member, ['two_factor_secret' => 'SECRET', 'two_factor_recovery_codes' => ['code-1'], 'two_factor_last_timestep' => 123, 'remember_token' => 'remember']);
+    DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $user->id, 'ip_address' => '1.2.3.4', 'payload' => '', 'last_activity' => time()]);
+
+    $this->actingAs($admin)->delete(route('users.destroy', $user))->assertSessionHas('status');
+
+    $user = User::withTrashed()->find($user->id);
+    expect($user->trashed())->toBeTrue()
+        ->and($user->two_factor_secret)->toBeNull()
+        ->and($user->two_factor_recovery_codes)->toBeNull()
+        ->and($user->two_factor_last_timestep)->toBeNull()
+        ->and($user->remember_token)->not->toBe('remember')
+        ->and(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse();
 });
 
 test('a failing snapshot scan still erases the user and warns the admin', function () {

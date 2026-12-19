@@ -17,9 +17,7 @@
 				<div class="mb-3">
 					<label class="form-label" for="password">
 						{{ __('Password') }}
-						<span class="form-label-description">
-							<x-a :route="'password.edit'">{{ __('I forgot password') }}</x-a>
-						</span>
+						<span class="form-label-description"><x-forms.forgotten-password /></span>
 					</label>
 					<input autocomplete="current-password" autofocus class="form-control" id="password" name="{{ session('password_confirm.url') ? 'confirm_password' : 'password' }}" required type="password">
 					<x-forms.input-error :messages="$errors->get('password')" />

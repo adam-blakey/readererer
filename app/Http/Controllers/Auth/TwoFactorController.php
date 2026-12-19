@@ -41,7 +41,7 @@ class TwoFactorController extends Controller
 
     public function store(Request $request, Google2FA $google2fa): RedirectResponse
     {
-        $request->validate(['code' => ['required', 'string']]);
+        $request->validate(['password' => ['required', 'current_password'], 'code' => ['required', 'string']]);
         $secret = $request->session()->get('two_factor.setup_secret');
 
         $timestep = $secret ? $google2fa->verifyKeyNewer($secret, preg_replace('/\s+/', '', $request->code), 0) : false;

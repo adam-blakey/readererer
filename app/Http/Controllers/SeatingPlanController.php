@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class SeatingPlanController extends Controller
 {
@@ -45,7 +46,7 @@ class SeatingPlanController extends Controller
 
         $unassignedUsers = $groupedUsers->get('unassigned', new Collection)
             ->sortBy('name')
-            ->groupBy(fn ($user) => $user->instrument_name ?? 'No instrument')
+            ->groupBy(fn ($user) => $user->instrument_name ?? __('No instrument'))
             ->sortKeys();
 
         $termDatesForEnsemble = TermDate::with('concert_ensembles', 'excluded_ensembles')->forEnsembles([$ensemble->id]);
@@ -80,7 +81,7 @@ class SeatingPlanController extends Controller
         ], [
             'rows' => ['required', 'array'],
             'rows.*' => ['array'],
-            'rows.*.*.id' => ['required', 'integer'],
+            'rows.*.*.id' => ['required', 'integer', Rule::exists('user_ensemble', 'user_id')->where('ensemble_id', $ensemble->id)],
             'rows.*.*.column' => ['nullable', 'integer', 'min:1'],
             'row_names' => ['nullable', 'array'],
             'row_names.*' => ['nullable', 'string', 'max:50'],
@@ -89,6 +90,20 @@ class SeatingPlanController extends Controller
             foreach (array_keys(Arr::wrap($data['rows'])) as $row) {
                 if ($row !== 'unassigned' && ! is_seat_row($row)) {
                     $validator->errors()->add('seating_plan', __('The seating plan has a row that is not named with capital letters.'));
+                }
+            }
+            $seats = [];
+            foreach (Arr::wrap($data['rows']) as $row => $entries) {
+                foreach (Arr::wrap($entries) as $entry) {
+                    $column = is_array($entry) ? ($entry['column'] ?? null) : null;
+                    if (($row === 'unassigned') !== ($column === null)) {
+                        $validator->errors()->add('seating_plan', __('Every seat needs both a row and a column.'));
+                    } elseif ($row !== 'unassigned') {
+                        if (in_array($seat = $row.$column, $seats, true)) {
+                            $validator->errors()->add('seating_plan', __('More than one member is in seat :seat.', ['seat' => $seat]));
+                        }
+                        $seats[] = $seat;
+                    }
                 }
             }
             foreach (array_keys(Arr::wrap($data['row_names'])) as $row) {
