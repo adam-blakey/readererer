@@ -5,6 +5,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 3
     commit-message:
       prefix: "fix"
       include: "scope"
@@ -16,8 +18,7 @@ updates:
     schedule:
       interval: "weekly"
     cooldown:
-      default-days: 7
-      include: ["playwright"]
+      default-days: 3
     commit-message:
       prefix: "fix"
       include: "scope"

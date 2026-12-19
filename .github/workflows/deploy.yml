@@ -40,13 +40,7 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run build
       - run: php artisan test --parallel --testsuite=Unit,Feature --log-junit ./junit.xml
-      - run: php artisan test --testsuite=Browser --log-junit ./junit-browser.xml --trace
-      - uses: actions/upload-artifact@v7.0.2
-        if: failure()
-        with:
-          name: browser-traces
-          path: tests/Browser/Traces
-          if-no-files-found: ignore
+      - run: php artisan test --testsuite=Browser --log-junit ./junit-browser.xml
       - run: composer install --no-interaction --no-progress --prefer-dist --no-dev --optimize-autoloader
       # Production build smoke test. Must run after the tests: a cached config ignores APP_ENV=testing and CSRF would be enforced.
       - run: php artisan optimize --env=production
