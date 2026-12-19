@@ -201,7 +201,7 @@ class UserController extends Controller
         $user->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $user->update(Arr::except($attributes, ['image', 'remove_image']));
         if (config('app.readererer_setup_groups') && $changes_setup_groups) {
-            $user->setup_groups()->sync($setup_group_ids);
+            $user->setup_groups()->sync([...$setup_group_ids, ...$user->setup_groups()->onlyTrashed()->pluck('setup_groups.id')]);
         }
 
         $user->save();

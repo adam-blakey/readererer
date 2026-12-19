@@ -81,3 +81,24 @@ test('archived users cannot be added as members or van drivers', function (strin
     expect(DB::table('setup_group_user')->where('user_id', $archived->id)->exists())->toBeFalse()
         ->and(DB::table('setup_group_van_driver')->where('user_id', $archived->id)->exists())->toBeFalse();
 })->with(['store', 'update']);
+
+test('saving a setup group keeps archived members and van drivers, which the form cannot list', function () {
+    config(['app.readererer_van_drivers' => true]);
+    $group = make_setup_group();
+    $visible = make_user(UserRole::Member, ['setup_groups' => []]);
+    $archived = make_user(UserRole::Member, ['setup_groups' => []]);
+    $group->members()->attach([$visible->id, $archived->id]);
+    $group->van_drivers()->attach([$visible->id, $archived->id]);
+    $archived->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->patch(route('setupgroups.update', $group), [
+            'name' => 'Group A', 'week' => 1, 'color' => 'blue',
+            'members' => [$visible->id], 'van_drivers' => [$visible->id],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $archived->restore();
+
+    expect($group->members()->pluck('users.id')->all())->toEqualCanonicalizing([$visible->id, $archived->id])
+        ->and($group->van_drivers()->pluck('users.id')->all())->toEqualCanonicalizing([$visible->id, $archived->id]);
+});

@@ -97,9 +97,10 @@ class SetupGroupController extends Controller
         $van_drivers = Arr::pull($attributes, 'van_drivers') ?? [];
         $members = Arr::pull($attributes, 'members') ?? [];
         $setupGroup->update($attributes);
-        $setupGroup->members()->sync($members);
+        $setupGroup->members()->sync([...$members, ...$setupGroup->members()->onlyTrashed()->pluck('users.id')]);
 
         if (config('app.readererer_van_drivers')) {
+            $van_drivers = [...$van_drivers, ...$setupGroup->van_drivers()->onlyTrashed()->pluck('users.id')];
             $rota->notifyingChanges(fn () => $setupGroup->van_drivers()->sync($van_drivers));
         }
 
