@@ -180,9 +180,8 @@ test('the ensemble edit page renders the seating plan toggle', function () {
 test('saving the ensemble edit page persists the seating plan toggle', function () {
     $ensemble = Ensemble::factory()->create(['name' => 'Strings', 'seating_plan_enabled' => true]);
 
-    // Unchecked checkbox submits no value.
     $this->actingAs(make_user(UserRole::Admin))
-        ->put(route('ensembles.update', $ensemble), ['name' => 'Strings', 'slug' => $ensemble->slug])
+        ->put(route('ensembles.update', $ensemble), ['name' => 'Strings', 'slug' => $ensemble->slug, 'seating_plan_enabled' => '0'])
         ->assertRedirect(route('ensembles.show', $ensemble));
     expect($ensemble->fresh()->seating_plan_enabled)->toBeFalse();
 
@@ -540,4 +539,51 @@ test('an archived user cannot be added to an ensemble', function () {
         ->assertSessionHasErrors('user_id');
 
     expect(UserEnsemble::count())->toBe(0);
+});
+
+test('saving an ensemble keeps archived admins, which the form cannot list', function () {
+    $ensemble = Ensemble::factory()->create();
+    $visible = make_user(UserRole::Moderator);
+    $archived = make_user(UserRole::Moderator);
+    $ensemble->admins()->attach([$visible->id, $archived->id]);
+    $archived->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('ensembles.update', $ensemble), ['name' => $ensemble->name, 'slug' => $ensemble->slug, 'admins' => [$visible->id]])
+        ->assertSessionHasNoErrors();
+
+    $archived->restore();
+
+    expect($ensemble->admins()->pluck('users.id')->all())->toEqualCanonicalizing([$visible->id, $archived->id]);
+});
+
+test('omitted ensemble fields keep their current values and the form can clear them', function () {
+    $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true, 'show' => true]);
+    $admin = make_user(UserRole::Moderator);
+    $ensemble->admins()->attach($admin->id);
+    $payload = ['name' => $ensemble->name, 'slug' => $ensemble->slug];
+
+    $this->actingAs(make_user(UserRole::Admin))->put(route('ensembles.update', $ensemble), $payload)->assertSessionHasNoErrors();
+
+    $ensemble->refresh();
+    expect($ensemble->seating_plan_enabled)->toBeTrue()
+        ->and($ensemble->show)->toBeTrue()
+        ->and($ensemble->admins()->count())->toBe(1);
+
+    $this->put(route('ensembles.update', $ensemble), $payload + ['seating_plan_enabled' => '0', 'show' => '0', 'admins' => ['']])->assertSessionHasNoErrors();
+
+    $ensemble->refresh();
+    expect($ensemble->seating_plan_enabled)->toBeFalse()
+        ->and($ensemble->show)->toBeFalse()
+        ->and($ensemble->admins()->count())->toBe(0);
+});
+
+test('the ensemble edit form sends a value for every field it can leave blank', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('ensembles.edit', $ensemble))
+        ->assertSee('name="admins[]" type="hidden" value=""', false)
+        ->assertSee('name="seating_plan_enabled" type="hidden" value="0"', false)
+        ->assertSee('name="show" type="hidden" value="0"', false);
 });

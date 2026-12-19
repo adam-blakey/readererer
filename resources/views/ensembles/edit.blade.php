@@ -63,6 +63,7 @@
 												<x-forms.input-error :messages="$message" />
 											@enderror
 										</div>
+										<input name="admins[]" type="hidden" value="">
 										<div class="row">
 											<x-forms.field name="admins" :data="$admins_field" />
 										</div>
@@ -70,6 +71,7 @@
 										<x-forms.image-upload :model="$ensemble" :label="__('Ensemble image')" />
 										<hr />
 										<div class="mb-3">
+											<input name="seating_plan_enabled" type="hidden" value="0">
 											<label class="form-check form-switch">
 												<input class="form-check-input" type="checkbox" name="seating_plan_enabled" value="1" @checked(old('seating_plan_enabled', $ensemble->seating_plan_enabled))>
 												<span class="form-check-label">{{ __('Seating plan enabled') }}</span>

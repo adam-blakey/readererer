@@ -664,3 +664,23 @@ test('choosing an ensemble for a new user needs an instrument family', function 
         'ensemble' => Ensemble::factory()->create()->id,
     ])->assertSessionHasErrors('instrument_family');
 });
+
+test('saving a user keeps links to archived setup groups, which the form cannot list', function () {
+    $visible = SetupGroup::factory()->create();
+    $archived = SetupGroup::factory()->create();
+    $user = make_user(UserRole::Member, ['setup_groups' => [$visible->id, $archived->id]]);
+    $archived->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->patch(route('users.update', $user), [
+            'first_name' => $user->first_name,
+            'last_name' => $user->last_name,
+            'email' => $user->email,
+            'role' => $user->role->value,
+            'setup_groups' => [$visible->id],
+        ])->assertSessionHasNoErrors();
+
+    $archived->restore();
+
+    expect($user->setup_groups()->pluck('setup_groups.id')->all())->toEqualCanonicalizing([$visible->id, $archived->id]);
+});

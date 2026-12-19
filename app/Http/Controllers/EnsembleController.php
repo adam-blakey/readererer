@@ -84,11 +84,14 @@ class EnsembleController extends Controller
         $ensemble->name = $request->validated('name');
         $ensemble->short_name = $request->validated('short_name');
         $ensemble->slug = $request->validated('slug');
-        $ensemble->seating_plan_enabled = $request->boolean('seating_plan_enabled');
+        $ensemble->seating_plan_enabled = $request->boolean('seating_plan_enabled', $ensemble->seating_plan_enabled);
         $ensemble->show = $request->boolean('show', $ensemble->show);
         $ensemble->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $ensemble->save();
-        $ensemble->admins()->sync($request->validated('admins') ?? []);
+
+        if ($request->has('admins')) {
+            $ensemble->admins()->sync([...array_filter($request->validated('admins') ?? []), ...$ensemble->admins()->onlyTrashed()->pluck('users.id')]);
+        }
 
         return to_route('ensembles.show', $ensemble)->with('status', __('Changes saved.'));
     }

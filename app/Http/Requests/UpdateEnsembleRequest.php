@@ -39,7 +39,7 @@ class UpdateEnsembleRequest extends FormRequest
             'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'dimensions:max_width=6000,max_height=6000', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_image' => ['sometimes', 'boolean'],
             'admins' => ['nullable', 'array'],
-            'admins.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at')->whereNot('role', UserRole::Ensemble->value)],
+            'admins.*' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->whereNot('role', UserRole::Ensemble->value)],
         ];
     }
 
