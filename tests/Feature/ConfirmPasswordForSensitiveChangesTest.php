@@ -18,6 +18,12 @@ test('saving sensitive changes asks for the password', function () {
         ->assertRedirect(route('password.confirm'));
 });
 
+test('resetting a setting asks for the password', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->delete(route('settings.reset', 'name'))
+        ->assertRedirect(route('password.confirm'));
+});
+
 test('saving sensitive changes works once the password has been confirmed', function () {
 
     $this->actingAs(make_user(UserRole::Admin))

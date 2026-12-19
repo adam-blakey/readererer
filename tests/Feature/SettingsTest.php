@@ -239,7 +239,7 @@ test('unticked member details are left out of the member pages and keep their sa
 
 test('unticking every member detail hides them all', function () {
     $admin = make_user(UserRole::Admin);
-    $this->actingAs($admin)->put(route('settings.update'), settings_payload())->assertSessionHasNoErrors();
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['setup_groups' => '0']))->assertSessionHasNoErrors();
     reload_settings();
 
     expect(User::shownFields())->toBe([]);
@@ -499,6 +499,137 @@ test('Google registration is limited to the guest and member roles on a domain o
         ->assertSessionHasErrors(['google_register_domain' => __('Public email providers cannot be used, because anyone can have an address there. Use your organisation\'s own domain.')]);
 
     $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('value="'.UserRole::Admin->value.'" @selected', false);
+});
+
+function stored_setting(string $name): mixed
+{
+    return json_decode(DB::table('settings')->where('name', $name)->value('payload'), true);
+}
+
+function unchanged_settings_payload(array $overrides = []): array
+{
+    return array_merge([
+        'name' => config('app.name'),
+        'image_max_kilobytes' => config('app.readererer_image_max_kilobytes'),
+        'depping' => config('app.readererer_depping') ? '1' : '0',
+        'backup_time' => config('app.readererer_backup_time'),
+        'reminder_hours' => '',
+        'reminder_minutes' => '',
+        'concert_reminders' => config('app.readererer_concert_reminders'),
+        'after_reminders' => config('app.readererer_after_reminders'),
+        'two_factor' => config('app.readererer_two_factor'),
+        'shown_user_fields' => config('app.readererer_shown_user_fields'),
+    ], $overrides);
+}
+
+test('saving the form as it was shown stores nothing, so the defaults keep applying', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('settings.update'), unchanged_settings_payload())
+        ->assertSessionHasNoErrors();
+
+    expect(stored_setting('name'))->toBeNull()
+        ->and(stored_setting('image_max_kilobytes'))->toBeNull()
+        ->and(stored_setting('depping'))->toBeNull()
+        ->and(stored_setting('backup_time'))->toBeNull()
+        ->and(stored_setting('reminder_minutes'))->toBeNull()
+        ->and(stored_setting('concert_reminders'))->toBeNull()
+        ->and(stored_setting('after_reminders'))->toBeNull()
+        ->and(stored_setting('two_factor'))->toBeNull()
+        ->and(stored_setting('shown_user_fields'))->toBeNull()
+        ->and(stored_setting('google_client_id'))->toBeNull();
+});
+
+test('only the fields that were changed are stored', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('settings.update'), unchanged_settings_payload(['name' => 'Riverside Band', 'depping' => config('app.readererer_depping') ? '0' : '1']))
+        ->assertSessionHasNoErrors();
+
+    expect(stored_setting('name'))->toBe('Riverside Band')
+        ->and(stored_setting('depping'))->toBe(! config('app.readererer_depping'))
+        ->and(stored_setting('image_max_kilobytes'))->toBeNull()
+        ->and(stored_setting('after_reminders'))->toBeNull();
+});
+
+test('a stored setting that is saved as shown keeps its value and one left out of the form is not touched', function () {
+    $admin = make_user(UserRole::Admin);
+    app(GeneralSettings::class)->fill(['name' => 'Riverside Band', 'van_drivers' => false])->save();
+    reload_settings();
+
+    $this->actingAs($admin)
+        ->put(route('settings.update'), unchanged_settings_payload())
+        ->assertSessionHasNoErrors();
+
+    expect(stored_setting('name'))->toBe('Riverside Band')
+        ->and(stored_setting('van_drivers'))->toBeFalse();
+});
+
+test('a stored setting shows a reset link and an unset one does not', function () {
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee(__('Reset to default'));
+
+    app(GeneralSettings::class)->fill(['name' => 'Riverside Band'])->save();
+
+    $this->actingAs($admin)->get(route('settings.edit'))
+        ->assertSee(__('Reset to default'))
+        ->assertSee('formaction="'.route('settings.reset', 'name').'"', false)
+        ->assertDontSee('formaction="'.route('settings.reset', 'depping').'"', false);
+});
+
+test('resetting a setting returns it to its default', function () {
+    app(GeneralSettings::class)->fill(['name' => 'Riverside Band', 'depping' => true])->save();
+    Log::spy();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->delete(route('settings.reset', 'name'))
+        ->assertRedirect(route('settings.edit'));
+
+    expect(stored_setting('name'))->toBeNull()
+        ->and(stored_setting('depping'))->toBeTrue();
+    Log::shouldHaveReceived('info')->with('Site setting reset', ['key' => 'name'])->once();
+});
+
+test('resetting the logo deletes the uploaded file', function () {
+    $admin = make_user(UserRole::Admin);
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['logo' => UploadedFile::fake()->image('logo.png')]));
+    $path = stored_setting('logo');
+    Storage::disk('public')->assertExists($path);
+
+    $this->actingAs($admin)->delete(route('settings.reset', 'logo'));
+
+    expect(stored_setting('logo'))->toBeNull();
+    Storage::disk('public')->assertMissing($path);
+});
+
+test('only known settings can be reset', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->delete('/settings/not_a_setting')
+        ->assertClientError();
+});
+
+test('only admins can reset a setting', function (UserRole $role) {
+    app(GeneralSettings::class)->fill(['name' => 'Riverside Band'])->save();
+
+    $this->actingAs(make_user($role))->delete(route('settings.reset', 'name'))->assertForbidden();
+
+    expect(stored_setting('name'))->toBe('Riverside Band');
+})->with([UserRole::Member, UserRole::Moderator]);
+
+test('the Google client secret can be removed with its tick-box, but an empty field leaves it alone', function () {
+    $admin = make_user(UserRole::Admin);
+    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('name="remove_google_client_secret"', false);
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['google_client_secret' => 'client-secret']))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['google_client_secret' => '']))->assertSessionHasNoErrors();
+    reload_settings();
+
+    expect(config('services.google.client_secret'))->toBe('client-secret');
+    $this->actingAs($admin)->get(route('settings.edit'))->assertSee('name="remove_google_client_secret"', false);
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1']))->assertSessionHasNoErrors();
+
+    expect(stored_setting('google_client_secret'))->toBeNull();
+    $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('name="remove_google_client_secret"', false);
 });
 
 test('settings that are not migrated yet leave the config at its defaults', function () {

@@ -16,6 +16,8 @@ use Spatie\Backup\BackupDestination\BackupDestination;
 
 class SettingController extends Controller
 {
+    private const SWITCHES = ['assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'log_emails', 'analytics', 'abbreviate_surnames', 'email_previews', 'twenty_four_hour_clock', 'google_login', 'backups'];
+
     public function edit(GeneralSettings $settings)
     {
         return view('settings.edit', [
@@ -68,35 +70,54 @@ class SettingController extends Controller
     public function update(UpdateSettingsRequest $request, GeneralSettings $settings)
     {
         $before = $settings->toArray();
-        $settings->name = $request->validated('name');
-        $settings->primary_color = $request->validated('primary_color');
-        $settings->image_max_kilobytes = (int) $request->validated('image_max_kilobytes');
-        $settings->reminder_minutes = $request->validated('reminder_hours') * 60 + $request->validated('reminder_minutes');
-        $settings->concert_reminders = $request->validated('concert_reminders');
-        $settings->concert_reminder_minutes = $request->validated('concert_reminders') === 'custom' ? $request->validated('concert_reminder_hours') * 60 + $request->validated('concert_reminder_minutes') : null;
-        $settings->after_reminders = $request->validated('after_reminders');
-        $settings->two_factor = $request->validated('two_factor');
-        $settings->terminology = array_filter($request->validated('terminology', []), 'filled') ?: null;
-        $settings->shown_user_fields = $request->validated('shown_user_fields', []);
-        $settings->social_links = array_filter($request->validated('social_links', []), 'filled') ?: null;
-        $settings->backup_time = $request->validated('backup_time');
-        $settings->backup_keep_days = $request->filled('backup_keep_days') ? (int) $request->validated('backup_keep_days') : null;
-        $settings->backup_email = $request->validated('backup_email');
+        $concert_custom = $request->validated('concert_reminders') === 'custom';
+        $submitted = [
+            'name' => $request->validated('name'),
+            'primary_color' => $request->validated('primary_color'),
+            'image_max_kilobytes' => (int) $request->validated('image_max_kilobytes'),
+            'reminder_minutes' => $request->validated('reminder_hours') * 60 + $request->validated('reminder_minutes'),
+            'concert_reminders' => $request->validated('concert_reminders'),
+            'concert_reminder_minutes' => $concert_custom ? $request->validated('concert_reminder_hours') * 60 + $request->validated('concert_reminder_minutes') : null,
+            'after_reminders' => $request->validated('after_reminders'),
+            'two_factor' => $request->validated('two_factor'),
+            'terminology' => array_filter($request->validated('terminology', []), 'filled') ?: null,
+            'shown_user_fields' => $request->validated('shown_user_fields', []),
+            'social_links' => array_filter($request->validated('social_links', []), 'filled') ?: null,
+            'backup_time' => $request->validated('backup_time'),
+            'backup_keep_days' => $request->filled('backup_keep_days') ? (int) $request->validated('backup_keep_days') : null,
+            'backup_email' => $request->validated('backup_email'),
+            'google_client_id' => $request->validated('google_client_id'),
+            'google_register_domain' => strtolower((string) $request->validated('google_register_domain')) ?: null,
+            'google_register_role' => $request->filled('google_register_role') ? (int) $request->validated('google_register_role') : null,
+        ];
 
-        $settings->google_client_id = $request->validated('google_client_id');
-        $settings->google_register_domain = strtolower((string) $request->validated('google_register_domain')) ?: null;
-        $settings->google_register_role = $request->filled('google_register_role') ? (int) $request->validated('google_register_role') : null;
-
-        if ($request->filled('backup_password')) {
-            $settings->backup_password = $request->validated('backup_password');
+        foreach (['backup_password', 'google_client_secret'] as $secret) {
+            if ($request->filled($secret)) {
+                $submitted[$secret] = $request->validated($secret);
+            }
         }
 
-        if ($request->filled('google_client_secret')) {
-            $settings->google_client_secret = $request->validated('google_client_secret');
+        foreach (self::SWITCHES as $key) {
+            if ($request->has($key)) {
+                $submitted[$key] = $request->boolean($key);
+            }
         }
 
-        foreach (['assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'log_emails', 'analytics', 'abbreviate_surnames', 'email_previews', 'twenty_four_hour_clock', 'google_login', 'backups'] as $key) {
-            $settings->{$key} = $request->boolean($key);
+        $current = [
+            'reminder_minutes' => (int) config('app.readererer_reminder_minutes'),
+            'backup_email' => implode(',', (array) config('backup.notifications.mail.to')),
+        ];
+
+        foreach ($submitted as $key => $value) {
+            $default = array_key_exists($key, $current) ? $current[$key] : config(GeneralSettings::CONFIG_KEYS[$key][0]);
+
+            if (self::normalise($value) !== self::normalise($default)) {
+                $settings->{$key} = $value;
+            }
+        }
+
+        if ($request->boolean('remove_google_client_secret') && ! $request->filled('google_client_secret')) {
+            $settings->google_client_secret = null;
         }
 
         foreach (['logo', 'favicon'] as $image) {
@@ -116,6 +137,33 @@ class SettingController extends Controller
         Log::info('Site settings saved', ['changed' => array_keys(array_filter($settings->toArray(), fn ($value, $key) => $value !== ($before[$key] ?? null), ARRAY_FILTER_USE_BOTH))]);
 
         return redirect()->route('settings.edit')->with('status', __('Settings saved.'));
+    }
+
+    public function reset(string $key, GeneralSettings $settings)
+    {
+        if (in_array($key, ['logo', 'favicon'], true) && $settings->{$key}) {
+            Storage::disk('public')->delete($settings->{$key});
+        }
+
+        $settings->{$key} = null;
+        $settings->save();
+
+        Log::info('Site setting reset', ['key' => $key]);
+
+        return redirect()->route('settings.edit')->with('status', __('Setting reset to its default.'));
+    }
+
+    /** Compares a submitted and a current value as the form shows them: empty values match each other, lists ignore order. */
+    private static function normalise(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            $value = array_filter($value, 'filled');
+            array_is_list($value) ? sort($value) : ksort($value);
+
+            return $value ?: null;
+        }
+
+        return $value === null || $value === '' || $value === false ? null : (string) $value;
     }
 
     public function testReminder()

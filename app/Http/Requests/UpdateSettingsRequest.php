@@ -70,6 +70,7 @@ class UpdateSettingsRequest extends FormRequest
             'google_login' => ['sometimes', 'boolean'],
             'google_client_id' => ['nullable', 'string', 'max:255', 'required_if_accepted:google_login'],
             'google_client_secret' => ['nullable', 'string', 'max:255', Rule::requiredIf(fn () => $this->boolean('google_login') && blank(app(GeneralSettings::class)->google_client_secret))],
+            'remove_google_client_secret' => ['sometimes', 'boolean'],
             'google_register_domain' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i', Rule::notIn(self::PUBLIC_EMAIL_DOMAINS), 'required_with:google_register_role'],
             'google_register_role' => ['nullable', Rule::enum(UserRole::class)->only(UserRole::GOOGLE_REGISTRATION_ROLES), 'required_with:google_register_domain'],
         ];
