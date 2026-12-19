@@ -58,7 +58,7 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
+        if ($user->role === UserRole::Admin || ($user->role === UserRole::Moderator && ($user->is($user_) || $user_->role->value < UserRole::Moderator->value))) {
             return Response::allow();
         }
 
@@ -71,7 +71,12 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
+        // Only a live admin other than the target can archive an admin, so the last one can never be archived.
+        if ($user->is($user_) || $user->trashed()) {
+            return Response::deny();
+        }
+
+        if ($user->role === UserRole::Admin || ($user->role === UserRole::Moderator && $user_->role->value < UserRole::Moderator->value)) {
             return Response::allow();
         }
 
@@ -126,14 +131,21 @@ class UserPolicy
 
     public function claim(User $user, User $user_)
     {
-        if ($user->role === UserRole::Ensemble
-            && $user_->role !== UserRole::Ensemble
-            && $user_->last_login_at === null
-            && $user_->ensembles->pluck('id')->intersect($user->ensembles->pluck('id'))->isNotEmpty()) {
-            return Response::allow();
+        if ($user->role !== UserRole::Ensemble
+            || $user_->role === UserRole::Ensemble
+            || $user_->ensembles->pluck('id')->intersect($user->ensembles->pluck('id'))->isEmpty()) {
+            return Response::deny();
         }
 
-        return Response::deny();
+        if ($user_->last_login_at !== null) {
+            return Response::deny(__('Already set up. Log in with your own details.'));
+        }
+
+        if (blank($user_->email) && $user_->role->value > UserRole::Member->value) {
+            return Response::deny(__('No email address saved. Ask an admin to add one.'));
+        }
+
+        return Response::allow();
     }
 
     private function isOwnMemberAccount(User $user, User $user_): bool

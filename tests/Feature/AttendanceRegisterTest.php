@@ -424,3 +424,34 @@ test('filling the register from the poll marks deps present with a note and assu
     'assuming attendance' => [true, (string) RegisterStatus::Present->value],
     'not assuming attendance' => [false, (string) RegisterStatus::Unmarked->value],
 ]);
+
+test('saving the register again only credits the moderator for rows that changed', function () {
+    $ensemble = Ensemble::factory()->create();
+    $termDate = make_term_date(Term::factory()->create());
+    $unchanged = make_user(UserRole::Member);
+    $changed = make_user(UserRole::Member);
+    join_ensemble($unchanged, $ensemble);
+    join_ensemble($changed, $ensemble);
+    $first = make_user(UserRole::Moderator);
+    $second = make_user(UserRole::Moderator);
+    $url = route('attendance.register.store', ['ensemble' => $ensemble->slug, 'termDate' => $termDate->id]);
+
+    $this->actingAs($first)->post($url, [
+        'status' => [$unchanged->id => RegisterStatus::Present->value, $changed->id => RegisterStatus::Present->value],
+        'notes' => [$unchanged->id => 'On time'],
+    ]);
+    $this->actingAs($second)->post($url, [
+        'status' => [$unchanged->id => RegisterStatus::Present->value, $changed->id => RegisterStatus::Late->value],
+        'notes' => [$unchanged->id => 'On time'],
+    ]);
+
+    expect(RegisterEntry::where('user_id', $unchanged->id)->first()->marked_by_user_id)->toBe($first->id)
+        ->and(RegisterEntry::where('user_id', $changed->id)->first()->marked_by_user_id)->toBe($second->id);
+
+    $this->actingAs($second)->post($url, [
+        'status' => [$unchanged->id => RegisterStatus::Present->value],
+        'notes' => [$unchanged->id => 'Left early'],
+    ]);
+
+    expect(RegisterEntry::where('user_id', $unchanged->id)->first()->marked_by_user_id)->toBe($second->id);
+});

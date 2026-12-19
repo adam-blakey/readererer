@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\User;
 
 beforeEach(fn () => $this->withSession(['auth.password_confirmed_at' => 0]));
 
@@ -78,6 +79,21 @@ test('erasing a user asks for the password', function () {
     expect($user->fresh()->username)->not->toBe("erased-{$user->id}");
 });
 
+test('creating or archiving a user asks for the password', function () {
+    $user = make_user();
+    $moderator = make_user(UserRole::Moderator);
+
+    $this->actingAs($moderator)
+        ->post(route('users.store'), ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'role' => UserRole::Member->value])
+        ->assertRedirect(route('password.confirm'));
+    $this->actingAs($moderator)
+        ->delete(route('users.destroy', $user))
+        ->assertRedirect(route('password.confirm'));
+
+    expect(User::where('first_name', 'Ada')->exists())->toBeFalse()
+        ->and($user->fresh()->trashed())->toBeFalse();
+});
+
 function submit_confirm_password_form($test, string $password)
 {
     $document = new DOMDocument;
@@ -140,11 +156,11 @@ test('a wrong password does not save the change', function () {
     expect($user->fresh()->email)->toBe($email);
 });
 
-test('the confirm page sends a forgotten password to the change password page', function () {
+test('the confirm page sends a forgotten password to the reset link page, not the change password page', function () {
     $this->actingAs(make_user(UserRole::Admin))
         ->get(route('password.confirm'))
-        ->assertSee('href="'.route('password.edit').'"', false)
-        ->assertDontSee('href="'.route('password.request').'"', false);
+        ->assertSee('href="'.route('password.request').'">'.__('Forgotten it? Email yourself a reset link'), false)
+        ->assertDontSee(__('I forgot password'));
 });
 
 test('an admin with no email confirms with their own password, not a shared login\'s', function () {

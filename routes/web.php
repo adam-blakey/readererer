@@ -205,7 +205,9 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->name('users.restore')->withTrashed()->can('restore', 'user');
     Route::resource('users', UserController::class)->withTrashed(['show'])
-        ->middlewareFor(['edit', 'update'], ConfirmPasswordForSensitiveChanges::class.':manage');
+        ->middlewareFor(['edit', 'update'], ConfirmPasswordForSensitiveChanges::class.':manage')
+        ->middlewareFor('store', ConfirmPasswordForSensitiveChanges::class)
+        ->middlewareFor('destroy', ConfirmPasswordForSensitiveChanges::class.':delete');
     Route::delete('/users/{user}/erase', [UserController::class, 'erase'])->name('users.erase')->withTrashed()->can('erase', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::get('/users/{user}/email', [UserController::class, 'confirmEmail'])->name('users.email.confirm')->middleware('signed')->can('update', 'user');
     Route::post('/users/{user}/password-reset-link', [UserController::class, 'sendPasswordResetLink'])->name('users.password-reset-link')->middleware('throttle:10,1,send-emails')->can('resetPassword', 'user');

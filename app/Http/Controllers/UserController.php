@@ -198,10 +198,14 @@ class UserController extends Controller
             $status = __('We have emailed a link to :email. Your email address will change once you open it.', ['email' => $email]);
         }
 
+        $old_email = $user->email;
         $user->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $user->update(Arr::except($attributes, ['image', 'remove_image']));
+        if ($request->user()->isNot($user) && filled($old_email) && mb_strtolower($old_email) !== mb_strtolower((string) $user->email)) {
+            Notification::route('mail', $old_email)->notify(new EmailChange($user, (string) $user->email, changed: true));
+        }
         if (config('app.readererer_setup_groups') && $changes_setup_groups) {
-            $user->setup_groups()->sync($setup_group_ids);
+            $user->setup_groups()->sync([...$setup_group_ids, ...$user->setup_groups()->onlyTrashed()->pluck('setup_groups.id')]);
         }
 
         $user->save();
@@ -215,6 +219,10 @@ class UserController extends Controller
 
     public function confirmEmail(Request $request, User $user): RedirectResponse
     {
+        if ((string) $request->query('from') !== (string) $user->email) {
+            return to_route('users.show', $user)->withErrors(['email' => __('This link has already been used or your email address has changed since it was sent.')]);
+        }
+
         $validator = Validator::make($request->only('email'), ['email' => ['required', 'email', 'max:255', new UniqueEmail($user)]]);
 
         if ($validator->fails()) {

@@ -95,16 +95,16 @@ test('the health check command records the site as up', function () {
         ->toMatchArray(['status' => 'up', 'error' => null, 'http_status' => 200]);
 });
 
-test('the health check command accepts any status below 400 and logs it', function () {
+test('the health check command counts a redirect as down', function () {
     Http::fake([route('health') => Http::response('', 302)]);
     Log::spy();
 
     $this->artisan('health:check')->assertSuccessful();
     Pulse::ingest();
 
-    Log::shouldHaveReceived('info')->once()->withArgs(fn ($message, $context) => $context['http_status'] === 302);
+    Log::shouldHaveReceived('error')->once()->withArgs(fn ($message, $context) => $context['error'] === 'HTTP 302');
     expect(json_decode(Pulse::values('health_check', ['latest'])->first()->value, true))
-        ->toMatchArray(['status' => 'up', 'http_status' => 302]);
+        ->toMatchArray(['status' => 'down', 'error' => 'HTTP 302', 'http_status' => 302]);
 });
 
 test('the health check command logs a failure', function () {

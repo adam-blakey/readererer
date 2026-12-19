@@ -42,6 +42,16 @@
 					</p>
 				@endif
 
+				@unless ($enabled)
+					<div class="mb-3">
+						<label class="form-label" for="password">
+							{{ __('Password') }}
+							<span class="form-label-description"><x-forms.forgotten-password /></span>
+						</label>
+						<input autocomplete="current-password" class="form-control" id="password" name="password" required type="password">
+						<x-forms.input-error :messages="$errors->get('password')" />
+					</div>
+				@endunless
 				<div class="mb-3">
 					<label class="form-label" for="code">{{ __('Code') }}</label>
 					<input autocomplete="one-time-code" class="form-control" id="code" name="code" required type="text">

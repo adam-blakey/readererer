@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\Location;
+use App\Models\User;
 
 test('an index page filters by every word of its search', function () {
     make_user(UserRole::Member, ['first_name' => 'Ada', 'last_name' => 'Lovelace']);
@@ -69,4 +70,26 @@ test('members find only the users and ensembles they may open', function () {
     $this->actingAs($member)->get(route('search', ['q' => 'zed']))
         ->assertSee('<h3 class="card-title">Users</h3>', false)
         ->assertDontSee('Zed Other');
+});
+
+test('global search finds the one match a member may view among many they may not', function () {
+    User::factory()->count(60)->create(['first_name' => 'Zed', 'role' => UserRole::Member]);
+    $member = make_user(UserRole::Member, ['first_name' => 'Zed', 'last_name' => 'Mine', 'email' => 'zzzz.mine@example.com']);
+
+    $this->actingAs($member)
+        ->get(route('search', ['q' => 'zed']))
+        ->assertOk()
+        ->assertDontSee('No results found.')
+        ->assertSee(route('users.show', $member));
+});
+
+test('the ensemble page shows editing buttons only to those who may update it', function () {
+    $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true]);
+    $edit = route('ensembles.edit', $ensemble);
+
+    $this->actingAs(make_user(UserRole::Moderator))->get(route('ensembles.show', $ensemble))
+        ->assertOk()->assertDontSee($edit)->assertDontSee(route('ensembles.seating-plan.show', $ensemble));
+
+    $this->actingAs(make_user(UserRole::Admin))->get(route('ensembles.show', $ensemble))
+        ->assertOk()->assertSee($edit)->assertSee(route('ensembles.seating-plan.show', $ensemble));
 });

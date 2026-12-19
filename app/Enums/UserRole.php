@@ -14,10 +14,10 @@ enum UserRole: int
 
     public const array GOOGLE_REGISTRATION_ROLES = [self::Guest, self::Member];
 
-    /** @return list<self> Shared ensemble logins are only made with their ensemble, so no one can assign that role. */
+    /** @return list<self> Shared ensemble logins are only made with their ensemble, so no one can assign that role. Only admins can make someone a moderator or admin. */
     public static function assignableBy(User $user): array
     {
-        return array_values(array_filter(self::cases(), fn (self $role) => $role !== self::Ensemble && $role->value <= $user->role->value));
+        return array_values(array_filter(self::cases(), fn (self $role) => $role !== self::Ensemble && ($user->role === self::Admin || $role->value < self::Moderator->value)));
     }
 
     public function label(): string
