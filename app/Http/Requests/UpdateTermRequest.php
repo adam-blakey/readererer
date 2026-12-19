@@ -25,16 +25,27 @@ class UpdateTermRequest extends FormRequest
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {
-        $single = single_ensemble();
-
         return [
             'name' => 'required|string|max:255',
             'slug' => ['required', 'string', 'max:255', Rule::unique('terms', 'slug')->ignore($this->term)],
             'location_id' => 'nullable|integer|exists:locations,id',
             'hidden' => 'sometimes|boolean',
 
-            'term_dates' => 'required|array',
-            'term_dates.*.id' => ['nullable', 'integer', Rule::exists('term_dates', 'id')->where('term_id', $this->term->id)->whereNull('deleted_at')],
+            ...self::termDateRules(['nullable', 'integer', Rule::exists('term_dates', 'id')->where('term_id', $this->term->id)->whereNull('deleted_at')]),
+        ];
+    }
+
+    /**
+     * Rules for the posted dates: a row marked deleted is only checked for its id, so a half-filled removed row cannot block the save.
+     *
+     * @param  array<mixed>  $idRules
+     * @return array<string, mixed>
+     */
+    public static function termDateRules(array $idRules): array
+    {
+        $single = single_ensemble();
+
+        $rules = [
             'term_dates.*.name' => 'nullable|string|max:255',
             'term_dates.*.start_datetime' => 'required|date',
             'term_dates.*.end_datetime' => 'required|date|after_or_equal:term_dates.*.start_datetime',
@@ -57,6 +68,15 @@ class UpdateTermRequest extends FormRequest
             'term_dates.*.rehearsal_start_time' => 'nullable|date_format:H:i|required_with:term_dates.*.rehearsal_end_time',
             'term_dates.*.rehearsal_end_time' => 'nullable|date_format:H:i|after:term_dates.*.rehearsal_start_time',
         ];
+
+        $rules = array_map(fn ($rule) => ['exclude_if:term_dates.*.deleted,1', ...(is_string($rule) ? explode('|', $rule) : $rule)], $rules);
+
+        return [
+            'term_dates' => 'nullable|array',
+            'term_dates.*.id' => $idRules,
+            'term_dates.*.deleted' => 'sometimes|boolean',
+            ...$rules,
+        ];
     }
 
     public function messages(): array
@@ -73,7 +93,6 @@ class UpdateTermRequest extends FormRequest
     public static function termDateMessages(): array
     {
         return [
-            'term_dates.required' => __('A term needs at least one date.'),
             'term_dates.*.id.prohibited' => __('A new term cannot update an existing date.'),
             'term_dates.*.id.exists' => __('A date does not belong to this term.'),
             'term_dates.*.end_datetime.after_or_equal' => __('A date must end on or after its start.'),
