@@ -10,7 +10,6 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Once;
 
 function populate_ensemble(Ensemble $ensemble, Term $term, int $members): void
 {
@@ -44,7 +43,6 @@ function populate_ensemble(Ensemble $ensemble, Term $term, int $members): void
 function count_queries(string $url): int
 {
     $admin = make_user(UserRole::Admin);
-    Once::flush();
     DB::flushQueryLog();
     DB::enableQueryLog();
     test()->actingAs($admin)->get($url)->assertOk();

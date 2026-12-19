@@ -71,7 +71,8 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if (($user_->role === UserRole::Admin && once(static fn () => User::where('role', UserRole::Admin)->count()) <= 1) || $user->is($user_)) {
+        // Only a live admin other than the target can archive an admin, so the last one can never be archived.
+        if ($user->is($user_) || $user->trashed()) {
             return Response::deny();
         }
 
