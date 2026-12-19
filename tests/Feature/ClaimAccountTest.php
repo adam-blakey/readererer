@@ -26,7 +26,7 @@ test('the ensemble login is invited to set up an account on the home page and da
     $this->actingAs(make_user())->get('/')->assertDontSee(route('claim-account.index'));
 });
 
-test('the page lists the ensemble members with claim buttons or usernames', function () {
+test('the page lists the ensemble members with claim buttons or the reason they cannot be claimed, never their usernames', function () {
     $new = claimable_member($this->ensemble, ['first_name' => 'Newbie']);
     $set_up = claimable_member($this->ensemble, ['first_name' => 'Settled', 'username' => 'settled.user', 'last_login_at' => now()]);
     $outsider = make_user(UserRole::Member, ['first_name' => 'Outsider']);
@@ -35,12 +35,44 @@ test('the page lists the ensemble members with claim buttons or usernames', func
         ->assertOk()
         ->assertSee('Newbie')
         ->assertSee(route('claim-account.store', $new))
+        ->assertDontSee($new->username)
         ->assertSee('Settled')
-        ->assertSee('settled.user')
+        ->assertSee('Already set up. Log in with your own details.')
+        ->assertDontSee('settled.user')
         ->assertDontSee(route('claim-account.store', $set_up))
         ->assertDontSee('Outsider');
 
     $this->actingAs(make_user())->get('/claim-account')->assertForbidden();
+});
+
+test('the page searches names only, not usernames or email addresses', function () {
+    claimable_member($this->ensemble, ['first_name' => 'Newbie', 'username' => 'hidden.handle', 'email' => 'hidden@example.com']);
+
+    $this->actingAs($this->login)->get('/claim-account?search=Newbie')->assertSee('Newbie');
+    $this->actingAs($this->login)->get('/claim-account?search=hidden')->assertDontSee('Newbie');
+});
+
+test('moderators and above with no email address cannot be claimed and the page says why', function () {
+    Notification::fake();
+    $member = make_user(UserRole::Member, ['first_name' => 'Plain', 'email' => null]);
+    $moderator = make_user(UserRole::Moderator, ['first_name' => 'Chair', 'email' => null]);
+    $admin = make_user(UserRole::Admin, ['first_name' => 'Boss', 'email' => 'boss@example.com']);
+    foreach ([$member, $moderator, $admin] as $user) {
+        join_ensemble_without_instrument($user, $this->ensemble);
+    }
+
+    $this->actingAs($this->login)->get('/claim-account')
+        ->assertSee(route('claim-account.store', $member))
+        ->assertDontSee(route('claim-account.store', $moderator))
+        ->assertSee('No email address saved. Ask an admin to add one.')
+        ->assertSee(route('claim-account.store', $admin));
+
+    $this->actingAs($this->login)->post(route('claim-account.store', $moderator), ['email' => 'takeover@example.com'])->assertForbidden();
+    expect($moderator->fresh()->email)->toBeNull();
+
+    $this->actingAs($this->login)->post(route('claim-account.store', $admin))->assertSessionHas('status');
+    Notification::assertSentTo($admin, EmailLink::class);
+    Notification::assertNotSentTo($moderator, EmailLink::class);
 });
 
 test('claiming emails a login link and makes the member choose a password', function () {

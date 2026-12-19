@@ -13,11 +13,11 @@ use Illuminate\Support\Str;
 trait Searchable
 {
     #[Scope]
-    protected function search(Builder $query, ?string $search): void
+    protected function search(Builder $query, ?string $search, ?array $columns = null): void
     {
         foreach (preg_split('/\s+/', trim((string) $search), -1, PREG_SPLIT_NO_EMPTY) as $word) {
-            $query->where(function (Builder $query) use ($word) {
-                foreach ($this->searchable as $column) {
+            $query->where(function (Builder $query) use ($word, $columns) {
+                foreach ($columns ?? $this->searchable as $column) {
                     str_contains($column, '.')
                         ? $query->orWhereRelation(Str::beforeLast($column, '.'), fn (Builder $query) => $query->whereLike(Str::afterLast($column, '.'), "%{$word}%"))
                         : $query->orWhereLike($query->qualifyColumn($column), "%{$word}%");

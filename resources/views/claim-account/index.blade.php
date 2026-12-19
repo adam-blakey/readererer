@@ -8,7 +8,7 @@
 				<div class="card-header">
 					<div>
 						<h2 class="mb-0 card-title">{{ __('Find yourself') }}</h2>
-						<div class="text-secondary">{{ __('Claim your account and we will email you a login link. Members who have already set up their account can log in with the username shown.') }}</div>
+						<div class="text-secondary">{{ __('Find your name and select Claim. We will email you a link to log in and choose a password.') }}</div>
 					</div>
 				</div>
 				<form method="GET" action="{{ url()->current() }}" class="card-body border-bottom py-3">
@@ -29,9 +29,9 @@
 									<td>{{ $user->first_name }}</td>
 									<td>{{ $user->last_name }}</td>
 									<td class="text-nowrap">
-										@if ($user->last_login_at)
-											<button type="button" class="btn btn-sm" disabled>{{ __('Claimed') }}</button>
-											<span class="ms-2 text-secondary">{{ $user->username }}</span>
+										@php($claim = Gate::inspect('claim', $user))
+										@if ($claim->denied())
+											<span class="text-secondary">{{ $claim->message() }}</span>
 										@elseif (blank($user->email))
 											<form method="POST" action="{{ route('claim-account.store', $user) }}" class="d-flex gap-2" data-confirm="{{ __('Email a login link to this address for :name?', ['name' => $user->name]) }}">
 												@csrf

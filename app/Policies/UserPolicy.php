@@ -130,14 +130,21 @@ class UserPolicy
 
     public function claim(User $user, User $user_)
     {
-        if ($user->role === UserRole::Ensemble
-            && $user_->role !== UserRole::Ensemble
-            && $user_->last_login_at === null
-            && $user_->ensembles->pluck('id')->intersect($user->ensembles->pluck('id'))->isNotEmpty()) {
-            return Response::allow();
+        if ($user->role !== UserRole::Ensemble
+            || $user_->role === UserRole::Ensemble
+            || $user_->ensembles->pluck('id')->intersect($user->ensembles->pluck('id'))->isEmpty()) {
+            return Response::deny();
         }
 
-        return Response::deny();
+        if ($user_->last_login_at !== null) {
+            return Response::deny(__('Already set up. Log in with your own details.'));
+        }
+
+        if (blank($user_->email) && $user_->role->value > UserRole::Member->value) {
+            return Response::deny(__('No email address saved. Ask an admin to add one.'));
+        }
+
+        return Response::allow();
     }
 
     private function isOwnMemberAccount(User $user, User $user_): bool

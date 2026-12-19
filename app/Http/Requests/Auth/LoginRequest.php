@@ -38,6 +38,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->ipThrottleKey());
 
             if ($key = $this->accountThrottleKey()) {
+                $this->ensureIsNotRateLimited([$key => 50]);
                 RateLimiter::hit($key, 3600);
             }
 
@@ -73,7 +74,7 @@ class LoginRequest extends FormRequest
         return $ids->count() === 1 ? $ids->first() : null;
     }
 
-    // Failures against one account from any address, whether the username or the email was typed. The hourly window is long and the cap high so an attacker cannot easily lock a member out.
+    // Failures against one account from any address, whether the username or the email was typed. Only wrong passwords are refused once it is hit, so a spray cannot lock the member out.
     public function accountThrottleKey(): ?string
     {
         $id = User::where('username', $this->string('username'))->value('id')
@@ -82,16 +83,14 @@ class LoginRequest extends FormRequest
         return $id ? 'login-failures|user|'.$id : null;
     }
 
-    /** @throws ValidationException */
-    public function ensureIsNotRateLimited(): void
+    /**
+     * @param  array<string, int>|null  $limits
+     *
+     * @throws ValidationException
+     */
+    public function ensureIsNotRateLimited(?array $limits = null): void
     {
-        $limits = [$this->throttleKey() => 5, $this->ipThrottleKey() => 20];
-
-        if ($account_key = $this->accountThrottleKey()) {
-            $limits[$account_key] = 50;
-        }
-
-        $key = collect($limits)
+        $key = collect($limits ?? [$this->throttleKey() => 5, $this->ipThrottleKey() => 20])
             ->search(fn (int $max_attempts, string $key) => RateLimiter::tooManyAttempts($key, $max_attempts));
 
         if ($key === false) {
