@@ -115,7 +115,11 @@ test('members with no email address claim by entering one', function () {
     expect($member->fresh()->email)->toBe('mine@example.com');
     Notification::assertSentTo($member, EmailLink::class);
 
-    $this->actingAs($this->login)->get('/claim-account')->assertSee(route('claim-account.store', $other))->assertDontSee('name="email"', false);
+    $this->actingAs($this->login)->get('/claim-account')
+        ->assertSee(route('claim-account.store', $other))
+        ->assertDontSee('name="email"', false)
+        ->assertSee('We will email a login link to the address we already have.')
+        ->assertDontSee('stored@example.com');
     $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com'])->assertSessionHas('status');
     expect($other->fresh()->email)->toBe('stored@example.com');
     Notification::assertSentTo($other, EmailLink::class);

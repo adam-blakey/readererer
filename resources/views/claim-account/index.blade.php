@@ -39,9 +39,10 @@
 												<button type="submit" class="btn btn-primary btn-sm">{{ __('Claim') }}</button>
 											</form>
 										@else
-											<form method="POST" action="{{ route('claim-account.store', $user) }}" data-confirm="{{ __('Email a login link to :name?', ['name' => $user->name]) }}">
+											<form method="POST" action="{{ route('claim-account.store', $user) }}" class="d-flex align-items-center gap-2" data-confirm="{{ __('Email a login link to :name?', ['name' => $user->name]) }}">
 												@csrf
 												<button type="submit" class="btn btn-primary btn-sm">{{ __('Claim') }}</button>
+												<span class="text-secondary">{{ __('We will email a login link to the address we already have.') }}</span>
 											</form>
 										@endif
 									</td>
