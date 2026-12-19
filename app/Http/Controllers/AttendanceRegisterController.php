@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\RegisterStatus;
+use App\Features\DueRegisters;
 use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
@@ -15,6 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Laravel\Pennant\Feature;
 
 class AttendanceRegisterController extends Controller
 {
@@ -37,6 +39,7 @@ class AttendanceRegisterController extends Controller
             'term_dates' => $term_dates,
             'ensembles' => $ensembles,
             'past' => $past,
+            'registers_due' => Feature::active(DueRegisters::class) && ! $past ? TermDate::registersDueFor($request->user()) : collect(),
             'page_name' => __('Upcoming rehearsals'),
         ]);
     }
@@ -101,11 +104,13 @@ class AttendanceRegisterController extends Controller
                 continue;
             }
 
-            RegisterEntry::updateOrCreate($keys, [
-                'status' => $status,
-                'notes' => $note,
-                'marked_by_user_id' => Auth::id(),
-            ]);
+            $entry = RegisterEntry::firstOrNew($keys);
+
+            if ($entry->exists && $entry->status === $status && $entry->notes === $note) {
+                continue;
+            }
+
+            $entry->fill(['status' => $status, 'notes' => $note, 'marked_by_user_id' => Auth::id()])->save();
         }
 
         return redirect()

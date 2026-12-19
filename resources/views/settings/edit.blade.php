@@ -31,6 +31,11 @@
 		'follow_up' => __('Email the admins about changes'),
 		'lock' => __('Lock the poll for members'),
 	];
+	$concert_reminder_modes = [
+		'same' => __('Same as rehearsals'),
+		'off' => __('Off'),
+		'custom' => __('Custom'),
+	];
 	$two_factor = [
 		'off' => __('Optional'),
 		'encourage' => __('Encourage'),
@@ -143,9 +148,24 @@
 						@endforeach
 
 						<h2 class="mt-4 mb-3">{{ __('Reminders') }}</h2>
-						@foreach (['reminder' => [__('Time before a date to send reminders'), __('Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty to send them only by hand.')], 'concert_reminder' => [__('Time before a concert to send reminders'), __('Concerts use this instead when it is set. Leave empty to use the same time as rehearsals.')]] as $key => [$label, $hint])
+						@php($concert_reminders = old('concert_reminders', config('app.readererer_concert_reminders')))
+						@foreach (['reminder' => [__('Time before a date to send reminders'), __('Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.')], 'concert_reminder' => [__('Time before a concert to send reminders'), __('Sends the same reminders for concerts this long before each one.')]] as $key => [$label, $hint])
+							@if ($key === 'concert_reminder')
+								<div class="mb-3">
+									<label class="form-label required" for="concert_reminders">{{ __('Reminders for concerts') }}</label>
+									<select class="form-select @error('concert_reminders') is-invalid @enderror" id="concert_reminders" name="concert_reminders" required>
+										@foreach ($concert_reminder_modes as $value => $label_text)
+											<option value="{{ $value }}" @selected($concert_reminders === $value)>{{ $label_text }}</option>
+										@endforeach
+									</select>
+									<div class="form-hint">{{ __('Concerts can be reminded at the same time as rehearsals, not at all, or at a time of their own.') }}</div>
+									@error('concert_reminders')
+										<x-forms.input-error :messages="$message" />
+									@enderror
+								</div>
+							@endif
 							@php($minutes = (int) config('app.readererer_'.$key.'_minutes'))
-							<div class="mb-3">
+							<div class="mb-3" @if ($key === 'concert_reminder') data-show-when="concert_reminders" data-show-values="custom" @if ($concert_reminders !== 'custom') hidden @endif @endif>
 								<label class="form-label" for="{{ $key }}_hours">{{ $label }}</label>
 								<div class="input-group">
 									<input class="form-control @error($key.'_hours') is-invalid @enderror" id="{{ $key }}_hours" max="720" min="0" name="{{ $key }}_hours" type="number" value="{{ old($key.'_hours', intdiv($minutes, 60) ?: '') }}">

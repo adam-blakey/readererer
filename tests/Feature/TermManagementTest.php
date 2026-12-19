@@ -122,6 +122,7 @@ test('updating a term syncs its term dates', function () {
                 'start_datetime' => '2026-02-02 19:00:00',
                 'end_datetime' => '2026-02-02 21:00:00',
             ],
+            ['id' => $removed->id, 'deleted' => '1'],
         ],
     ]);
 
@@ -154,6 +155,7 @@ test('updating a term syncs each date\'s concert ensembles, and none makes it a 
                 'id' => $becomesRehearsal->id,
                 'start_datetime' => '2026-03-27 19:30:00',
                 'end_datetime' => '2026-03-27 22:00:00',
+                'ensemble_ids' => [],
             ],
         ],
     ])->assertRedirect(route('terms.show', $term));
@@ -181,7 +183,7 @@ test('the same ensemble can play concerts on several dates in a term', function 
         ->and($second->concert_ensembles()->pluck('ensembles.id')->all())->toBe([$wind->id]);
 });
 
-test('updating a term with no term dates removes them all', function () {
+test('updating a term without term dates keeps its dates', function () {
     $term = Term::factory()->create();
     TermDate::forceCreate([
         'term_id' => $term->id,
@@ -192,9 +194,152 @@ test('updating a term with no term dates removes them all', function () {
     $this->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), [
         'name' => $term->name,
         'slug' => $term->slug,
-    ]);
+    ])->assertSessionHasNoErrors();
+
+    expect($term->fresh()->term_dates)->toHaveCount(1);
+});
+
+test('a date is deleted only when its row is marked deleted', function () {
+    $term = Term::factory()->create();
+    $kept = make_term_date($term);
+    $left = make_term_date($term);
+    $removed = make_term_date($term);
+
+    $this->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), [
+        'name' => $term->name,
+        'slug' => $term->slug,
+        'term_dates' => [
+            ['id' => $kept->id, 'start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'],
+            ['id' => $removed->id, 'deleted' => '1'],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    expect($term->term_dates()->pluck('id')->all())->toBe([$kept->id, $left->id])
+        ->and($kept->fresh()->start_datetime->format('Y-m-d'))->toBe('2026-03-20');
+});
+
+test('every date can be removed with the deleted flag, leaving a term with none', function () {
+    $term = Term::factory()->create();
+    $dates = [make_term_date($term), make_term_date($term)];
+
+    $this->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), [
+        'name' => $term->name,
+        'slug' => $term->slug,
+        'term_dates' => array_map(fn ($date) => ['id' => $date->id, 'deleted' => '1'], $dates),
+    ])->assertSessionHasNoErrors();
 
     expect($term->fresh()->term_dates)->toHaveCount(0);
+});
+
+test('a deleted row with invalid fields still saves, and one for another term deletes nothing', function () {
+    $term = Term::factory()->create(['slug' => 'this-term']);
+    $removed = make_term_date($term);
+    $foreign = make_term_date(Term::factory()->create(['slug' => 'other-term']));
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [
+        ['id' => $removed->id, 'deleted' => '1', 'start_datetime' => '', 'end_datetime' => 'nonsense', 'type' => 'party'],
+    ]])->assertSessionHasNoErrors();
+    expect($term->term_dates()->count())->toBe(0);
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [
+        ['id' => $foreign->id, 'deleted' => '1'],
+    ]])->assertSessionHasErrors('term_dates.0.id');
+    expect($foreign->fresh())->not->toBeNull();
+});
+
+test('a new row that was removed before saving is ignored', function () {
+    $this->actingAs(make_user(UserRole::Admin))->post(route('terms.store'), ['name' => 'Spring', 'slug' => 'spring', 'term_dates' => [
+        ['deleted' => '1'],
+        ['start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'],
+    ]])->assertSessionHasNoErrors();
+
+    expect(Term::firstWhere('slug', 'spring')->term_dates)->toHaveCount(1);
+});
+
+test('a date that is left out of an update keeps its concert ensembles, and an empty list clears them', function () {
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $concert = make_term_date($term, $ensemble);
+    $row = ['id' => $concert->id, 'start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'];
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [$row]])->assertSessionHasNoErrors();
+    expect($concert->fresh()->is_concert)->toBeTrue();
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [$row + ['type' => 'rehearsal']]])->assertSessionHasNoErrors();
+    expect($concert->fresh()->is_concert)->toBeFalse();
+});
+
+test('a term date must end on or after its start', function () {
+    $term = Term::factory()->create();
+    $admin = make_user(UserRole::Admin);
+    $dates = fn (string $end) => [['start_datetime' => '2026-01-05 19:00:00', 'end_datetime' => $end]];
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => $dates('2026-01-05 18:00:00')])
+        ->assertSessionHasErrors(['term_dates.0.end_datetime' => 'A date must end on or after its start.']);
+    $this->actingAs($admin)->post(route('terms.store'), ['name' => 'Spring', 'slug' => 'spring', 'term_dates' => $dates('2026-01-05 18:00:00')])
+        ->assertSessionHasErrors('term_dates.0.end_datetime');
+    expect(Term::where('slug', 'spring')->exists())->toBeFalse();
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => $dates('2026-01-05 19:00:00')])
+        ->assertSessionHasNoErrors();
+});
+
+test('a date posted as separate date and time inputs is checked against its start', function () {
+    $term = Term::factory()->create();
+    $row = fn (string $endTime) => [[
+        'start_datetime' => ['date' => '2026-01-05', 'time' => '19:00'],
+        'end_datetime' => ['date' => '2026-01-05', 'time' => $endTime],
+    ]];
+
+    $this->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => $row('18:00')])
+        ->assertSessionHasErrors('term_dates.0.end_datetime');
+    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => $row('21:00')])
+        ->assertSessionHasNoErrors();
+});
+
+test('a term date id must belong to the term being edited', function () {
+    $term = Term::factory()->create(['slug' => 'this-term']);
+    $own = make_term_date($term);
+    $archived = make_term_date($term);
+    $archived->delete();
+    $foreign = make_term_date(Term::factory()->create(['slug' => 'other-term']));
+    $admin = make_user(UserRole::Admin);
+    $row = fn (int $id) => ['id' => $id, 'start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'];
+
+    foreach ([$foreign->id, $archived->id, 999999] as $id) {
+        $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [$row($id)]])
+            ->assertSessionHasErrors(['term_dates.0.id' => 'A date does not belong to this term.']);
+    }
+    expect($foreign->fresh()->start_datetime->format('Y-m-d'))->not->toBe('2026-03-20');
+
+    $this->actingAs($admin)->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [$row($own->id)]])
+        ->assertSessionHasNoErrors();
+});
+
+test('a term can be created with no dates but cannot name existing ones', function () {
+    $existing = make_term_date(Term::factory()->create(['slug' => 'other-term']));
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->post(route('terms.store'), ['name' => 'Summer', 'slug' => 'summer'])->assertSessionHasNoErrors();
+    expect(Term::firstWhere('slug', 'summer')->term_dates)->toHaveCount(0);
+
+    $this->actingAs($admin)->post(route('terms.store'), ['name' => 'Spring', 'slug' => 'spring', 'term_dates' => [
+        ['id' => $existing->id, 'start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'],
+    ]])->assertSessionHasErrors('term_dates.0.id');
+    expect(Term::where('slug', 'spring')->exists())->toBeFalse();
+});
+
+test('term date errors name the field readably', function () {
+    $term = Term::factory()->create();
+
+    $this->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => [
+        ['start_datetime' => 'nonsense', 'end_datetime' => '2026-03-20 22:00:00', 'rehearsal_start_time' => '20:00', 'rehearsal_end_time' => '19:00'],
+    ]]);
+
+    $messages = session('errors')->all();
+    expect(implode(' ', $messages))->toContain('start')->toContain('rehearsal end')->not->toContain('term_dates');
 });
 
 test('updating a term rejects term dates with missing or invalid fields', function () {
@@ -445,7 +590,9 @@ test('a term cannot be renamed to another term\'s slug but may keep its own', fu
     expect($term->fresh()->slug)->toBe('spring-2027');
 
     $this->actingAs($admin)
-        ->patch(route('terms.update', $term), ['name' => 'Spring', 'slug' => 'spring-2027'])
+        ->patch(route('terms.update', $term), ['name' => 'Spring', 'slug' => 'spring-2027', 'term_dates' => [
+            ['start_datetime' => '2026-03-20 19:30:00', 'end_datetime' => '2026-03-20 22:00:00'],
+        ]])
         ->assertSessionHasNoErrors();
 });
 
@@ -495,4 +642,17 @@ test('the migration archives live dates of archived terms so restoring the term 
 
     $term->fresh()->restore();
     expect(TermDate::find($hanging->id))->not->toBeNull();
+});
+
+test('the term form keeps a removed date marked removed when it is shown again after an error', function () {
+    $term = Term::factory()->create();
+    $date = make_term_date($term);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->withSession(['_old_input' => ['name' => $term->name, 'term_dates' => [['id' => $date->id, 'deleted' => '1']]]])
+        ->get(route('terms.edit', $term))
+        ->assertOk()
+        ->assertSee('data-removed="1"', false)
+        ->assertSee('name="term_dates[0][deleted]"', false)
+        ->assertSee($date->start_datetime->format('Y-m-d'), false);
 });

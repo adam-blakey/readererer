@@ -29,7 +29,7 @@ class CheckHealth extends Command
                 ]))
                 ->get($url);
             $httpStatus = $response->status();
-            $error = $httpStatus < 400 ? null : 'HTTP '.$httpStatus;
+            $error = $httpStatus === 200 ? null : 'HTTP '.$httpStatus;
         } catch (Throwable $e) {
             $error = redact_personal_data($e->getMessage());
         }

@@ -54,6 +54,7 @@
                     </div>
 
                     <div class="card-body">
+                        <x-forms.error-summary />
                         <div class="card mb-3 seating-row" data-row="unassigned">
                             <div class="card-header">
                                 <h2 class="card-title">{{ __('Unassigned') }}</h2>

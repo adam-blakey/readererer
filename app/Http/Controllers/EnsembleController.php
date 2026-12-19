@@ -84,11 +84,14 @@ class EnsembleController extends Controller
         $ensemble->name = $request->validated('name');
         $ensemble->short_name = $request->validated('short_name');
         $ensemble->slug = $request->validated('slug');
-        $ensemble->seating_plan_enabled = $request->boolean('seating_plan_enabled');
+        $ensemble->seating_plan_enabled = $request->boolean('seating_plan_enabled', $ensemble->seating_plan_enabled);
         $ensemble->show = $request->boolean('show', $ensemble->show);
         $ensemble->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $ensemble->save();
-        $ensemble->admins()->sync($request->validated('admins') ?? []);
+
+        if ($request->has('admins')) {
+            $ensemble->admins()->sync([...array_filter($request->validated('admins') ?? []), ...$ensemble->admins()->onlyTrashed()->pluck('users.id')]);
+        }
 
         return to_route('ensembles.show', $ensemble)->with('status', __('Changes saved.'));
     }
@@ -139,11 +142,15 @@ class EnsembleController extends Controller
     public function addMember(Ensemble $ensemble)
     {
         $validated = request()->validate([
-            'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
+            'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)->whereNull('deleted_at')],
             'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => 'nullable|string|max:10',
-            'seat_column' => 'nullable|string|max:10',
+            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
+            'seat_column' => ['nullable', 'integer', 'min:1'],
         ]);
+
+        if ($ensemble->users()->where('users.id', $validated['user_id'])->exists()) {
+            return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
+        }
 
         $seat = $ensemble->seating_plan_enabled
             ? ['seat_row' => $validated['seat_row'] ?? null, 'seat_column' => $validated['seat_column'] ?? null]

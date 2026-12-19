@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Nightwatch\Core as Nightwatch;
 use Laravel\Nightwatch\Facades\Nightwatch as NightwatchFacade;
 use Laravel\Pennant\Feature;
@@ -59,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
     {
         GeneralSettings::applyToConfig();
         DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
+        Password::defaults(fn () => Password::min(12)->uncompromised());
         $this->optimizes(optimize: 'cloudflare:refresh-ips', key: 'cloudflare');
 
         if (config('nightwatch.base_url')) {

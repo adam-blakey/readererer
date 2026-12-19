@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Settings\GeneralSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateSettingsRequest extends FormRequest
 {
@@ -54,6 +55,7 @@ class UpdateSettingsRequest extends FormRequest
             'backup_password' => ['nullable', 'string', 'min:12', 'max:255', Rule::requiredIf(fn () => $this->boolean('backups') && blank(config('backup.backup.password')))],
             'reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
+            'concert_reminders' => ['required', Rule::in(GeneralSettings::CONCERT_REMINDERS)],
             'concert_reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'concert_reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
             'after_reminders' => ['required', Rule::in(GeneralSettings::AFTER_REMINDERS)],
@@ -71,6 +73,15 @@ class UpdateSettingsRequest extends FormRequest
             'google_register_domain' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i', Rule::notIn(self::PUBLIC_EMAIL_DOMAINS), 'required_with:google_register_role'],
             'google_register_role' => ['nullable', Rule::enum(UserRole::class)->only(UserRole::GOOGLE_REGISTRATION_ROLES), 'required_with:google_register_domain'],
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($this->input('concert_reminders') === 'custom' && (int) $this->input('concert_reminder_hours') * 60 + (int) $this->input('concert_reminder_minutes') < 1) {
+                $validator->errors()->add('concert_reminder_hours', __('Enter how long before a concert to send reminders.'));
+            }
+        }];
     }
 
     protected function prepareForValidation(): void

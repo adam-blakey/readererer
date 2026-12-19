@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 #[ObservedBy(TermDateObserver::class)]
 class TermDate extends Model
@@ -208,6 +209,13 @@ class TermDate extends Model
             : ! $this->excluded_ensembles->contains($ensemble);
     }
 
+    /** Hidden terms' dates are left out of automatic emails. */
+    #[Scope]
+    protected function inShownTerm(Builder $query): void
+    {
+        $query->whereDoesntHave('term', fn (Builder $query) => $query->where('hidden', true));
+    }
+
     /** The dates that apply to at least one of the ensembles, as appliesToEnsemble() decides. */
     #[Scope]
     protected function forEnsembles(Builder $query, array $ensembleIds): void
@@ -219,10 +227,24 @@ class TermDate extends Model
             ->orWhereHas('concert_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds)));
     }
 
-    /** When the automatic reminders go out, or null when they are turned off. Concerts can have their own lead time. */
+    /** How long before a date its reminders go out, in minutes, with 0 for off. Concerts can share the rehearsals' time, have their own or be off. */
+    public static function reminderMinutes(bool $concert): int
+    {
+        $rehearsals = (int) config('app.readererer_reminder_minutes');
+
+        return $concert
+            ? match (config('app.readererer_concert_reminders')) {
+                'off' => 0,
+                'custom' => (int) config('app.readererer_concert_reminder_minutes'),
+                default => $rehearsals,
+            }
+        : $rehearsals;
+    }
+
+    /** When the automatic reminders go out, or null when they are turned off. */
     public function remindersDueAt(): ?Carbon
     {
-        $minutes = (int) (($this->is_concert ? config('app.readererer_concert_reminder_minutes') : null) ?: config('app.readererer_reminder_minutes'));
+        $minutes = self::reminderMinutes($this->is_concert);
 
         return $minutes > 0 ? $this->start_datetime->copy()->subMinutes($minutes) : null;
     }
@@ -236,6 +258,30 @@ class TermDate extends Model
     public function isRegisterDue(): bool
     {
         return now()->between($this->remindersDueAt() ?? $this->start_datetime, $this->end_datetime->copy()->endOfDay());
+    }
+
+    /** Each date under way, with the ensembles whose register the user can take for it. */
+    public static function registersDueFor(User $user): Collection
+    {
+        if (! $user->can('create', RegisterEntry::class)) {
+            return collect();
+        }
+
+        $leadMinutes = max(static::reminderMinutes(false), static::reminderMinutes(true));
+        $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
+
+        return static::with('concert_ensembles', 'excluded_ensembles')
+            ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
+            ->where('end_datetime', '>=', now()->subDay())
+            ->orderBy('start_datetime')
+            ->get()
+            ->filter->isRegisterDue()
+            ->map(fn (TermDate $termDate) => [
+                'term_date' => $termDate,
+                'ensembles' => $ensembles->filter(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble))->values(),
+            ])
+            ->filter(fn (array $due) => $due['ensembles']->isNotEmpty())
+            ->values();
     }
 
     /** Polls lock for everyone once the date has started, and for everyone below moderator once reminders are due when the site is set to lock them. */

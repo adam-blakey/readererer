@@ -36,13 +36,14 @@ class SendReminders extends Command
     {
         $this->sendTestReminder($sender);
 
-        $minutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
+        $minutes = max(TermDate::reminderMinutes(false), TermDate::reminderMinutes(true));
 
         if ($minutes <= 0) {
             return self::SUCCESS;
         }
 
         $termDates = TermDate::with('email_logs.recipients')
+            ->inShownTerm()
             ->whereBetween('start_datetime', [now(), now()->addMinutes($minutes)])
             ->get()
             ->filter->isPastReminderTime()

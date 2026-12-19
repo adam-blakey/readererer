@@ -142,27 +142,28 @@
 											</div>
 
 											@php
-												$prefillDates = collect(old('term_dates'));
+												$savedRow = fn ($d) => [
+													'id' => $d->id,
+													'name' => $d->name,
+													'start_datetime' => $d->start_datetime?->format('Y-m-d\TH:i'),
+													'end_datetime' => $d->end_datetime?->format('Y-m-d\TH:i'),
+													'type' => $d->is_concert ? 'concert' : 'rehearsal',
+													'ensemble_ids' => $d->concert_ensembles->modelKeys(),
+													'setup_group_id' => $d->setup_group_id,
+													'van_driver_id' => $d->van_driver_id,
+													'time_tbc' => $d->time_tbc,
+													'location_id' => $d->location_id,
+													'location_tbc' => $d->location_tbc,
+													'description' => $d->description,
+													'concert_order' => $d->concert_order,
+													'dress_code_id' => $d->dress_code_id,
+													'arrival_time' => $d->arrival_time,
+													'rehearsal_start_time' => $d->rehearsal_start_time,
+													'rehearsal_end_time' => $d->rehearsal_end_time,
+												];
+												$prefillDates = collect(old('term_dates'))->map(fn ($date) => ! empty($date['deleted']) && ($saved = $term->term_dates->firstWhere('id', $date['id'] ?? null)) ? $savedRow($saved) + ['deleted' => 1] : $date);
 												if ($prefillDates->isEmpty()) {
-													$prefillDates = ($term->term_dates ?? collect())->sortBy('start_datetime')->map(fn ($d) => [
-														'id' => $d->id,
-														'name' => $d->name,
-														'start_datetime' => $d->start_datetime?->format('Y-m-d\TH:i'),
-														'end_datetime' => $d->end_datetime?->format('Y-m-d\TH:i'),
-														'type' => $d->is_concert ? 'concert' : 'rehearsal',
-														'ensemble_ids' => $d->concert_ensembles->modelKeys(),
-														'setup_group_id' => $d->setup_group_id,
-														'van_driver_id' => $d->van_driver_id,
-														'time_tbc' => $d->time_tbc,
-														'location_id' => $d->location_id,
-														'location_tbc' => $d->location_tbc,
-														'description' => $d->description,
-														'concert_order' => $d->concert_order,
-														'dress_code_id' => $d->dress_code_id,
-														'arrival_time' => $d->arrival_time,
-														'rehearsal_start_time' => $d->rehearsal_start_time,
-														'rehearsal_end_time' => $d->rehearsal_end_time,
-													]);
+													$prefillDates = ($term->term_dates ?? collect())->sortBy('start_datetime')->map($savedRow);
 												}
 											@endphp
 
@@ -259,6 +260,7 @@
 				row.querySelectorAll('[data-initial]').forEach(attachChangeWatcher);
 				markEndDate(row);
 				summarise(row);
+				if (row.dataset.removed) setRemoved(row, true);
 				checkOverlaps();
 			}
 
@@ -267,9 +269,9 @@
 				row.querySelector('.term-date-toggle')?.setAttribute('aria-expanded', open ? 'true' : 'false');
 			}
 
-			// Disabled fields aren't submitted, so saving deletes the date as if its row were gone.
+			// A saved date posts only its id and a deleted flag; a new date's fields are disabled, so it is simply left out.
 			function setRemoved(row, removed) {
-				row.querySelectorAll('input, select, textarea').forEach(el => el.disabled = removed);
+				row.querySelectorAll('input, select, textarea').forEach(el => el.disabled = el.matches('[name$="[id]"]') ? false : el.matches('[name$="[deleted]"]') ? !removed : removed);
 				row.querySelector('.term-date-title').classList.toggle('text-decoration-line-through', removed);
 				row.querySelector('.term-date-removed').classList.toggle('d-none', !removed);
 				row.querySelectorAll('.duplicate-term-date, .remove-term-date').forEach(button => button.classList.toggle('d-none', removed));

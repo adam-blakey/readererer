@@ -59,9 +59,10 @@ class SearchController extends Controller
     /** @param  class-string<Model>  $class */
     private function records(User $user, string $class, string $search)
     {
-        // shortcut: checks `view` on the first 50 matches only, so a member may miss a match past them; scope the query by access if that bites.
         return $class::search($search)
-            ->when($class === User::class, fn ($query) => $query->withoutSharedLogins())
+            ->when($class === User::class, fn ($query) => $query->withoutSharedLogins()
+                ->when(! $user->can('viewAny', User::class), fn ($query) => $query->whereKey($user->getKey())))
+            ->when($class === Ensemble::class && ! $user->can('viewAny', Ensemble::class), fn ($query) => $query->whereHas('users', fn ($query) => $query->whereKey($user->getKey())))
             ->when($class === TermDate::class, fn ($query) => $query->with('term')->orderBy('start_datetime'))
             ->limit(50)
             ->get()
@@ -100,7 +101,7 @@ class SearchController extends Controller
             [__('Featured colour'), $settings.'#primary_color_label', 'settings', $can_view_settings],
             [__('Largest image upload (KB)'), $settings.'#image_max_kilobytes', 'settings', $can_view_settings],
             [__('Time before a date to send reminders'), $settings.'#reminder_hours', 'settings', $can_view_settings],
-            [__('Time before a concert to send reminders'), $settings.'#concert_reminder_hours', 'settings', $can_view_settings],
+            [__('Reminders for concerts'), $settings.'#concert_reminders', 'settings', $can_view_settings],
             [__('After reminders are sent'), $settings.'#after_reminders', 'settings', $can_view_settings],
             [__('Member details'), $settings.'#member-details', 'settings', $can_view_settings],
             [__('Wording'), $settings.'#wording', 'settings', $can_view_settings],

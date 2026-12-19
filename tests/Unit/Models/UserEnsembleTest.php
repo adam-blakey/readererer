@@ -4,10 +4,10 @@ use App\Models\Ensemble;
 use App\Models\User;
 use App\Models\UserEnsemble;
 
-test('seat combines the seat column and row', function () {
+test('seat combines the seat row and column', function () {
     $ensemble = Ensemble::factory()->create();
     $user = User::factory()->create();
-    join_ensemble($user, $ensemble, null, 3, 'B');
+    join_ensemble($user, $ensemble, null, 'B', 3);
 
     $pivot = UserEnsemble::where('user_id', $user->id)->where('ensemble_id', $ensemble->id)->first();
 

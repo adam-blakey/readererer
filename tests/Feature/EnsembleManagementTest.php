@@ -135,8 +135,8 @@ test('a user can be added to an ensemble with an instrument family and seat', fu
         ->post(route('ensembles.members.store', $ensemble), [
             'user_id' => $member->id,
             'instrument_family_id' => $instrumentFamily->id,
-            'seat_row' => '2',
-            'seat_column' => 'C',
+            'seat_row' => 'C',
+            'seat_column' => '2',
         ])
         ->assertRedirect();
 
@@ -155,8 +155,8 @@ test('adding a user to a seating-plan-disabled ensemble ignores the seat', funct
         ->post(route('ensembles.members.store', $ensemble), [
             'user_id' => $member->id,
             'instrument_family_id' => $instrumentFamily->id,
-            'seat_row' => '2',
-            'seat_column' => 'C',
+            'seat_row' => 'C',
+            'seat_column' => '2',
         ])
         ->assertRedirect();
 
@@ -180,9 +180,8 @@ test('the ensemble edit page renders the seating plan toggle', function () {
 test('saving the ensemble edit page persists the seating plan toggle', function () {
     $ensemble = Ensemble::factory()->create(['name' => 'Strings', 'seating_plan_enabled' => true]);
 
-    // Unchecked checkbox submits no value.
     $this->actingAs(make_user(UserRole::Admin))
-        ->put(route('ensembles.update', $ensemble), ['name' => 'Strings', 'slug' => $ensemble->slug])
+        ->put(route('ensembles.update', $ensemble), ['name' => 'Strings', 'slug' => $ensemble->slug, 'seating_plan_enabled' => '0'])
         ->assertRedirect(route('ensembles.show', $ensemble));
     expect($ensemble->fresh()->seating_plan_enabled)->toBeFalse();
 
@@ -264,10 +263,10 @@ test('removing a user who is not in the ensemble returns not found', function ()
         ->assertNotFound();
 });
 
-test('the ensemble show page renders with management buttons for moderators', function () {
+test('the ensemble show page renders with management buttons for admins', function () {
     $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true]);
 
-    $this->actingAs(make_user(UserRole::Moderator))
+    $this->actingAs(make_user(UserRole::Admin))
         ->get(route('ensembles.show', $ensemble))
         ->assertOk()
         ->assertSee('Seating plan')
@@ -277,7 +276,7 @@ test('the ensemble show page renders with management buttons for moderators', fu
 test('the ensemble show page hides the seating plan button when seating is disabled', function () {
     $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => false]);
 
-    $this->actingAs(make_user(UserRole::Moderator))
+    $this->actingAs(make_user(UserRole::Admin))
         ->get(route('ensembles.show', $ensemble))
         ->assertOk()
         ->assertDontSee('Seating plan')
@@ -319,7 +318,7 @@ test('the ensemble members table lists members with their instrument and seat', 
     $ensemble = Ensemble::factory()->create();
     $member = make_user(UserRole::Member, ['first_name' => 'Ada', 'last_name' => 'Lovelace']);
     $instrumentFamily = make_instrument_family('Strings');
-    join_ensemble($member, $ensemble, $instrumentFamily, '2', 'C');
+    join_ensemble($member, $ensemble, $instrumentFamily, 'C', 2);
 
     $this->actingAs(make_user(UserRole::Moderator))
         ->get(route('ensembles.members.index', $ensemble))
@@ -509,4 +508,82 @@ test('the ensemble forms offer users as admins with the current ones selected', 
         ->assertSee('name="admins[]"', false)
         ->assertSee('<option value="'.$current->id.'" selected>Current Admin</option>', false)
         ->assertDontSee('<option value="'.$other->id.'" selected>', false);
+});
+
+test('adding a user who is already a member of the ensemble is refused', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('ensembles.members.store', $ensemble), [
+            'user_id' => $member->id,
+            'instrument_family_id' => make_instrument_family()->id,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('warning', 'User is already a member of that ensemble.');
+
+    expect(UserEnsemble::where('user_id', $member->id)->where('ensemble_id', $ensemble->id)->count())->toBe(1);
+});
+
+test('an archived user cannot be added to an ensemble', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    $member->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('ensembles.members.store', $ensemble), [
+            'user_id' => $member->id,
+            'instrument_family_id' => make_instrument_family()->id,
+        ])
+        ->assertSessionHasErrors('user_id');
+
+    expect(UserEnsemble::count())->toBe(0);
+});
+
+test('saving an ensemble keeps archived admins, which the form cannot list', function () {
+    $ensemble = Ensemble::factory()->create();
+    $visible = make_user(UserRole::Moderator);
+    $archived = make_user(UserRole::Moderator);
+    $ensemble->admins()->attach([$visible->id, $archived->id]);
+    $archived->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('ensembles.update', $ensemble), ['name' => $ensemble->name, 'slug' => $ensemble->slug, 'admins' => [$visible->id]])
+        ->assertSessionHasNoErrors();
+
+    $archived->restore();
+
+    expect($ensemble->admins()->pluck('users.id')->all())->toEqualCanonicalizing([$visible->id, $archived->id]);
+});
+
+test('omitted ensemble fields keep their current values and the form can clear them', function () {
+    $ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true, 'show' => true]);
+    $admin = make_user(UserRole::Moderator);
+    $ensemble->admins()->attach($admin->id);
+    $payload = ['name' => $ensemble->name, 'slug' => $ensemble->slug];
+
+    $this->actingAs(make_user(UserRole::Admin))->put(route('ensembles.update', $ensemble), $payload)->assertSessionHasNoErrors();
+
+    $ensemble->refresh();
+    expect($ensemble->seating_plan_enabled)->toBeTrue()
+        ->and($ensemble->show)->toBeTrue()
+        ->and($ensemble->admins()->count())->toBe(1);
+
+    $this->put(route('ensembles.update', $ensemble), $payload + ['seating_plan_enabled' => '0', 'show' => '0', 'admins' => ['']])->assertSessionHasNoErrors();
+
+    $ensemble->refresh();
+    expect($ensemble->seating_plan_enabled)->toBeFalse()
+        ->and($ensemble->show)->toBeFalse()
+        ->and($ensemble->admins()->count())->toBe(0);
+});
+
+test('the ensemble edit form sends a value for every field it can leave blank', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('ensembles.edit', $ensemble))
+        ->assertSee('name="admins[]" type="hidden" value=""', false)
+        ->assertSee('name="seating_plan_enabled" type="hidden" value="0"', false)
+        ->assertSee('name="show" type="hidden" value="0"', false);
 });

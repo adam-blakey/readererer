@@ -36,10 +36,12 @@
                 <div class="col-12 col-md-auto ms-auto">
                     <div class="btn-list">
                         <x-a href="{{ route('ensembles.members.index', ['ensemble' => $ensemble]) }}" class="btn"><x-icon name="users" />{{ __('Members') }}</x-a>
-                        @if ($ensemble->seating_plan_enabled)
-                            <x-a href="{{ route('ensembles.seating-plan.show', ['ensemble' => $ensemble]) }}" class="btn"><x-icon name="users-group" />{{ __('Seating plan') }}</x-a>
-                        @endif
-                        <x-a href="{{ route('ensembles.edit', ['ensemble' => $ensemble]) }}" class="btn"><x-icon name="pencil" />{{ __('Edit') }}</x-a>
+                        @can('update', $ensemble)
+                            @if ($ensemble->seating_plan_enabled)
+                                <x-a href="{{ route('ensembles.seating-plan.show', ['ensemble' => $ensemble]) }}" class="btn"><x-icon name="users-group" />{{ __('Seating plan') }}</x-a>
+                            @endif
+                            <x-a href="{{ route('ensembles.edit', ['ensemble' => $ensemble]) }}" class="btn"><x-icon name="pencil" />{{ __('Edit') }}</x-a>
+                        @endcan
                     </div>
                 </div>
             @endif

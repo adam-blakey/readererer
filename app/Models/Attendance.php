@@ -54,9 +54,8 @@ class Attendance extends Model
     #[Scope]
     protected function latestUpdates(Builder $query): void
     {
-        $query->with(['user', 'edit_user', 'term_date.term', 'ensemble'])
+        $query->with(['user', 'edit_user' => fn ($query) => $query->withTrashed(), 'term_date.term', 'ensemble'])
             ->whereRelation('user', 'deleted_at', null)
-            ->whereRelation('edit_user', 'deleted_at', null)
             ->whereRelation('term_date', 'deleted_at', null)
             ->whereRelation('term_date.term', 'deleted_at', null)
             ->whereRelation('ensemble', 'deleted_at', null)
