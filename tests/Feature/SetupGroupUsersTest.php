@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Models\SetupGroup;
+use Illuminate\Support\Facades\DB;
 
 function make_setup_group(): SetupGroup
 {
@@ -66,3 +67,17 @@ test('only admins can change a group users', function () {
 
     expect($user->fresh()->setup_groups)->toBeEmpty();
 });
+
+test('archived users cannot be added as members or van drivers', function (string $route) {
+    $group = make_setup_group();
+    $archived = make_user(UserRole::Member, ['setup_groups' => []]);
+    $archived->delete();
+
+    $request = $this->actingAs(make_user(UserRole::Admin));
+    $data = ['name' => 'Group A', 'week' => 1, 'color' => 'blue', 'members' => [$archived->id], 'van_drivers' => [$archived->id]];
+    ($route === 'store' ? $request->post(route('setupgroups.store'), $data) : $request->patch(route('setupgroups.update', $group), $data))
+        ->assertSessionHasErrors(['members.0', 'van_drivers.0']);
+
+    expect(DB::table('setup_group_user')->where('user_id', $archived->id)->exists())->toBeFalse()
+        ->and(DB::table('setup_group_van_driver')->where('user_id', $archived->id)->exists())->toBeFalse();
+})->with(['store', 'update']);

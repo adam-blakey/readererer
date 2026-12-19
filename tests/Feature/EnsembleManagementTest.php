@@ -510,3 +510,34 @@ test('the ensemble forms offer users as admins with the current ones selected', 
         ->assertSee('<option value="'.$current->id.'" selected>Current Admin</option>', false)
         ->assertDontSee('<option value="'.$other->id.'" selected>', false);
 });
+
+test('adding a user who is already a member of the ensemble is refused', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('ensembles.members.store', $ensemble), [
+            'user_id' => $member->id,
+            'instrument_family_id' => make_instrument_family()->id,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('warning', 'User is already a member of that ensemble.');
+
+    expect(UserEnsemble::where('user_id', $member->id)->where('ensemble_id', $ensemble->id)->count())->toBe(1);
+});
+
+test('an archived user cannot be added to an ensemble', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = make_user(UserRole::Member);
+    $member->delete();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('ensembles.members.store', $ensemble), [
+            'user_id' => $member->id,
+            'instrument_family_id' => make_instrument_family()->id,
+        ])
+        ->assertSessionHasErrors('user_id');
+
+    expect(UserEnsemble::count())->toBe(0);
+});
