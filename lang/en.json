@@ -1099,5 +1099,13 @@
     "Term :id has no name, so it was called :name.": "Term :id has no name, so it was called :name.",
     "The password for :name is not a bcrypt hash and they have no email address, so an admin must set a password.": "The password for :name is not a bcrypt hash and they have no email address, so an admin must set a password.",
     ":name has no login in the export and no email address, so an admin must set a password.": ":name has no login in the export and no email address, so an admin must set a password.",
-    ":name has no login in the export, so they will need to reset their password.": ":name has no login in the export, so they will need to reset their password."
+    ":name has no login in the export, so they will need to reset their password.": ":name has no login in the export, so they will need to reset their password.",
+    "A new term cannot update an existing date.": "A new term cannot update an existing date.",
+    "A date does not belong to this term.": "A date does not belong to this term.",
+    "A date must end on or after its start.": "A date must end on or after its start.",
+    "start": "start",
+    "end": "end",
+    "arrival time": "arrival time",
+    "rehearsal start": "rehearsal start",
+    "rehearsal end": "rehearsal end"
 }
