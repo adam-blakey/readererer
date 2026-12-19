@@ -16,8 +16,8 @@ function failed_van_driver_log(): EmailLog
     $driver = make_user(UserRole::Member);
     $termDate = TermDate::forceCreate([
         'term_id' => Term::factory()->create()->id,
-        'start_datetime' => '2026-06-01 19:00:00',
-        'end_datetime' => '2026-06-01 21:00:00',
+        'start_datetime' => now()->subMonths(6)->setTime(19, 0),
+        'end_datetime' => now()->subMonths(6)->setTime(21, 0),
         'van_driver_id' => $driver->id,
     ]);
 
@@ -85,7 +85,7 @@ test('a resent attendance list is for the same ensemble', function () {
     $ensemble = Ensemble::factory()->create();
     Ensemble::factory()->create();
     $admin = make_user(UserRole::Member);
-    $termDate = TermDate::forceCreate(['term_id' => Term::factory()->create()->id, 'start_datetime' => '2026-06-01 19:00:00', 'end_datetime' => '2026-06-01 21:00:00']);
+    $termDate = TermDate::forceCreate(['term_id' => Term::factory()->create()->id, 'start_datetime' => now()->subMonths(6)->setTime(19, 0), 'end_datetime' => now()->subMonths(6)->setTime(21, 0)]);
     $log = EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => AttendanceListMail::class, 'mailable_args' => ['ensemble_id' => $ensemble->id], 'subject' => 'List', 'status' => EmailStatus::Failed]);
     $log->recipients()->create(['user_id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'status' => EmailStatus::Failed]);
 

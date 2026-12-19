@@ -63,6 +63,6 @@ test('an image with huge dimensions is refused', function () {
     $ensemble = Ensemble::factory()->create();
 
     $this->actingAs($admin)
-        ->put(route('ensembles.update', $ensemble), ['name' => $ensemble->name, 'image' => UploadedFile::fake()->image('huge.png', 6001, 10)])
-        ->assertSessionHasErrors('image');
+        ->put(route('ensembles.update', $ensemble), ['name' => $ensemble->name, 'slug' => $ensemble->slug, 'image' => UploadedFile::fake()->image('huge.png', 6001, 10)])
+        ->assertSessionHasErrors('image')->assertSessionDoesntHaveErrors(['name', 'slug']);
 });

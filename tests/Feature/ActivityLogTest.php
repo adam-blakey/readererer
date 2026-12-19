@@ -53,20 +53,22 @@ test('poll replies to dates that have started are counted and logged as ignored'
 
 test('a failed email is logged by user id, not address', function () {
     Log::spy();
-    app()->bind(EmailSender::class, fn () => new class implements EmailSender
+    $driver = make_user();
+    app()->bind(EmailSender::class, fn () => new class($driver->email) implements EmailSender
     {
+        public function __construct(private string $address) {}
+
         public function send(User $recipient, Mailable $mailable): void
         {
-            throw new RuntimeException('Connection refused');
+            throw new RuntimeException("Connection refused for {$this->address}");
         }
     });
-    $driver = make_user();
     $termDate = make_term_date();
 
     app(EmailDispatcher::class)->send($termDate, collect([$driver]), fn () => new VanDriverReminderMail($termDate, $driver));
 
     Log::shouldHaveReceived('warning')->with('Failed to send notification email to a recipient.', Mockery::on(
-        fn (array $context) => $context['user_id'] === $driver->id && ! in_array($driver->email, $context, true)
+        fn (array $context) => $context['user_id'] === $driver->id && ! str_contains(json_encode($context), $driver->email)
     ))->once();
 });
 
