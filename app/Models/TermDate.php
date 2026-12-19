@@ -208,6 +208,13 @@ class TermDate extends Model
             : ! $this->excluded_ensembles->contains($ensemble);
     }
 
+    /** Hidden terms' dates are left out of automatic emails. */
+    #[Scope]
+    protected function inShownTerm(Builder $query): void
+    {
+        $query->whereDoesntHave('term', fn (Builder $query) => $query->where('hidden', true));
+    }
+
     /** The dates that apply to at least one of the ensembles, as appliesToEnsemble() decides. */
     #[Scope]
     protected function forEnsembles(Builder $query, array $ensembleIds): void

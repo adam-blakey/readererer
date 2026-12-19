@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Http\Requests\EraseUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\Attendance;
 use App\Models\EmailRecipient;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
@@ -245,7 +246,11 @@ class UserController extends Controller
 
     public function destroy(User $user, VanDriverRota $rota)
     {
-        $rota->notifyingChanges(fn () => $user->delete());
+        $rota->notifyingChanges(fn () => DB::transaction(function () use ($user) {
+            $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
+            $user->endSessions();
+            $user->delete();
+        }));
         Log::notice('User deleted', ['user_id' => $user->id]);
 
         return redirect()->back()->with('status', __('Record deleted.'));
@@ -266,6 +271,7 @@ class UserController extends Controller
         $rota->notifyingChanges(fn () => DB::transaction(function () use ($user) {
             $email = $user->email;
 
+            $user->endSessions();
             $user->forceFill([
                 'first_name' => __('Former member'),
                 'last_name' => '#'.$user->id,
@@ -274,6 +280,10 @@ class UserController extends Controller
                 'password' => Str::random(64),
                 'remember_token' => null,
                 'calendar_token' => null,
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_last_timestep' => null,
+                'last_login_at' => null,
                 'email_verified_at' => null,
                 'must_change_password' => false,
                 'image' => null,
@@ -303,12 +313,13 @@ class UserController extends Controller
             DB::table('setup_group_van_driver')->where('user_id', $user->id)->delete();
             DB::table('term_dates')->where('van_driver_id', $user->id)->update(['van_driver_id' => null]);
 
-            DB::table('sessions')->where('user_id', $user->id)->delete();
             if ($email !== null) {
                 DB::table('password_reset_tokens')->where('email', $email)->delete();
             }
 
             DB::table('attendances')->where('user_id', $user->id)->orWhere('edit_user_id', $user->id)->update(['edit_ip' => '']);
+            Attendance::where(fn ($query) => $query->where('user_id', $user->id)->orWhere('edit_user_id', $user->id))
+                ->whereNotNull('dep_name')->each(fn (Attendance $attendance) => $attendance->update(['dep_name' => null]));
             DB::table('register_entries')->where('user_id', $user->id)->update(['notes' => null]);
             DB::table('email_recipients')->where('user_id', $user->id)->update(['name' => null, 'email' => null, 'error_message' => null]);
 
@@ -318,12 +329,13 @@ class UserController extends Controller
         }));
 
         $incomplete = false;
+        $namePattern = '/(?<![\p{L}\p{N}])('.preg_quote($name, '/').'|'.preg_quote(e($name), '/').')(?![\p{L}\p{N}])/u';
         try {
             $disk = Storage::disk('local');
             $mentioned = [];
             foreach ($disk->files('emails') as $path) {
                 try {
-                    if (Str::contains((string) $disk->get($path), [$name, e($name)])) {
+                    if (preg_match($namePattern, (string) $disk->get($path))) {
                         $mentioned[] = basename($path, '.html');
                     }
                 } catch (Throwable $e) {
@@ -397,8 +409,8 @@ class UserController extends Controller
         $validated = $request->validate([
             'ensemble_id' => 'required|exists:ensembles,id',
             'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => 'nullable|string|max:10',
-            'seat_column' => 'nullable|string|max:10',
+            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
+            'seat_column' => ['nullable', 'integer', 'min:1'],
         ]);
 
         if ($user->ensembles()->where('ensembles.id', $validated['ensemble_id'])->exists()) {
