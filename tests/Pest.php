@@ -25,6 +25,9 @@ uses(
     $this->withVite();
 })->in('Browser');
 
+// shortcut: on Pest 5 the first wait after visit() sometimes takes over 5 s in CI (#572), remove once the cause is found.
+pest()->browser()->timeout(10_000);
+
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
