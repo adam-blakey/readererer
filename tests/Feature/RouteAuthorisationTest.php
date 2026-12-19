@@ -7,8 +7,10 @@ use Illuminate\Support\Str;
 
 const ROUTES_WITHOUT_ABILITIES = [
     'health', 'manifest', 'emails.show', 'up', 'logout', 'boost.*',
-    'login', 'login-link.*', 'google.*',
-    'password.*', 'confirm-password', 'verification.*', 'two-factor.challenge', 'two-factor.verify',
+    'login', 'login-link.request', 'login-link.email', 'login-link.show', 'login-link.login',
+    'google.redirect', 'google.callback',
+    'password.request', 'password.email', 'password.reset', 'password.store', 'password.confirm', 'password.edit', 'password.update',
+    'confirm-password', 'verification.notice', 'verification.verify', 'verification.send', 'two-factor.challenge', 'two-factor.verify',
     'attendance.poll.view', 'dashboard.notices.dismiss', 'calendar.*',
 ];
 
