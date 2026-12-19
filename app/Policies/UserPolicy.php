@@ -58,7 +58,7 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
+        if ($user->role === UserRole::Admin || ($user->role === UserRole::Moderator && ($user->is($user_) || $user_->role->value < UserRole::Moderator->value))) {
             return Response::allow();
         }
 
@@ -71,7 +71,12 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Moderator->value && $user_->role->value <= $user->role->value) {
+        // Only a live admin other than the target can archive an admin, so the last one can never be archived.
+        if ($user->is($user_) || $user->trashed()) {
+            return Response::deny();
+        }
+
+        if ($user->role === UserRole::Admin || ($user->role === UserRole::Moderator && $user_->role->value < UserRole::Moderator->value)) {
             return Response::allow();
         }
 

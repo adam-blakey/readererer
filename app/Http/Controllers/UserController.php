@@ -198,8 +198,12 @@ class UserController extends Controller
             $status = __('We have emailed a link to :email. Your email address will change once you open it.', ['email' => $email]);
         }
 
+        $old_email = $user->email;
         $user->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $user->update(Arr::except($attributes, ['image', 'remove_image']));
+        if ($request->user()->isNot($user) && filled($old_email) && mb_strtolower($old_email) !== mb_strtolower((string) $user->email)) {
+            Notification::route('mail', $old_email)->notify(new EmailChange($user, (string) $user->email, changed: true));
+        }
         if (config('app.readererer_setup_groups') && $changes_setup_groups) {
             $user->setup_groups()->sync([...$setup_group_ids, ...$user->setup_groups()->onlyTrashed()->pluck('setup_groups.id')]);
         }

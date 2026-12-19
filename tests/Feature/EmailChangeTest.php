@@ -74,15 +74,22 @@ test('a member\'s new email address waits for the link sent to it', function () 
     expect($member->fresh()->email)->toBe('new@example.com');
 });
 
-test('an admin changing someone else\'s email address saves it straight away', function () {
+test('a moderator or admin changing someone else\'s email address saves it straight away and tells the old address', function (UserRole $role) {
     Notification::fake();
     $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
 
-    $this->actingAs(make_user(UserRole::Admin))->put(route('users.update', $member), profile_fields($member, ['email' => 'new@example.com']));
+    $this->actingAs(make_user($role))->put(route('users.update', $member), profile_fields($member, ['email' => 'new@example.com']));
 
     expect($member->fresh()->email)->toBe('new@example.com');
-    Notification::assertNothingSent();
-});
+    Notification::assertSentOnDemandTimes(EmailChange::class, 1);
+    Notification::assertSentOnDemand(EmailChange::class, function (EmailChange $notification, array $channels, AnonymousNotifiable $notifiable) {
+        $mail = $notification->toMail($notifiable);
+
+        return $notifiable->routes['mail'] === 'old@example.com'
+            && $mail->actionUrl === null
+            && in_array('A moderator or administrator changed the email address of your '.config('app.name').' account to new@example.com.', $mail->introLines, true);
+    });
+})->with([UserRole::Moderator, UserRole::Admin]);
 
 test('a confirmation link is refused when tampered with, expired, opened by someone else or taken meanwhile', function () {
     $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
@@ -142,7 +149,12 @@ test('an email address can be removed', function (UserRole $role, bool $own) {
         ->assertSessionHasNoErrors();
 
     expect($user->fresh()->email)->toBeNull();
-    Notification::assertNothingSent();
+    if ($own) {
+        Notification::assertNothingSent();
+    } else {
+        Notification::assertSentOnDemand(EmailChange::class, fn (EmailChange $notification, array $channels, AnonymousNotifiable $notifiable) => $notifiable->routes['mail'] === 'grace@example.com'
+            && in_array('A moderator or administrator removed the email address from your '.config('app.name').' account.', $notification->toMail($notifiable)->introLines, true));
+    }
 })->with([
     'own profile' => [UserRole::Member, true],
     'managed user' => [UserRole::Admin, false],

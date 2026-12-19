@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\URL;
 
 class EmailChange extends Notification
 {
-    public function __construct(public User $user, public string $email) {}
+    public function __construct(public User $user, public string $email, public bool $changed = false) {}
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
@@ -27,7 +27,13 @@ class EmailChange extends Notification
 
         $message = (new MailMessage)->greeting(__('Hello!'));
 
-        if ($notifiable instanceof User) {
+        if ($this->changed) {
+            $message->subject(config('app.name').': '.__('Email address changed'))
+                ->line(blank($this->email)
+                    ? __('A moderator or administrator removed the email address from your :app account.', $replace)
+                    : __('A moderator or administrator changed the email address of your :app account to :email.', $replace))
+                ->line(__('If you did not expect this, tell an administrator.'));
+        } elseif ($notifiable instanceof User) {
             $message->subject(config('app.name').': '.__('Email address change requested'))
                 ->line(__('Someone asked to change the email address of your :app account to :email. It will only change once the link sent to that address is opened.', $replace))
                 ->line(__('If you did not ask for this, change your password and tell an administrator.'));
