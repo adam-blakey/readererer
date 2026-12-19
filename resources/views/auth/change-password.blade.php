@@ -17,9 +17,19 @@
 					<div class="alert alert-success" role="alert">{{ session('status') }}</div>
 				@endif
 
+				@unless ($must_change_password)
+					<div class="mb-3">
+						<label class="form-label" for="current_password">
+							{{ __('Current password') }}
+							<span class="form-label-description"><x-forms.forgotten-password /></span>
+						</label>
+						<input autocomplete="current-password" autofocus class="form-control" id="current_password" name="current_password" required type="password">
+						<x-forms.input-error :messages="$errors->get('current_password')" />
+					</div>
+				@endunless
 				<div class="mb-3">
 					<label class="form-label" for="password">{{ __('New password') }}</label>
-					<input autocomplete="new-password" autofocus class="form-control" id="password" name="password" required type="password">
+					<input autocomplete="new-password" @if ($must_change_password) autofocus @endif class="form-control" id="password" name="password" required type="password">
 					<x-forms.input-error :messages="$errors->get('password')" />
 				</div>
 				<div class="mb-3">

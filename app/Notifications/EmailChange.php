@@ -34,7 +34,7 @@ class EmailChange extends Notification
         } else {
             $message->subject(config('app.name').': '.__('Confirm your new email address'))
                 ->line(__('Use the button below to make this the email address of your :app account. The link expires in :count minutes.', $replace))
-                ->action(__('Confirm email address'), URL::temporarySignedRoute('users.email.confirm', now()->addMinutes($replace['count']), ['user' => $this->user, 'email' => $this->email]))
+                ->action(__('Confirm email address'), URL::temporarySignedRoute('users.email.confirm', now()->addMinutes($replace['count']), ['user' => $this->user, 'email' => $this->email, 'from' => $this->user->email]))
                 ->line(__('If you did not ask to change your email address, then please ignore this message.'));
         }
 

@@ -23,10 +23,10 @@ test('a member turns on two-factor authentication with a code from their app', f
     $this->actingAs($user)->get(route('two-factor.edit'))->assertOk()->assertSee('<svg', false);
     $secret = session('two_factor.setup_secret');
 
-    $this->post(route('two-factor.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+    $this->post(route('two-factor.store'), ['password' => 'password', 'code' => '000000'])->assertSessionHasErrors('code');
     expect($user->fresh()->hasTwoFactor())->toBeFalse();
 
-    $this->post(route('two-factor.store'), ['code' => current_code($secret)])
+    $this->post(route('two-factor.store'), ['password' => 'password', 'code' => current_code($secret)])
         ->assertRedirect(route('two-factor.edit'));
 
     $user->refresh();
@@ -125,7 +125,7 @@ test('the code used to turn on two-factor authentication cannot be replayed at l
     $this->actingAs($user)->get(route('two-factor.edit'));
     $secret = session('two_factor.setup_secret');
     $code = current_code($secret);
-    $this->post(route('two-factor.store'), ['code' => $code]);
+    $this->post(route('two-factor.store'), ['password' => 'password', 'code' => $code]);
 
     expect($user->fresh()->verifyTwoFactorCode($code))->toBeFalse();
 });
@@ -148,7 +148,7 @@ test('requiring two-factor sends members without it to set it up first', functio
     $this->getJson(route('users.show', $user))->assertForbidden();
     $this->get(route('two-factor.edit'))->assertOk()->assertSee(__('This site requires two-factor authentication. Turn it on to continue.'));
 
-    $this->post(route('two-factor.store'), ['code' => current_code(session('two_factor.setup_secret'))]);
+    $this->post(route('two-factor.store'), ['password' => 'password', 'code' => current_code(session('two_factor.setup_secret'))]);
     $this->get(route('dashboard'))->assertOk();
 });
 
@@ -176,3 +176,13 @@ test('the users list and user page show who has two-factor on', function () {
     $this->get(route('users.show', $on))->assertOk()->assertSeeInOrder([__('Two-factor authentication'), __('On')]);
     $this->get(route('users.show', $admin))->assertOk()->assertSeeInOrder([__('Two-factor authentication'), __('Off')]);
 });
+
+test('turning on two-factor authentication needs the account password', function (?string $password) {
+    $user = make_user();
+    $this->actingAs($user)->get(route('two-factor.edit'))->assertSee('name="password"', false);
+
+    $this->post(route('two-factor.store'), ['password' => $password, 'code' => current_code(session('two_factor.setup_secret'))])
+        ->assertSessionHasErrors('password');
+
+    expect($user->fresh()->hasTwoFactor())->toBeFalse();
+})->with([null, 'wrong-password']);

@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
 
@@ -26,13 +27,14 @@ class CreateUser extends Command
     public function handle(): int
     {
         $roles = array_map(fn (UserRole $role) => strtolower($role->name), array_filter(UserRole::cases(), fn (UserRole $role) => $role !== UserRole::Ensemble));
-        $input = $this->arguments() + ['role' => strtolower($this->option('role'))];
+        $input = $this->arguments() + ['role' => strtolower($this->option('role')), 'password' => Str::password(16)];
 
         $validator = Validator::make($input, [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', new UniqueEmail],
             'role' => ['required', Rule::in($roles)],
+            'password' => [Password::defaults()],
         ]);
 
         if ($validator->fails()) {
@@ -43,7 +45,7 @@ class CreateUser extends Command
             return self::FAILURE;
         }
 
-        $password = Str::password(16);
+        $password = $input['password'];
 
         $user = retry(3, fn () => User::forceCreate([
             'first_name' => $input['first_name'],
