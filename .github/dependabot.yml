@@ -15,6 +15,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+      include: ["playwright"]
     commit-message:
       prefix: "fix"
       include: "scope"
