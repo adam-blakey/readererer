@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\TermDate;
 use App\Models\User;
 use App\Settings\GeneralSettings;
 use Illuminate\Database\QueryException;
@@ -27,6 +28,7 @@ function settings_payload(array $overrides = []): array
         'hide_past_dates' => '1',
         'reminder_hours' => '48',
         'reminder_minutes' => '30',
+        'concert_reminders' => 'custom',
         'concert_reminder_hours' => '72',
         'after_reminders' => 'lock',
         'two_factor' => 'encourage',
@@ -62,6 +64,46 @@ test('an admin can save the settings and they override the config', function () 
         ->and(config('app.readererer_two_factor'))->toBe('encourage')
         ->and(config('app.readererer_terminology'))->toBe(['rehearsal' => 'practice', 'rehearsals' => 'practices']);
 });
+
+test('concert reminders can follow rehearsals, be off or use their own time', function (string $mode, array $input, ?int $minutes, int $expected) {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('settings.update'), settings_payload(['concert_reminders' => $mode, 'reminder_hours' => '2', 'reminder_minutes' => '0'] + $input))
+        ->assertSessionHasNoErrors();
+    reload_settings();
+
+    expect(config('app.readererer_concert_reminders'))->toBe($mode)
+        ->and(config('app.readererer_concert_reminder_minutes'))->toBe($minutes)
+        ->and(TermDate::reminderMinutes(true))->toBe($expected)
+        ->and(TermDate::reminderMinutes(false))->toBe(120);
+})->with([
+    'same' => ['same', ['concert_reminder_hours' => '5'], null, 120],
+    'off' => ['off', [], null, 0],
+    'custom' => ['custom', ['concert_reminder_hours' => '1', 'concert_reminder_minutes' => '15'], 75, 75],
+]);
+
+test('custom concert reminders need a time of at least a minute', function (array $input) {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('settings.update'), settings_payload(['concert_reminders' => 'custom'] + $input))
+        ->assertSessionHasErrors('concert_reminder_hours');
+})->with([
+    'empty' => [['concert_reminder_hours' => '', 'concert_reminder_minutes' => '']],
+    'zero' => [['concert_reminder_hours' => '0', 'concert_reminder_minutes' => '0']],
+]);
+
+test('concert reminders must be one of the three modes', function () {
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('settings.update'), settings_payload(['concert_reminders' => 'sometimes']))
+        ->assertSessionHasErrors('concert_reminders');
+});
+
+test('the concert reminder time field is hidden unless the mode is custom', function (string $mode, bool $hidden) {
+    config(['app.readererer_concert_reminders' => $mode]);
+
+    $html = $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))->assertOk()->getContent();
+
+    expect($html)->toContain('data-show-when="concert_reminders" data-show-values="custom"')
+        ->and(preg_match('/data-show-values="custom"\s+hidden/', $html) === 1)->toBe($hidden);
+})->with([['same', true], ['off', true], ['custom', false]]);
 
 test('saved settings show on the settings page', function () {
     $admin = make_user(UserRole::Admin);

@@ -36,7 +36,7 @@ class SendReminders extends Command
     {
         $this->sendTestReminder($sender);
 
-        $minutes = max((int) config('app.readererer_reminder_minutes'), (int) config('app.readererer_concert_reminder_minutes'));
+        $minutes = max(TermDate::reminderMinutes(false), TermDate::reminderMinutes(true));
 
         if ($minutes <= 0) {
             return self::SUCCESS;

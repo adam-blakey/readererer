@@ -226,10 +226,24 @@ class TermDate extends Model
             ->orWhereHas('concert_ensembles', fn (Builder $query) => $query->whereKey($ensembleIds)));
     }
 
-    /** When the automatic reminders go out, or null when they are turned off. Concerts can have their own lead time. */
+    /** How long before a date its reminders go out, in minutes, with 0 for off. Concerts can share the rehearsals' time, have their own or be off. */
+    public static function reminderMinutes(bool $concert): int
+    {
+        $rehearsals = (int) config('app.readererer_reminder_minutes');
+
+        return $concert
+            ? match (config('app.readererer_concert_reminders')) {
+                'off' => 0,
+                'custom' => (int) config('app.readererer_concert_reminder_minutes'),
+                default => $rehearsals,
+            }
+        : $rehearsals;
+    }
+
+    /** When the automatic reminders go out, or null when they are turned off. */
     public function remindersDueAt(): ?Carbon
     {
-        $minutes = (int) (($this->is_concert ? config('app.readererer_concert_reminder_minutes') : null) ?: config('app.readererer_reminder_minutes'));
+        $minutes = self::reminderMinutes($this->is_concert);
 
         return $minutes > 0 ? $this->start_datetime->copy()->subMinutes($minutes) : null;
     }

@@ -72,7 +72,8 @@ class SettingController extends Controller
         $settings->primary_color = $request->validated('primary_color');
         $settings->image_max_kilobytes = (int) $request->validated('image_max_kilobytes');
         $settings->reminder_minutes = $request->validated('reminder_hours') * 60 + $request->validated('reminder_minutes');
-        $settings->concert_reminder_minutes = $request->validated('concert_reminder_hours') * 60 + $request->validated('concert_reminder_minutes');
+        $settings->concert_reminders = $request->validated('concert_reminders');
+        $settings->concert_reminder_minutes = $request->validated('concert_reminders') === 'custom' ? $request->validated('concert_reminder_hours') * 60 + $request->validated('concert_reminder_minutes') : null;
         $settings->after_reminders = $request->validated('after_reminders');
         $settings->two_factor = $request->validated('two_factor');
         $settings->terminology = array_filter($request->validated('terminology', []), 'filled') ?: null;
