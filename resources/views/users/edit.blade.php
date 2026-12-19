@@ -165,7 +165,7 @@
 									$instrument = $instrumentFamilies[$ensemble->pivot->instrument_family_id]->name ?? __('[none]');
 									$seat = ($ensemble->pivot->seat_column == null || $ensemble->pivot->seat_row == null)
 										? ''
-										: ' (' . $ensemble->pivot->seat_column . $ensemble->pivot->seat_row . ')';
+										: ' (' . $ensemble->pivot->seat_row . $ensemble->pivot->seat_column . ')';
 								@endphp
 								<div class="p-1 nav-link d-flex lh-1 text-reset align-items-center">
 									<div class="ps-2">

@@ -141,8 +141,8 @@ class EnsembleController extends Controller
         $validated = request()->validate([
             'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)],
             'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => 'nullable|string|max:10',
-            'seat_column' => 'nullable|string|max:10',
+            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
+            'seat_column' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $seat = $ensemble->seating_plan_enabled

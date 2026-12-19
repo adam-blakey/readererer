@@ -88,13 +88,13 @@ test('active members become users with their details, ensemble, instrument and s
 });
 
 test('a member is matched by email first and by Membermojo ID afterwards, keeping their role and password', function () {
-    $existing = make_user(UserRole::Admin, ['email' => 'Helper@Example.com', 'phone_number' => '111']);
+    $existing = make_user(UserRole::Member, ['email' => 'Helper@Example.com', 'phone_number' => '111']);
     $password = $existing->password;
 
     import_membermojo();
 
     expect($existing->refresh()->membermojo_id)->toBe(1173588)
-        ->and($existing->role)->toBe(UserRole::Admin)
+        ->and($existing->role)->toBe(UserRole::Member)
         ->and($existing->password)->toBe($password)
         ->and($existing->phone_number)->toBe('+447123456789');
 
@@ -102,7 +102,33 @@ test('a member is matched by email first and by Membermojo ID afterwards, keepin
 
     expect($existing->refresh()->email)->toBe('moved@example.com')
         ->and(User::count())->toBe(3)
-        ->and($report['counts'])->toMatchArray(['Users created' => 0, 'Users updated' => 1, 'Users unchanged' => 2]);
+        ->and($report['counts'])->toMatchArray(['Users created' => 0, 'Users updated' => 1, 'Users unchanged' => 2])
+        ->and($report['warnings'])->toContain('The email address of Helper Admin was changed to the one Membermojo holds.');
+});
+
+test('an admin linked by Membermojo ID keeps their email address while their other details update', function () {
+    $admin = make_user(UserRole::Admin, ['email' => 'staff@example.com', 'membermojo_id' => 1173588, 'phone_number' => '111']);
+
+    $report = (new MembermojoImporter(MembermojoImporter::parse(membermojo_csv())))->preview();
+
+    expect($report['warnings'])->not->toContain('The email address of Helper Admin was changed to the one Membermojo holds.');
+
+    import_membermojo();
+
+    expect($admin->refresh()->email)->toBe('staff@example.com')
+        ->and($admin->phone_number)->toBe('+447123456789');
+});
+
+test('a moderator with a matching email address is not linked, and the row is left out', function () {
+    $moderator = make_user(UserRole::Moderator, ['email' => 'Helper@Example.com', 'first_name' => 'Kept', 'last_name' => 'Moderator']);
+
+    $report = import_membermojo();
+
+    expect($moderator->refresh()->membermojo_id)->toBeNull()
+        ->and($moderator->first_name)->toBe('Kept')
+        ->and(User::where('membermojo_id', 1173588)->exists())->toBeFalse()
+        ->and($report['counts'])->toMatchArray(['Users created' => 2])
+        ->and($report['warnings'])->toContain('Helper Admin has the email address of Kept Moderator, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.');
 });
 
 test('with overwrite off only empty details are filled in', function () {

@@ -17,6 +17,9 @@
         'color' => color_name_to_hex($instrumentFamily->color) ?? '#000000',
         'html' => e($instrumentFamily->name),
     ]);
+    if ($members->contains(fn ($member) => ! $member->pivot->instrument_family_id)) {
+        $key->push(['color' => '#000000', 'html' => e(__('No instrument'))]);
+    }
     if ($termDate) {
         $key->push(['color' => '#ffffff', 'html' => '<s style="color: #9CA3AF;">'.e(__('Not attending')).'</s>']);
         if (array_key_exists('unknown', $attendanceTotals)) {

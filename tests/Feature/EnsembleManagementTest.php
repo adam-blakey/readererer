@@ -135,8 +135,8 @@ test('a user can be added to an ensemble with an instrument family and seat', fu
         ->post(route('ensembles.members.store', $ensemble), [
             'user_id' => $member->id,
             'instrument_family_id' => $instrumentFamily->id,
-            'seat_row' => '2',
-            'seat_column' => 'C',
+            'seat_row' => 'C',
+            'seat_column' => '2',
         ])
         ->assertRedirect();
 
@@ -155,8 +155,8 @@ test('adding a user to a seating-plan-disabled ensemble ignores the seat', funct
         ->post(route('ensembles.members.store', $ensemble), [
             'user_id' => $member->id,
             'instrument_family_id' => $instrumentFamily->id,
-            'seat_row' => '2',
-            'seat_column' => 'C',
+            'seat_row' => 'C',
+            'seat_column' => '2',
         ])
         ->assertRedirect();
 
@@ -319,7 +319,7 @@ test('the ensemble members table lists members with their instrument and seat', 
     $ensemble = Ensemble::factory()->create();
     $member = make_user(UserRole::Member, ['first_name' => 'Ada', 'last_name' => 'Lovelace']);
     $instrumentFamily = make_instrument_family('Strings');
-    join_ensemble($member, $ensemble, $instrumentFamily, '2', 'C');
+    join_ensemble($member, $ensemble, $instrumentFamily, 'C', 2);
 
     $this->actingAs(make_user(UserRole::Moderator))
         ->get(route('ensembles.members.index', $ensemble))

@@ -147,7 +147,7 @@ test('a reply that repeats the latest one is not saved again', function () {
 });
 
 test('changes to a date\'s replies email the ensemble\'s admins at most once every 15 minutes, then send the ones held back', function () {
-    config(['app.readererer_after_reminders' => 'follow_up', 'app.readererer_reminder_minutes' => 24 * 60]);
+    config(['app.readererer_allow_change_to_unknown' => true, 'app.readererer_after_reminders' => 'follow_up', 'app.readererer_reminder_minutes' => 24 * 60]);
     $ensemble = Ensemble::factory()->create();
     $ensemble->admins()->attach(make_user(UserRole::Member)->id);
     [$ada, $bob, $cy] = collect(range(1, 3))->map(function () use ($ensemble) {
