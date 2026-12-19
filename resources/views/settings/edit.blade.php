@@ -71,6 +71,7 @@
 							<label class="form-label required" for="name">{{ __('Site name') }}</label>
 							<input class="form-control @error('name') is-invalid @enderror" id="name" name="name" required type="text" value="{{ old('name', config('app.name')) }}">
 							<div class="form-hint">{{ __('Shown in page titles and as the sender of emails.') }}</div>
+							<x-settings.reset setting="name" />
 							@error('name')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -118,6 +119,7 @@
 								@endforeach
 							</div>
 							<div class="form-hint">{{ __('Used for buttons, links and illustrations.') }}</div>
+							<x-settings.reset setting="primary_color" />
 							@error('primary_color')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -125,6 +127,7 @@
 						<div class="mb-3">
 							<label class="form-label required" for="image_max_kilobytes">{{ __('Largest image upload (KB)') }}</label>
 							<input class="form-control @error('image_max_kilobytes') is-invalid @enderror" id="image_max_kilobytes" max="10240" min="1" name="image_max_kilobytes" required type="number" value="{{ old('image_max_kilobytes', config('app.readererer_image_max_kilobytes')) }}">
+							<x-settings.reset setting="image_max_kilobytes" />
 							@error('image_max_kilobytes')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -140,6 +143,7 @@
 										<span class="form-check-label">{{ $label }}</span>
 									</label>
 									<div class="form-hint">{{ $hint }}</div>
+									<x-settings.reset :setting="$key" />
 									@error($key)
 										<x-forms.input-error :messages="$message" />
 									@enderror
@@ -159,6 +163,7 @@
 										@endforeach
 									</select>
 									<div class="form-hint">{{ __('Concerts can be reminded at the same time as rehearsals, not at all, or at a time of their own.') }}</div>
+									<x-settings.reset setting="concert_reminders" />
 									@error('concert_reminders')
 										<x-forms.input-error :messages="$message" />
 									@enderror
@@ -174,6 +179,7 @@
 									<span class="input-group-text">{{ __('minutes') }}</span>
 								</div>
 								<div class="form-hint">{{ $hint }}</div>
+								<x-settings.reset :setting="$key.'_minutes'" />
 								@foreach (['_hours', '_minutes'] as $suffix)
 									@error($key.$suffix)
 										<x-forms.input-error :messages="$message" />
@@ -189,6 +195,7 @@
 								@endforeach
 							</select>
 							<div class="form-hint">{{ __('What happens when a reply changes after the reminder time. Moderators and admins can always change replies.') }}</div>
+							<x-settings.reset setting="after_reminders" />
 							@error('after_reminders')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -202,6 +209,7 @@
 								<span class="form-check-label">{{ $label }}</span>
 							</label>
 						@endforeach
+						<x-settings.reset setting="shown_user_fields" />
 					</div>
 					<div class="col-xl-6">
 						<h2 class="mb-1" id="wording">{{ __('Wording') }}</h2>
@@ -232,6 +240,7 @@
 								</tbody>
 							</table>
 						</div>
+						<x-settings.reset setting="terminology" />
 
 						<h2 class="mt-4 mb-1" id="social-links">{{ __('Social links') }}</h2>
 						<p class="text-secondary">{{ __('Shown as icons at the bottom of every email. Leave a box empty to leave that icon out.') }}</p>
@@ -244,6 +253,7 @@
 								@enderror
 							</div>
 						@endforeach
+						<x-settings.reset setting="social_links" />
 
 						<h2 class="mt-4 mb-3">{{ __('Two-factor authentication') }}</h2>
 						<div class="mb-3">
@@ -254,6 +264,7 @@
 								@endforeach
 							</select>
 							<div class="form-hint">{{ __('Encourage shows a notice on the dashboard to everyone who has not turned it on. Require sends them to set it up before they can do anything else. Shared ensemble logins are never asked.') }}</div>
+							<x-settings.reset setting="two_factor" />
 							@error('two_factor')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -271,10 +282,12 @@
 								<input @class(['form-check-input', 'is-invalid' => $errors->has('google_login')]) name="google_login" type="checkbox" value="1" @checked(old('google_login', config('app.readererer_google_login')))>
 								<span class="form-check-label">{{ __('Allow login with Google') }}</span>
 							</label>
+							<x-settings.reset setting="google_login" />
 						</div>
 						<div class="mb-3">
 							<label class="form-label" for="google_client_id">{{ __('Client ID') }}</label>
 							<input class="form-control @error('google_client_id') is-invalid @enderror" id="google_client_id" maxlength="255" name="google_client_id" type="text" value="{{ old('google_client_id', config('services.google.client_id')) }}">
+							<x-settings.reset setting="google_client_id" />
 							@error('google_client_id')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -283,6 +296,12 @@
 							<label class="form-label" for="google_client_secret">{{ __('Client secret') }}</label>
 							<input autocomplete="new-password" class="form-control @error('google_client_secret') is-invalid @enderror" id="google_client_secret" maxlength="255" name="google_client_secret" type="password">
 							<div class="form-hint">{{ $has_google_client_secret ? __('A secret is saved. Leave this empty to keep it.') : __('Stored encrypted.') }}</div>
+							@if (filled(app(GeneralSettings::class)->google_client_secret))
+								<label class="mt-2 form-check">
+									<input class="form-check-input" name="remove_google_client_secret" type="checkbox" value="1" @checked(old('remove_google_client_secret'))>
+									<span class="form-check-label">{{ __('Remove the saved secret') }}</span>
+								</label>
+							@endif
 							@error('google_client_secret')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -294,6 +313,7 @@
 								<input class="form-control @error('google_register_domain') is-invalid @enderror" id="google_register_domain" maxlength="255" name="google_register_domain" placeholder="example.org" type="text" value="{{ old('google_register_domain', config('app.readererer_google_register_domain')) }}">
 							</div>
 							<div class="form-hint">{{ __('Someone logging in with a Google Workspace account on this domain who has no account yet gets one with the role below. Leave empty to only let existing users log in.') }}</div>
+							<x-settings.reset setting="google_register_domain" />
 							@error('google_register_domain')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -307,6 +327,7 @@
 									<option value="{{ $role->value }}" @selected((string) old('google_register_role', config('app.readererer_google_register_role')) === (string) $role->value)>{{ $role->label() }}</option>
 								@endforeach
 							</select>
+							<x-settings.reset setting="google_register_role" />
 							@error('google_register_role')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -327,10 +348,12 @@
 								<input @class(['form-check-input', 'is-invalid' => $errors->has('backups')]) name="backups" type="checkbox" value="1" @checked(old('backups', config('app.readererer_backups')))>
 								<span class="form-check-label">{{ __('Back up the site every day') }}</span>
 							</label>
+							<x-settings.reset setting="backups" />
 						</div>
 						<div class="mb-3">
 							<label class="form-label" for="backup_time">{{ __('Backup time') }}</label>
 							<x-forms.time-input id="backup_time" :invalid="$errors->has('backup_time')" name="backup_time" :value="old('backup_time', config('app.readererer_backup_time'))" />
+							<x-settings.reset setting="backup_time" />
 							@error('backup_time')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -339,6 +362,7 @@
 							<label class="form-label" for="backup_keep_days">{{ __('Keep backups for (days)') }}</label>
 							<input class="form-control @error('backup_keep_days') is-invalid @enderror" id="backup_keep_days" max="3650" min="1" name="backup_keep_days" type="number" value="{{ old('backup_keep_days', config('backup.cleanup.default_strategy.keep_all_backups_for_days')) }}">
 							<div class="form-hint">{{ __('Older backups are deleted after each new one, but the newest is always kept.') }}</div>
+							<x-settings.reset setting="backup_keep_days" />
 							@error('backup_keep_days')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -347,6 +371,7 @@
 							<label class="form-label" for="backup_email">{{ __('Email failed backups to') }}</label>
 							<input class="form-control @error('backup_email') is-invalid @enderror" id="backup_email" maxlength="255" name="backup_email" type="email" value="{{ old('backup_email', implode(',', (array) config('backup.notifications.mail.to'))) }}">
 							<div class="form-hint">{{ __('Leave empty to send no emails.') }}</div>
+							<x-settings.reset setting="backup_email" />
 							@error('backup_email')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -355,6 +380,7 @@
 							<label @class(['form-label', 'required' => blank(config('backup.backup.password'))]) for="backup_password">{{ __('Backup password') }}</label>
 							<input autocomplete="new-password" class="form-control @error('backup_password') is-invalid @enderror" id="backup_password" maxlength="255" minlength="12" name="backup_password" type="password">
 							<div class="form-hint">{{ filled(config('backup.backup.password')) ? __('A password is saved. Leave this empty to keep it.') : __('Backups are zipped with AES-256 using this password. Keep a copy somewhere safe, as a backup cannot be opened without it.') }}</div>
+							<x-settings.reset setting="backup_password" />
 							@error('backup_password')
 								<x-forms.input-error :messages="$message" />
 							@enderror
@@ -374,7 +400,12 @@
 				</div>
 			@endif
 		</form>
-
+		@if ($can_edit)
+			<form id="settings-reset" method="POST">
+				@csrf
+				@method('DELETE')
+			</form>
+		@endif
 
 		@if ($checks && ! $failed)
 			<div class="mt-3">

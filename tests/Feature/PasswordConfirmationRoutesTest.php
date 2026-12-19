@@ -21,6 +21,7 @@ test('exactly these routes ask for the password to be confirmed', function () {
         'PUT feature-flags.update',
         'GET settings.edit',
         'PUT settings.update',
+        'DELETE settings.reset',
         'GET settings.import',
         'POST settings.import.store',
         'GET settings.membermojo',

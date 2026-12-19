@@ -37,6 +37,7 @@ use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\RegisterEntry;
 use App\Models\Term;
+use App\Settings\GeneralSettings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -138,6 +139,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit')->can('view.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
+    Route::delete('/settings/{key}', [SettingController::class, 'reset'])->name('settings.reset')->whereIn('key', array_keys(GeneralSettings::CONFIG_KEYS))->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::get('/settings/test-reminder', [SettingController::class, 'testReminder'])->name('settings.test-reminder.create')->can('edit.settings');
     Route::post('/settings/test-reminder', [SettingController::class, 'scheduleTestReminder'])->name('settings.test-reminder')->can('edit.settings');
     Route::get('/settings/monitoring', [MonitoringController::class, 'index'])->name('settings.monitoring')->can('edit.settings');
