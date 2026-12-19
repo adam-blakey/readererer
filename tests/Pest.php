@@ -6,6 +6,7 @@ use App\Models\InstrumentFamily;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use Faker\Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\MessageBag;
@@ -23,6 +24,14 @@ uses(
     RefreshDatabase::class,
 )->beforeEach(function () {
     $this->withVite();
+    // A page's load event waits for every image, so placehold.co images would make page loads depend on that site.
+    app(Generator::class)->addProvider(new class
+    {
+        public function imageUrl(): ?string
+        {
+            return null;
+        }
+    });
 })->in('Browser');
 
 expect()->extend('toBeOne', function () {
