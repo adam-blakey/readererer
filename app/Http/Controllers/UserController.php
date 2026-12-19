@@ -215,6 +215,10 @@ class UserController extends Controller
 
     public function confirmEmail(Request $request, User $user): RedirectResponse
     {
+        if ((string) $request->query('from') !== (string) $user->email) {
+            return to_route('users.show', $user)->withErrors(['email' => __('This link has already been used or your email address has changed since it was sent.')]);
+        }
+
         $validator = Validator::make($request->only('email'), ['email' => ['required', 'email', 'max:255', new UniqueEmail($user)]]);
 
         if ($validator->fails()) {

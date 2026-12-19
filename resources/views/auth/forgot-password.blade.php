@@ -19,7 +19,7 @@
 				<p class="mb-4 text-secondary">{{ __('Enter your email address and your password will be reset and emailed to you.') }}</p>
 				<div class="mb-3">
 					<label class="form-label" for="email">{{ __('Email address') }}</label>
-					<input class="form-control" id="email" name="email" placeholder="{{ __('Enter email') }}" required type="email" value="{{ old('email') }}">
+					<input class="form-control" id="email" name="email" placeholder="{{ __('Enter email') }}" required type="email" value="{{ old('email', auth()->user()?->email) }}">
 					<x-forms.input-error :messages="$errors->get('email')" />
 				</div>
 				<div class="form-footer">
@@ -31,7 +31,11 @@
 			</div>
 		</form>
 		<div class="mt-3 text-center text-secondary">
-			{!! __('Forget it, :link to the sign in screen.', ['link' => '<a href="'.route('login').'">'.e(__('send me back')).'</a>']) !!}
+			@auth
+				<a href="{{ route('dashboard') }}">{{ __('Back to the dashboard') }}</a>
+			@else
+				{!! __('Forget it, :link to the sign in screen.', ['link' => '<a href="'.route('login').'">'.e(__('send me back')).'</a>']) !!}
+			@endauth
 		</div>
 	</div>
 </x-layout>

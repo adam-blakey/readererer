@@ -80,8 +80,8 @@ test('password can be reset with valid token', function () {
         $response = $this->post('/reset-password', [
             'token' => $notification->token,
             'email' => $user->email,
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'a-new-Password-123',
+            'password_confirmation' => 'a-new-Password-123',
         ]);
 
         $response
@@ -146,3 +146,25 @@ test('login and reset link requests take the same minimum time whether or not th
     expect(app(Timebox::class)->durations)->toBe([EmailLinkType::MINIMUM_REQUEST_MICROSECONDS, EmailLinkType::MINIMUM_REQUEST_MICROSECONDS]);
     Notification::assertSentToTimes($user, EmailLink::class, 1);
 })->with(['/forgot-password', '/login/email']);
+
+test('a signed-in user can request a reset link, even while held on the change password or two-factor page', function (array $attributes, string $setting) {
+    Notification::fake();
+    config(['app.readererer_two_factor' => $setting]);
+    $user = make_user(attributes: $attributes);
+
+    $this->actingAs($user)
+        ->get(route('password.request'))
+        ->assertOk()
+        ->assertSee('value="'.$user->email.'"', false);
+
+    $this->post(route('password.email'), ['email' => $user->email])->assertSessionHasNoErrors();
+    Notification::assertSentTo($user, EmailLink::class, function ($notification) {
+        $this->get(route('password.reset', $notification->token))->assertOk();
+
+        return true;
+    });
+})->with([
+    'signed in' => [[], 'off'],
+    'must change password' => [['must_change_password' => true], 'off'],
+    'two-factor enforced' => [[], 'enforce'],
+]);

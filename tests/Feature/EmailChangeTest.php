@@ -14,7 +14,7 @@ function profile_fields(User $user, array $overrides = []): array
 
 function confirm_email_url(User $user, string $email, int $minutes = 60): string
 {
-    return URL::temporarySignedRoute('users.email.confirm', now()->addMinutes($minutes), ['user' => $user, 'email' => $email]);
+    return URL::temporarySignedRoute('users.email.confirm', now()->addMinutes($minutes), ['user' => $user, 'email' => $email, 'from' => $user->email]);
 }
 
 test('an email address that differs only in case is taken', function (UserRole $role, bool $own) {
@@ -96,6 +96,30 @@ test('a confirmation link is refused when tampered with, expired, opened by some
 
     expect($member->fresh()->email)->toBe('old@example.com');
 });
+
+test('a confirmation link works once and is refused once the address has changed', function (bool $used) {
+    Notification::fake();
+    $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
+    $this->actingAs($member)->put(route('users.update', $member), profile_fields($member, ['email' => 'new@example.com']));
+    $url = null;
+    Notification::assertSentOnDemand(EmailChange::class, function (EmailChange $notification, array $channels, AnonymousNotifiable $notifiable) use (&$url) {
+        $url = $notification->toMail($notifiable)->actionUrl;
+
+        return true;
+    });
+
+    if ($used) {
+        $this->get($url)->assertSessionHasNoErrors();
+        expect($member->fresh()->email)->toBe('new@example.com');
+    } else {
+        $this->actingAs(make_user(UserRole::Admin))->put(route('users.update', $member), profile_fields($member, ['email' => 'other@example.com']))->assertSessionHasNoErrors();
+    }
+    $before = $member->fresh()->email;
+
+    $this->actingAs($member)->get($url)->assertRedirect(route('users.show', $member))->assertSessionHasErrors('email');
+
+    expect($member->fresh()->email)->toBe($before);
+})->with(['used' => true, 'changed another way' => false]);
 
 test('a signed-out member opening the link logs in and comes back to it', function () {
     $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
