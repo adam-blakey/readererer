@@ -394,6 +394,31 @@ test('changing only the van driver emails only the old and new drivers, not the 
     expect(EmailLog::where('term_date_id', $termDate->id)->first()->recipients)->toHaveCount(2);
 });
 
+test('a setup group change that moves the inferred van driver emails the old and new groups\' drivers', function () {
+    Mail::fake();
+
+    $oldGroupDriver = make_user(UserRole::Member);
+    $newGroupDriver = make_user(UserRole::Member);
+    $oldGroup = SetupGroup::factory()->create();
+    $newGroup = SetupGroup::factory()->create();
+    $oldGroup->van_drivers()->attach($oldGroupDriver->id);
+    $newGroup->van_drivers()->attach($newGroupDriver->id);
+
+    $termDate = make_notification_term_date([
+        'start_datetime' => now()->addWeek(),
+        'end_datetime' => now()->addWeek()->addHours(2),
+        'setup_group_id' => $oldGroup->id,
+    ]);
+
+    expect($termDate->inferred_van_driver->id)->toBe($oldGroupDriver->id);
+
+    $termDate->update(['setup_group_id' => $newGroup->id]);
+
+    expect($termDate->fresh()->inferred_van_driver->id)->toBe($newGroupDriver->id);
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($oldGroupDriver->email));
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($newGroupDriver->email));
+});
+
 test('with van drivers off, a driver change sends nothing and group changes skip the groups\' drivers', function () {
     config(['app.readererer_van_drivers' => false]);
     Mail::fake();

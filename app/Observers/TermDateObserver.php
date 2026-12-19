@@ -28,6 +28,8 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
+        $termDate->load(['setup_group', 'van_driver']);
+
         $oldGroup = $groupChanged ? SetupGroup::withTrashed()->find(($termDate->getPrevious()['setup_group_id'] ?? null)) : null;
         $newGroup = $termDate->setup_group;
         $oldDriver = $driverChanged ? User::withTrashed()->find(($termDate->getPrevious()['van_driver_id'] ?? null)) : null;
