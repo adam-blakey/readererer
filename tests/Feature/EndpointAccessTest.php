@@ -36,7 +36,7 @@ test('the dashboard is available to every authenticated role', function (UserRol
 
 test('resource indexes redirect guests to the login page', function (string $uri) {
     $this->get($uri)->assertRedirectContains('/login?redirect=');
-})->with(['/composers', '/ensembles', '/pieces', '/setlists', '/terms', '/users', '/setup-groups']);
+})->with(['/composers', '/settings/ensembles', '/pieces', '/setlists', '/settings/terms', '/users', '/settings/setup-groups']);
 
 test('composer, piece and setlist indexes are forbidden for every role', function (string $uri, UserRole $role) {
     // The Composer, Piece and Setlist policies currently deny viewAny to everyone.
@@ -47,7 +47,7 @@ test('composer, piece and setlist indexes are forbidden for every role', functio
 test('ensemble, instrument family, term, user and setup group indexes require moderator or above', function (string $uri) {
     $this->actingAs(make_user(UserRole::Member))->get($uri)->assertForbidden();
     $this->actingAs(make_user(UserRole::Moderator))->get($uri)->assertOk();
-})->with(['/ensembles', '/instrument-families', '/terms', '/users', '/setup-groups']);
+})->with(['/settings/ensembles', '/settings/instrument-families', '/settings/terms', '/users', '/settings/setup-groups']);
 
 test('moderators can view but not create or edit the records listed on the settings page', function (string $prefix, string $class) {
     $moderator = make_user(UserRole::Moderator);

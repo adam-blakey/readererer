@@ -31,16 +31,16 @@ const buttonsTop = await page.evaluate(() => document.querySelector('a.btn[href$
 await shot('settings-bottom', { y: buttonsTop - 260, height: 340 });
 
 // Ensembles
-await go('/ensembles');
-await mark([['a[href$="/ensembles/create"]', '1', 'right']]);
+await go('/settings/ensembles');
+await mark([['a[href$="/settings/ensembles/create"]', '1', 'right']]);
 await shot('ensembles', { y: 130, height: 330 });
-await go('/ensembles/1/edit');
+await go('/settings/ensembles/1/edit');
 await shot('ensemble-edit', { y: 130, height: 760 });
-await go('/ensembles/1/seating-plan');
+await go('/settings/ensembles/1/seating-plan');
 await shot('seating-plan', { y: 130, height: 720 });
 
 // Setup groups
-await go('/setup-groups/1/edit');
+await go('/settings/setup-groups/1/edit');
 await shot('setup-group-edit', { y: 130, height: 700 });
 
 // A date's emails

@@ -29,6 +29,6 @@ test('old poll links with an unknown ensemble or term slug are not found', funct
 
 test('the old poll link does not shadow app routes', function () {
     $this->actingAs(make_user(UserRole::Admin))
-        ->get('/terms/create')
+        ->get('/settings/terms/create')
         ->assertOk();
 });

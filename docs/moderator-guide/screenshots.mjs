@@ -123,13 +123,13 @@ await go(dateHref);
 await shot('term-date', { y: 130, height: 720 });
 
 // Setup groups and notifications
-await go('/setup-groups');
+await go('/settings/setup-groups');
 await shot('setup-groups', { y: 130, height: 520 });
 await go('/notifications');
 await shot('notifications', { y: 130, height: 620 });
 
-await go('/terms');
-await mark([['a[href$="/terms/create"]', '1', 'right'], ['tbody tr:last-child a[href$="/edit"]', '2']]);
+await go('/settings/terms');
+await mark([['a[href$="/settings/terms/create"]', '1', 'right'], ['tbody tr:last-child a[href$="/edit"]', '2']]);
 await shot('terms', { y: 130, height: 300 });
 await page.click('tbody tr:last-child a[href$="/edit"]');
 await page.waitForLoadState('networkidle');
@@ -161,7 +161,7 @@ await shot('term-add-date', { y: newRow.y - 16, height: newRow.height + 32 });
 
 // An ensemble's shared login (admin)
 await login('alex');
-await go('/ensembles/1');
+await go('/settings/ensembles/1');
 await mark([['#login_username', '1'], ['#login_password', '2'], ['form[action$="/login"] button[type=submit]', '3']]);
 await shotOf('ensemble-shared-login', 'form[action$="/login"]', 60);
 
