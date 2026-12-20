@@ -76,3 +76,11 @@ test('the due now section is left off the past tab and when nothing is due', fun
 
     $this->actingAs($moderator)->get(route('attendance.register.index', ['past' => 1]))->assertDontSee('Due now');
 });
+
+test('dates of an archived term are not due', function () {
+    $this->travelTo(today()->setTime(18, 0));
+    Ensemble::factory()->create();
+    due_register_date('-1 hour', '+1 hour')->term->delete();
+
+    expect(TermDate::registersDueFor(make_user(UserRole::Moderator)))->toBeEmpty();
+});
