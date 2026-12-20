@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -39,7 +40,10 @@ class LoginRequest extends FormRequest
 
             if ($key = $this->accountThrottleKey()) {
                 $this->ensureIsNotRateLimited([$key => 50]);
-                RateLimiter::hit($key, 3600);
+
+                if (RateLimiter::hit($key, 3600) === 50) {
+                    Log::warning('Login failures reached the account limit', ['user_id' => $this->accountId()]);
+                }
             }
 
             throw ValidationException::withMessages([
@@ -77,10 +81,15 @@ class LoginRequest extends FormRequest
     // Failures against one account from any address, whether the username or the email was typed. Only wrong passwords are refused once it is hit, so a spray cannot lock the member out.
     public function accountThrottleKey(): ?string
     {
-        $id = User::where('username', $this->string('username'))->value('id')
-            ?? $this->accountIdByEmail();
+        $id = $this->accountId();
 
         return $id ? 'login-failures|user|'.$id : null;
+    }
+
+    private function accountId(): ?int
+    {
+        return User::where('username', $this->string('username'))->value('id')
+            ?? $this->accountIdByEmail();
     }
 
     /**
