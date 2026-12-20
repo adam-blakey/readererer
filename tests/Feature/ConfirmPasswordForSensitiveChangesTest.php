@@ -125,6 +125,16 @@ test('confirming the password saves the change that asked for it', function () {
     expect($user->fresh()->email)->toBe('changed@example.com');
 });
 
+test('confirming a password that starts or ends with a space saves the change', function () {
+    $this->actingAs(make_user(UserRole::Admin, ['password' => ' spaced password ']))
+        ->put(route('feature-flags.update'))
+        ->assertRedirect(route('password.confirm'));
+
+    submit_confirm_password_form($this, ' spaced password ')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('auth.password_confirmed_at');
+});
+
 test('a change that fails validation after confirming the password returns to its form', function () {
     $moderator = make_user(UserRole::Moderator);
     $user = make_user();
