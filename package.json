@@ -12,17 +12,17 @@
         "autoprefixer": "^10.7.1",
         "axios": "^1.22.0",
         "laravel-vite-plugin": "^3.2",
-        "playwright": "^1.65.2",
-        "postcss": "^8.5.34",
+        "playwright": "^1.66.0",
+        "postcss": "^8.5.35",
         "vite": "^8.4"
     },
     "dependencies": {
         "@tabler/core": "^1.8.2",
-        "@tabler/icons": "^3.56.0",
+        "@tabler/icons": "^3.58.0",
         "autoprefixer": "^10.7.1",
         "axios": "^1.22.0",
         "laravel-vite-plugin": "^3.2",
-        "postcss": "^8.5.34",
+        "postcss": "^8.5.35",
         "vite": "^8.4",
         "vite-plugin-static-copy": "^4.1.1"
     },
