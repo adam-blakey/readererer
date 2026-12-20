@@ -632,6 +632,24 @@ test('the Google client secret can be removed with its tick-box, but an empty fi
     $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('name="remove_google_client_secret"', false);
 });
 
+test('the Google client secret cannot be removed while Google login is on', function () {
+    $admin = make_user(UserRole::Admin);
+    $google = ['google_login' => '1', 'google_client_id' => 'client-id'];
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['google_client_secret' => 'client-secret'] + $google))->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1'] + $google))
+        ->assertSessionHasErrors(['google_client_secret' => __('Google login needs a client secret. Enter one, or turn Google login off.')]);
+    reload_settings();
+    expect(config('services.google.client_secret'))->toBe('client-secret');
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1', 'google_client_secret' => 'new-secret'] + $google))->assertSessionHasNoErrors();
+    reload_settings();
+    expect(config('services.google.client_secret'))->toBe('new-secret');
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1', 'google_login' => '0']))->assertSessionHasNoErrors();
+    expect(stored_setting('google_client_secret'))->toBeNull();
+});
+
 test('settings that are not migrated yet leave the config at its defaults', function () {
     Schema::drop('settings');
     app()->forgetInstance(GeneralSettings::class);
