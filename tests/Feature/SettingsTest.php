@@ -607,6 +607,17 @@ test('only known settings can be reset', function () {
         ->assertClientError();
 });
 
+test('settings without a field on the page cannot be reset', function (string $key) {
+    app(GeneralSettings::class)->fill(['google_client_secret' => 'client-secret'])->save();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->delete('/settings/'.$key)
+        ->assertClientError();
+
+    reload_settings();
+    expect(config('services.google.client_secret'))->toBe('client-secret');
+})->with(['feature_flags', 'membermojo_password', 'membermojo_cookies', 'membermojo_status', 'google_client_secret']);
+
 test('only admins can reset a setting', function (UserRole $role) {
     app(GeneralSettings::class)->fill(['name' => 'Riverside Band'])->save();
 
