@@ -96,6 +96,7 @@ test('the checks sit above the settings while one fails and below them once all 
     $this->view('settings.edit', [
         'page_name' => 'Settings',
         'has_uploaded_logo' => false,
+        'has_uploaded_logo_dark' => false,
         'has_uploaded_favicon' => false,
         'has_google_client_secret' => false,
         'latest_backup' => null,
