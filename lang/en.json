@@ -1066,6 +1066,7 @@
     "Setup group: :name": "Setup group: :name",
     "Concert order:": "Concert order:",
     "Google Calendar": "Google Calendar",
+    "Google login needs a client secret. Enter one, or turn Google login off.": "Google login needs a client secret. Enter one, or turn Google login off.",
     "Apple Calendar": "Apple Calendar",
     "Outlook.com": "Outlook.com",
     "Outlook (work or school)": "Outlook (work or school)",
