@@ -3,8 +3,10 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\User;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\NotPwnedVerifier;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
 test('every form that sets a password refuses one of 11 characters', function (Closure $request) {
@@ -41,4 +43,11 @@ test('existing short passwords still log in', function () {
 
     $this->assertAuthenticatedAs($user);
     expect(Hash::check('password', $user->password))->toBeTrue();
+});
+
+test('the Pwned Passwords check gives up after 5 seconds', function () {
+    $verifier = app(UncompromisedVerifier::class);
+
+    expect($verifier)->toBeInstanceOf(NotPwnedVerifier::class)
+        ->and((fn () => $this->timeout)->call($verifier))->toBe(5);
 });
