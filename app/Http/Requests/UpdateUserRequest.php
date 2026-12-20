@@ -3,10 +3,12 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
+use App\Features\EditableUsernames;
 use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Laravel\Pennant\Feature;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -45,6 +47,9 @@ class UpdateUserRequest extends FormRequest
         if ($this->user()->can('manage', $this->route('user'))) {
             if ($this->user()->isNot($this->route('user'))) {
                 $rules['role'] = ['required', Rule::enum(UserRole::class)->only(UserRole::assignableBy($this->user()))];
+            }
+            if (Feature::active(EditableUsernames::class)) {
+                $rules['username'] = ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($this->route('user'))];
             }
             $rules['setup_groups'] = ['nullable', 'array'];
             $rules['setup_groups.*'] = ['exists:setup_groups,id'];
