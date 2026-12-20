@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\Term;
+use App\Models\User;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Illuminate\Support\Facades\Route;
 
@@ -128,4 +129,11 @@ test('the records listed on the settings page sit under settings', function () {
 test('the old addresses of the settings records redirect under settings', function () {
     $this->get('/terms/5/edit?search=x')->assertRedirect(url('/settings/terms/5/edit?search=x'))->assertStatus(301);
     $this->get('/locations')->assertRedirect(url('/settings/locations'));
+});
+
+test('a missing record renders the 404 page', function () {
+    $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+        ->get('/settings/locations/999999')
+        ->assertNotFound()
+        ->assertSee('Not found');
 });
