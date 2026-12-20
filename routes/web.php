@@ -37,7 +37,6 @@ use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\RegisterEntry;
 use App\Models\Term;
-use App\Settings\GeneralSettings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -114,13 +113,13 @@ Route::post('/attendance/register/{ensemble:slug}/{termDate}', [AttendanceRegist
     ->can('create', RegisterEntry::class)
     ->can('view', 'ensemble');
 
-Route::get('/ensembles/{ensemble}/seating-plan/{termDate}/download', [SeatingPlanController::class, 'download'])
+Route::get('/settings/ensembles/{ensemble}/seating-plan/{termDate}/download', [SeatingPlanController::class, 'download'])
     ->name('ensembles.seating-plan.download')
     ->withoutScopedBindings()
     ->can('view', 'ensemble')
     ->can('view', 'termDate');
 
-Route::get('/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController::class, 'download'])
+Route::get('/settings/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController::class, 'download'])
     ->name('ensembles.seating-plan.download-generic')
     ->can('view', 'ensemble');
 
@@ -139,7 +138,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit')->can('view.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
-    Route::delete('/settings/{key}', [SettingController::class, 'reset'])->name('settings.reset')->whereIn('key', array_keys(GeneralSettings::CONFIG_KEYS))->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
+    Route::delete('/settings/{key}', [SettingController::class, 'reset'])->name('settings.reset')->whereIn('key', SettingController::RESETTABLE)->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::get('/settings/test-reminder', [SettingController::class, 'testReminder'])->name('settings.test-reminder.create')->can('edit.settings');
     Route::post('/settings/test-reminder', [SettingController::class, 'scheduleTestReminder'])->name('settings.test-reminder')->can('edit.settings');
     Route::get('/settings/monitoring', [MonitoringController::class, 'index'])->name('settings.monitoring')->can('edit.settings');
@@ -162,41 +161,43 @@ Route::middleware('auth')->group(function () {
     Route::patch('/composers/{composer}/restore', [ComposerController::class, 'restore'])->name('composers.restore')->withTrashed()->can('restore', 'composer');
     Route::resource('composers', ComposerController::class)->only(['index', 'destroy']);
 
-    Route::patch('/ensembles/{ensemble}/restore', [EnsembleController::class, 'restore'])->name('ensembles.restore')->withTrashed()->can('restore', 'ensemble');
-    Route::resource('ensembles', EnsembleController::class);
-    Route::get('/ensembles/{ensemble}/members', [EnsembleController::class, 'members'])->name('ensembles.members.index')->can('view', 'ensemble');
-    Route::post('/ensembles/{ensemble}/members', [EnsembleController::class, 'addMember'])->name('ensembles.members.store')->can('update', 'ensemble');
-    Route::delete('/ensembles/{ensemble}/members/{user}', [EnsembleController::class, 'removeMember'])->name('ensembles.members.destroy')->can('update', 'ensemble');
-    Route::get('/ensembles/{ensemble}/seating-plan', [SeatingPlanController::class, 'show'])->name('ensembles.seating-plan.show')->can('update', 'ensemble');
-    Route::put('/ensembles/{ensemble}/seating-plan', [SeatingPlanController::class, 'update'])->name('ensembles.seating-plan.update')->can('update', 'ensemble');
-    Route::put('/ensembles/{ensemble}/login', [EnsembleController::class, 'updateLogin'])->name('ensembles.login.update')->can('update', 'ensemble')->middleware(ConfirmPasswordForSensitiveChanges::class);
-
-    Route::patch('/dress-codes/{dressCode}/restore', [DressCodeController::class, 'restore'])->name('dresscodes.restore')->withTrashed()->can('restore', 'dressCode');
-    Route::resource('dress-codes', DressCodeController::class)
-        ->names('dresscodes')
-        ->parameter('dress-codes', 'dressCode');
-
-    Route::patch('/instrument-families/{instrumentFamily}/restore', [InstrumentFamilyController::class, 'restore'])->name('instrumentfamilys.restore')->withTrashed()->can('restore', 'instrumentFamily');
-    Route::resource('instrument-families', InstrumentFamilyController::class)
-        ->names('instrumentfamilys')
-        ->parameter('instrument-families', 'instrumentFamily');
-
-    Route::patch('/locations/{location}/restore', [LocationController::class, 'restore'])->name('locations.restore')->withTrashed()->can('restore', 'location');
-    Route::resource('locations', LocationController::class);
-
     Route::patch('/pieces/{piece}/restore', [PieceController::class, 'restore'])->name('pieces.restore')->withTrashed()->can('restore', 'piece');
     Route::resource('pieces', PieceController::class)->only(['index', 'show', 'destroy']);
 
     Route::patch('/setlists/{setlist}/restore', [SetlistController::class, 'restore'])->name('setlists.restore')->withTrashed()->can('restore', 'setlist');
     Route::resource('setlists', SetlistController::class)->only(['index', 'destroy']);
 
-    Route::patch('/setup-groups/{setupGroup}/restore', [SetupGroupController::class, 'restore'])->name('setupgroups.restore')->withTrashed()->can('restore', 'setupGroup');
-    Route::resource('setup-groups', SetupGroupController::class)
-        ->names('setupgroups')
-        ->parameter('setup-groups', 'setupGroup');
+    Route::prefix('settings')->group(function () {
+        Route::patch('/ensembles/{ensemble}/restore', [EnsembleController::class, 'restore'])->name('ensembles.restore')->withTrashed()->can('restore', 'ensemble');
+        Route::resource('ensembles', EnsembleController::class);
+        Route::get('/ensembles/{ensemble}/members', [EnsembleController::class, 'members'])->name('ensembles.members.index')->can('view', 'ensemble');
+        Route::post('/ensembles/{ensemble}/members', [EnsembleController::class, 'addMember'])->name('ensembles.members.store')->can('update', 'ensemble');
+        Route::delete('/ensembles/{ensemble}/members/{user}', [EnsembleController::class, 'removeMember'])->name('ensembles.members.destroy')->can('update', 'ensemble');
+        Route::get('/ensembles/{ensemble}/seating-plan', [SeatingPlanController::class, 'show'])->name('ensembles.seating-plan.show')->can('update', 'ensemble');
+        Route::put('/ensembles/{ensemble}/seating-plan', [SeatingPlanController::class, 'update'])->name('ensembles.seating-plan.update')->can('update', 'ensemble');
+        Route::put('/ensembles/{ensemble}/login', [EnsembleController::class, 'updateLogin'])->name('ensembles.login.update')->can('update', 'ensemble')->middleware(ConfirmPasswordForSensitiveChanges::class);
 
-    Route::patch('/terms/{term}/restore', [TermController::class, 'restore'])->name('terms.restore')->withTrashed()->can('restore', 'term');
-    Route::resource('terms', TermController::class);
+        Route::patch('/dress-codes/{dressCode}/restore', [DressCodeController::class, 'restore'])->name('dresscodes.restore')->withTrashed()->can('restore', 'dressCode');
+        Route::resource('dress-codes', DressCodeController::class)
+            ->names('dresscodes')
+            ->parameter('dress-codes', 'dressCode');
+
+        Route::patch('/instrument-families/{instrumentFamily}/restore', [InstrumentFamilyController::class, 'restore'])->name('instrumentfamilys.restore')->withTrashed()->can('restore', 'instrumentFamily');
+        Route::resource('instrument-families', InstrumentFamilyController::class)
+            ->names('instrumentfamilys')
+            ->parameter('instrument-families', 'instrumentFamily');
+
+        Route::patch('/locations/{location}/restore', [LocationController::class, 'restore'])->name('locations.restore')->withTrashed()->can('restore', 'location');
+        Route::resource('locations', LocationController::class);
+
+        Route::patch('/setup-groups/{setupGroup}/restore', [SetupGroupController::class, 'restore'])->name('setupgroups.restore')->withTrashed()->can('restore', 'setupGroup');
+        Route::resource('setup-groups', SetupGroupController::class)
+            ->names('setupgroups')
+            ->parameter('setup-groups', 'setupGroup');
+
+        Route::patch('/terms/{term}/restore', [TermController::class, 'restore'])->name('terms.restore')->withTrashed()->can('restore', 'term');
+        Route::resource('terms', TermController::class);
+    });
 
     Route::get('/term-dates/{termDate}', [TermDateController::class, 'show'])->name('term-dates.show')->can('view', 'termDate');
     Route::post('/term-dates/{termDate}/send-attendance-list', [TermDateNotificationController::class, 'sendAttendanceList'])->name('term-dates.send-attendance-list')->middleware('throttle:10,1,send-emails')->can('sendNotifications', 'termDate');
@@ -219,6 +220,11 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+Route::get('/{section}/{path?}', fn () => redirect(url('settings/'.request()->path()).(request()->getQueryString() ? '?'.request()->getQueryString() : ''), 301))
+    ->whereIn('section', ['ensembles', 'dress-codes', 'instrument-families', 'locations', 'setup-groups', 'terms'])
+    ->where('path', '.*')
+    ->name('settings.legacy');
 
 Route::get('/{ensemble:slug}/{term:slug}', fn (Ensemble $ensemble, Term $term) => redirect()->route('attendance.poll.show', [$ensemble, $term], 301))
     ->withoutScopedBindings()

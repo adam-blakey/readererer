@@ -34,6 +34,18 @@ function logo_url(): string
     return filled($logo) ? AddSecurityHeaders::allowImage(asset($logo)) : Vite::asset('resources/images/readererer-long-logo.svg');
 }
 
+/** The logo for the dark theme, or null when the light theme's logo serves both. */
+function logo_dark_url(): ?string
+{
+    $logo = config('app.readererer_logo_dark');
+
+    return match (true) {
+        filled($logo) => AddSecurityHeaders::allowImage(asset($logo)),
+        blank(config('app.readererer_logo')) => Vite::asset('resources/images/readererer-long-logo-dark.svg'),
+        default => null,
+    };
+}
+
 function favicon_url(): string
 {
     $favicon = config('app.readererer_favicon');

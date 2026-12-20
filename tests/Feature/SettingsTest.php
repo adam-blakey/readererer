@@ -129,26 +129,29 @@ test('the wording setting renames words in translated text', function () {
         ->toBe('Remove Alice from Concert Band?');
 });
 
-test('an admin can upload, replace and remove the logo', function () {
+test('an admin can upload, replace and remove the :dataset', function (string $setting, Closure $url) {
     $admin = make_user(UserRole::Admin);
 
-    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['logo' => UploadedFile::fake()->image('first.png')]))
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload([$setting => UploadedFile::fake()->image('first.png')]))
         ->assertSessionHasNoErrors();
-    $first = app(GeneralSettings::class)->logo;
+    $first = app(GeneralSettings::class)->{$setting};
     Storage::disk('public')->assertExists($first);
 
     reload_settings();
-    expect(logo_url())->toEndWith('/storage/'.$first);
+    expect($url())->toEndWith('/storage/'.$first);
 
-    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['logo' => UploadedFile::fake()->image('second.png')]));
-    $second = app(GeneralSettings::class)->logo;
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload([$setting => UploadedFile::fake()->image('second.png')]));
+    $second = app(GeneralSettings::class)->{$setting};
     Storage::disk('public')->assertMissing($first);
     Storage::disk('public')->assertExists($second);
 
-    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_logo' => '1']));
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_'.$setting => '1']));
     Storage::disk('public')->assertMissing($second);
-    expect(app(GeneralSettings::class)->logo)->toBeNull();
-});
+    expect(app(GeneralSettings::class)->{$setting})->toBeNull();
+})->with([
+    'logo' => ['logo', fn () => logo_url()],
+    'dark theme logo' => ['logo_dark', fn () => logo_dark_url()],
+]);
 
 test('settings reject unknown words and invalid values', function () {
     $this->actingAs(make_user(UserRole::Admin))
@@ -607,6 +610,17 @@ test('only known settings can be reset', function () {
         ->assertClientError();
 });
 
+test('settings without a field on the page cannot be reset', function (string $key) {
+    app(GeneralSettings::class)->fill(['google_client_secret' => 'client-secret'])->save();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->delete('/settings/'.$key)
+        ->assertClientError();
+
+    reload_settings();
+    expect(config('services.google.client_secret'))->toBe('client-secret');
+})->with(['feature_flags', 'membermojo_password', 'membermojo_cookies', 'membermojo_status', 'google_client_secret']);
+
 test('only admins can reset a setting', function (UserRole $role) {
     app(GeneralSettings::class)->fill(['name' => 'Riverside Band'])->save();
 
@@ -630,6 +644,24 @@ test('the Google client secret can be removed with its tick-box, but an empty fi
 
     expect(stored_setting('google_client_secret'))->toBeNull();
     $this->actingAs($admin)->get(route('settings.edit'))->assertDontSee('name="remove_google_client_secret"', false);
+});
+
+test('the Google client secret cannot be removed while Google login is on', function () {
+    $admin = make_user(UserRole::Admin);
+    $google = ['google_login' => '1', 'google_client_id' => 'client-id'];
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['google_client_secret' => 'client-secret'] + $google))->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1'] + $google))
+        ->assertSessionHasErrors(['google_client_secret' => __('Google login needs a client secret. Enter one, or turn Google login off.')]);
+    reload_settings();
+    expect(config('services.google.client_secret'))->toBe('client-secret');
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1', 'google_client_secret' => 'new-secret'] + $google))->assertSessionHasNoErrors();
+    reload_settings();
+    expect(config('services.google.client_secret'))->toBe('new-secret');
+
+    $this->actingAs($admin)->put(route('settings.update'), settings_payload(['remove_google_client_secret' => '1', 'google_login' => '0']))->assertSessionHasNoErrors();
+    expect(stored_setting('google_client_secret'))->toBeNull();
 });
 
 test('settings that are not migrated yet leave the config at its defaults', function () {

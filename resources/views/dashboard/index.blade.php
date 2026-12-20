@@ -1,4 +1,4 @@
-@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'notices' => collect(), 'dismissedNotices' => collect()])
+@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'upcomingVanDrivers' => null, 'notices' => collect(), 'dismissedNotices' => collect()])
 
 <x-layout>
 	<div class="container-xl">
@@ -175,6 +175,17 @@
 					@endif
 				</div>
 				@endif
+			@endif
+
+			@if($upcomingVanDrivers)
+				<div class="col-12">
+					<x-card>
+						<div class="card-header">
+							<h2 class="mb-0 card-heading">{{ __('Upcoming van drivers') }}</h2>
+						</div>
+						<x-term-dates-table :term_dates="$upcomingVanDrivers" />
+					</x-card>
+				</div>
 			@endif
 
 			@if($attendanceUpdates)

@@ -144,6 +144,7 @@ return [
     'readererer_hide_past_dates' => env('READERERER_HIDE_PAST_DATES', false),
     'readererer_image_max_kilobytes' => env('READERERER_IMAGE_MAX_KILOBYTES', 10240),
     'readererer_logo' => env('READERERER_LOGO'),
+    'readererer_logo_dark' => env('READERERER_LOGO_DARK'),
     'readererer_primary_color' => env('READERERER_PRIMARY_COLOR', 'green'),
     'readererer_favicon' => env('READERERER_FAVICON'),
     'readererer_terminology' => [],

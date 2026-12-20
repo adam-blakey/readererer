@@ -194,6 +194,17 @@ test('logo_url uses the configured logo', function () {
     expect(logo_url())->toBe(asset('images/logo.png'));
 });
 
+test('logo_dark_url gives the bundled dark logo only while the bundled logo is shown', function () {
+    config(['app.readererer_logo' => null, 'app.readererer_logo_dark' => null]);
+    expect(logo_dark_url())->toBe(Vite::asset('resources/images/readererer-long-logo-dark.svg'));
+
+    config(['app.readererer_logo' => 'images/logo.png']);
+    expect(logo_dark_url())->toBeNull();
+
+    config(['app.readererer_logo_dark' => 'images/logo-dark.png']);
+    expect(logo_dark_url())->toBe(asset('images/logo-dark.png'));
+});
+
 test('apply_terminology swaps whole words and keeps their case', function () {
     $terminology = ['rehearsal' => 'practice', 'rehearsals' => 'practices', 'setup group' => 'crew'];
 

@@ -11,7 +11,7 @@ const ROUTES_WITHOUT_ABILITIES = [
     'google.redirect', 'google.callback',
     'password.request', 'password.email', 'password.reset', 'password.store', 'password.confirm', 'password.edit', 'password.update',
     'confirm-password', 'verification.notice', 'verification.verify', 'verification.send', 'two-factor.challenge', 'two-factor.verify',
-    'attendance.poll.view', 'dashboard.notices.dismiss', 'calendar.*',
+    'attendance.poll.view', 'dashboard.notices.dismiss', 'calendar.*', 'settings.legacy',
 ];
 
 function route_abilities(RoutingRoute $route): Collection

@@ -107,9 +107,9 @@ Breadcrumbs::for('settings.import', function (BreadcrumbTrail $trail) {
     $trail->push(__('Import from Pollererer'), route('settings.import'));
 });
 
-$auto_entity = function (string $route_prefix, string $index_label, string $create_label): void {
-    Breadcrumbs::for($route_prefix.'.index', function (BreadcrumbTrail $trail) use ($route_prefix, $index_label) {
-        $trail->parent('home');
+$auto_entity = function (string $route_prefix, string $index_label, string $create_label, string $parent = 'home'): void {
+    Breadcrumbs::for($route_prefix.'.index', function (BreadcrumbTrail $trail) use ($route_prefix, $index_label, $parent) {
+        $trail->parent($parent);
         $trail->push(__($index_label), route($route_prefix.'.index'));
     });
 
@@ -130,14 +130,14 @@ $auto_entity = function (string $route_prefix, string $index_label, string $crea
 };
 
 $auto_entity('composers', 'Composers', 'New composer');
-$auto_entity('dresscodes', 'Dress codes', 'New dress code');
-$auto_entity('ensembles', 'Ensembles', 'New ensemble');
-$auto_entity('instrumentfamilys', 'Instrument families', 'New instrument family');
-$auto_entity('locations', 'Locations', 'New location');
+$auto_entity('dresscodes', 'Dress codes', 'New dress code', 'settings.edit');
+$auto_entity('ensembles', 'Ensembles', 'New ensemble', 'settings.edit');
+$auto_entity('instrumentfamilys', 'Instrument families', 'New instrument family', 'settings.edit');
+$auto_entity('locations', 'Locations', 'New location', 'settings.edit');
 $auto_entity('pieces', 'Pieces', 'New piece');
 $auto_entity('setlists', 'Setlists', 'New setlist');
-$auto_entity('setupgroups', 'Setup groups', 'New setup group');
-$auto_entity('terms', 'Terms', 'New term');
+$auto_entity('setupgroups', 'Setup groups', 'New setup group', 'settings.edit');
+$auto_entity('terms', 'Terms', 'New term', 'settings.edit');
 $auto_entity('users', 'Users', 'New user');
 
 Breadcrumbs::for('users.password.edit', function (BreadcrumbTrail $trail, User $user) {
