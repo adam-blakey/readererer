@@ -64,9 +64,33 @@
 											@enderror
 										</div>
 										<input name="admins[]" type="hidden" value="">
-										<div class="row">
-											<x-forms.field name="admins" :data="$admins_field" />
-										</div>
+										@feature(\App\Features\EnsembleAdminCheckboxes::class)
+											@php
+												$admin_ids = collect(old('admins', $admins_field['value']->pluck('id')))->filter()->map(fn ($id) => (string) $id);
+												$admin_options = $admins_field['options']->sortByDesc(fn ($user) => $admin_ids->contains((string) $user->id))->values();
+											@endphp
+											<fieldset class="mb-3">
+												<legend class="form-label">{{ __('Admins (:count)', ['count' => $admin_ids->count()]) }}</legend>
+												<div class="list-group overflow-auto @error('admins') border-danger @enderror @error('admins.*') border-danger @enderror" style="max-height: 20rem">
+													@foreach ($admin_options as $option)
+														<label class="list-group-item d-flex align-items-center gap-2 mb-0">
+															<input class="form-check-input m-0" name="admins[]" type="checkbox" value="{{ $option->id }}" @checked($admin_ids->contains((string) $option->id))>
+															<span>{{ $option->name }}</span>
+														</label>
+													@endforeach
+												</div>
+												@error('admins')
+													<x-forms.input-error :messages="$message" />
+												@enderror
+												@error('admins.*')
+													<x-forms.input-error :messages="$message" />
+												@enderror
+											</fieldset>
+										@else
+											<div class="row">
+												<x-forms.field name="admins" :data="$admins_field" />
+											</div>
+										@endfeature
 										<hr />
 										<x-forms.image-upload :model="$ensemble" :label="__('Ensemble image')" />
 										<hr />
