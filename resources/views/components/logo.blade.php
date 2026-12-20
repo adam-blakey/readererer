@@ -1,6 +1,6 @@
-@if (filled(config('app.readererer_logo')))
-	<img {{ $attributes }} alt="{{ config('app.name') }}" src="{{ logo_url() }}">
-@else
+@if (($dark = logo_dark_url()) !== null)
 	<img {{ $attributes->class('hide-theme-dark') }} alt="{{ config('app.name') }}" src="{{ logo_url() }}">
-	<img {{ $attributes->class('hide-theme-light') }} alt="{{ config('app.name') }}" src="{{ Vite::asset('resources/images/readererer-long-logo-dark.svg') }}">
+	<img {{ $attributes->class('hide-theme-light') }} alt="{{ config('app.name') }}" src="{{ $dark }}">
+@else
+	<img {{ $attributes }} alt="{{ config('app.name') }}" src="{{ logo_url() }}">
 @endif

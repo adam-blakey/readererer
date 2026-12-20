@@ -24,6 +24,19 @@ test('logins are logged by user id, and failed logins without the username', fun
     Log::shouldHaveReceived('info')->with('User logged in', ['user_id' => $user->id, 'remember' => false])->once();
 });
 
+test('an account reaching the login failure limit is logged once, by user id', function () {
+    Log::spy();
+    $this->freezeTime();
+    $user = make_user();
+
+    foreach (range(1, 52) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])
+            ->post('/login', ['username' => $user->username, 'password' => 'wrong']);
+    }
+
+    Log::shouldHaveReceived('warning')->with('Login failures reached the account limit', ['user_id' => $user->id])->once();
+});
+
 test('an invalid login link is logged', function () {
     Log::spy();
 

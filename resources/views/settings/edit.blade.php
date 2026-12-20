@@ -1,4 +1,4 @@
-@props(['page_name', 'has_uploaded_logo', 'has_uploaded_favicon', 'has_google_client_secret', 'latest_backup', 'checks', 'switch_groups'])
+@props(['page_name', 'has_uploaded_logo', 'has_uploaded_logo_dark', 'has_uploaded_favicon', 'has_google_client_secret', 'latest_backup', 'checks', 'switch_groups'])
 
 @php
 	use App\Enums\Color;
@@ -88,6 +88,25 @@
 								<label class="mt-2 form-check">
 									<input class="form-check-input" name="remove_logo" type="checkbox" value="1" @checked(old('remove_logo'))>
 									<span class="form-check-label">{{ __('Remove the uploaded logo') }}</span>
+								</label>
+							@endif
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="logo_dark">{{ __('Logo (dark theme)') }}</label>
+							@if (($logo_dark_url = logo_dark_url()) !== null)
+								<div class="mb-2 p-2 bg-dark rounded d-inline-block">
+									<img alt="{{ config('app.name') }}" class="d-block settings-logo-preview" src="{{ $logo_dark_url }}">
+								</div>
+							@endif
+							<input accept="image/jpeg,image/png,image/webp" class="form-control @error('logo_dark') is-invalid @enderror" id="logo_dark" name="logo_dark" type="file">
+							<div class="form-hint">{{ __('Shown instead of the logo in the dark theme. Leave empty to use the logo in both themes.') }}</div>
+							@error('logo_dark')
+								<x-forms.input-error :messages="$message" />
+							@enderror
+							@if ($has_uploaded_logo_dark)
+								<label class="mt-2 form-check">
+									<input class="form-check-input" name="remove_logo_dark" type="checkbox" value="1" @checked(old('remove_logo_dark'))>
+									<span class="form-check-label">{{ __('Remove the uploaded dark theme logo') }}</span>
 								</label>
 							@endif
 						</div>

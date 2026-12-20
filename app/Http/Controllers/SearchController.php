@@ -97,6 +97,7 @@ class SearchController extends Controller
             [__('Test reminder'), route('settings.test-reminder.create'), 'mail', $can_edit_settings],
             [__('Site name'), $settings.'#name', 'settings', $can_view_settings],
             [__('Logo'), $settings.'#logo', 'settings', $can_view_settings],
+            [__('Logo (dark theme)'), $settings.'#logo_dark', 'settings', $can_view_settings],
             [__('Favicon'), $settings.'#favicon', 'settings', $can_view_settings],
             [__('Featured colour'), $settings.'#primary_color_label', 'settings', $can_view_settings],
             [__('Largest image upload (KB)'), $settings.'#image_max_kilobytes', 'settings', $can_view_settings],
