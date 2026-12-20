@@ -1126,5 +1126,8 @@
     "end": "end",
     "arrival time": "arrival time",
     "rehearsal start": "rehearsal start",
-    "rehearsal end": "rehearsal end"
+    "rehearsal end": "rehearsal end",
+    "Editable usernames": "Editable usernames",
+    "Lets moderators and admins change a user's username on the edit user form. New users still get a generated username.": "Lets moderators and admins change a user's username on the edit user form. New users still get a generated username.",
+    "Letters, numbers, dots, dashes and underscores only.": "Letters, numbers, dots, dashes and underscores only."
 }
