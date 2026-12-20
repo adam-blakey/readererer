@@ -8,6 +8,9 @@
 	$show_setup_groups = config('app.readererer_setup_groups');
 	$show_van_drivers = config('app.readererer_van_drivers');
 	$single = config('app.readererer_single_ensemble');
+	$roster_overview = Laravel\Pennant\Feature::active(App\Features\RosterOverview::class);
+	$setup_group_column = $show_setup_groups && $roster_overview;
+	$van_driver_column = $show_van_drivers && $roster_overview;
 @endphp
 
 <div class="table-responsive">
@@ -17,6 +20,12 @@
 				<th>{{ __('Date') }}</th>
 				<th>{{ __('Time') }}</th>
 				<th class="w-1">{{ __('Type') }}</th>
+				@if ($setup_group_column)
+					<th>{{ __('Setup group') }}</th>
+				@endif
+				@if ($van_driver_column)
+					<th>{{ __('Van driver') }}</th>
+				@endif
 				<th>{{ __('Poll') }}</th>
 				<th>{{ __('Registers') }}</th>
 				<th>{{ __('Emails') }}</th>
@@ -43,6 +52,24 @@
 							<span class="badge bg-gray text-muted">{{ __('Rehearsal') }}</span>
 						@endif
 					</td>
+					@if ($setup_group_column)
+						<td>
+							@if ($term_date->setup_group)
+								<x-setup-group-badge :setup_group="$term_date->setup_group" />
+							@else
+								<span class="text-muted" data-bs-toggle="tooltip" title="{{ __('No setup group is on duty for this date') }}">—</span>
+							@endif
+						</td>
+					@endif
+					@if ($van_driver_column)
+						<td>
+							@if ($van_driver = $term_date->inferred_van_driver)
+								{{ $van_driver->name }}
+							@else
+								<span class="badge bg-red text-red-fg">{{ __('No van driver!') }}</span>
+							@endif
+						</td>
+					@endif
 					<td>
 						@if ($term_date->term && $applicable_ensembles->isNotEmpty())
 							<div class="btn-list">
@@ -133,7 +160,7 @@
 				</tr>
 			@empty
 				<tr>
-					<td colspan="7">{{ request()->filled('search') ? __('No results found.') : __('No rehearsals or concerts have been scheduled yet.') }}</td>
+					<td colspan="{{ 7 + $setup_group_column + $van_driver_column }}">{{ request()->filled('search') ? __('No results found.') : __('No rehearsals or concerts have been scheduled yet.') }}</td>
 				</tr>
 			@endforelse
 		</tbody>
