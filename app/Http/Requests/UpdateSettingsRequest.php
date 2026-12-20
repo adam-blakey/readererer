@@ -32,6 +32,8 @@ class UpdateSettingsRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_logo' => ['sometimes', 'boolean'],
+            'logo_dark' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
+            'remove_logo_dark' => ['sometimes', 'boolean'],
             'favicon' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_favicon' => ['sometimes', 'boolean'],
             'primary_color' => ['nullable', Rule::enum(Color::class)],

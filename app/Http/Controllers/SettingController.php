@@ -26,6 +26,7 @@ class SettingController extends Controller
         return view('settings.edit', [
             'page_name' => __('Settings'),
             'has_uploaded_logo' => filled($settings->logo),
+            'has_uploaded_logo_dark' => filled($settings->logo_dark),
             'has_uploaded_favicon' => filled($settings->favicon),
             'has_google_client_secret' => filled(config('services.google.client_secret')),
             'latest_backup' => collect(config('backup.backup.destination.disks'))
@@ -123,7 +124,7 @@ class SettingController extends Controller
             $settings->google_client_secret = null;
         }
 
-        foreach (['logo', 'favicon'] as $image) {
+        foreach (GeneralSettings::IMAGES as $image) {
             $old = $settings->{$image};
 
             if ($request->hasFile($image) || $request->boolean('remove_'.$image)) {
@@ -144,7 +145,7 @@ class SettingController extends Controller
 
     public function reset(string $key, GeneralSettings $settings)
     {
-        if (in_array($key, ['logo', 'favicon'], true) && $settings->{$key}) {
+        if (in_array($key, GeneralSettings::IMAGES, true) && $settings->{$key}) {
             Storage::disk('public')->delete($settings->{$key});
         }
 
