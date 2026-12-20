@@ -60,6 +60,16 @@
 									@enderror
 								</div>
 								@can('manage', $user)
+								@feature(\App\Features\EditableUsernames::class)
+								<div class="mb-3">
+									<label class="form-label required" for="field-username">{{ __('Username') }}</label>
+									<input autocomplete="off" class="form-control @error('username') is-invalid @enderror" id="field-username" name="username" type="text" value="{{ old('username', $user->username) }}" required>
+									<small class="form-hint">{{ __('Letters, numbers, dots, dashes and underscores only.') }}</small>
+									@error('username')
+										<div class="invalid-feedback">{{ $message }}</div>
+									@enderror
+								</div>
+								@endfeature
 								<div class="mb-3">
 									<label class="form-label required">{{ __('Role') }}</label>
 									@if (auth()->user()->is($user))
