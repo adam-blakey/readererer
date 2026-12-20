@@ -209,11 +209,11 @@ class TermDate extends Model
             : ! $this->excluded_ensembles->contains($ensemble);
     }
 
-    /** Hidden terms' dates are left out of automatic emails. */
+    /** Hidden and archived terms' dates are left out of automatic emails. */
     #[Scope]
     protected function inShownTerm(Builder $query): void
     {
-        $query->whereDoesntHave('term', fn (Builder $query) => $query->where('hidden', true));
+        $query->whereHas('term', fn (Builder $query) => $query->where('hidden', false));
     }
 
     /** The dates that apply to at least one of the ensembles, as appliesToEnsemble() decides. */
@@ -271,6 +271,7 @@ class TermDate extends Model
         $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
 
         return static::with('concert_ensembles', 'excluded_ensembles')
+            ->has('term')
             ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
             ->where('end_datetime', '>=', now()->subDay())
             ->orderBy('start_datetime')
