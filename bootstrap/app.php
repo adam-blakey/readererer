@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->append(AddSecurityHeaders::class);
+        $middleware->trimStrings(except: ['confirm_password']);
         $middleware->web(
             append: [AddLogContext::class, EnsureTwoFactorIsVerified::class, EnsurePasswordIsChanged::class, EnsureTwoFactorIsSetUp::class, CombineDateTimeInputs::class],
             replace: [FrameworkPreventRequestForgery::class => PreventRequestForgery::class],
