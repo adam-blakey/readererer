@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\Term;
+use App\Models\User;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Illuminate\Support\Facades\Route;
 
@@ -115,4 +116,11 @@ test('an error on an unnamed route renders the error page', function () {
     $this->post('/_unnamed-failure')
         ->assertInternalServerError()
         ->assertSee('Server error');
+});
+
+test('a missing record renders the 404 page', function () {
+    $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+        ->get('/locations/999999')
+        ->assertNotFound()
+        ->assertSee('Not found');
 });
