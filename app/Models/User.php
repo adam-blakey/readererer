@@ -175,7 +175,7 @@ class User extends Authenticatable
         }
 
         foreach ($this->memberships()->whereDate('ends_on', $archived_on)->get() as $membership) {
-            $membership = $archived_on->isToday() ? $membership : $membership->replicate()->fill(['starts_on' => today()]);
+            $membership = $archived_on->isToday() ? $membership : $membership->replicate(['open_ensemble_id'])->fill(['starts_on' => today()]);
             $membership->ends_on = null;
 
             if (! $membership->clashes()) {
