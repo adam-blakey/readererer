@@ -1126,5 +1126,7 @@
     "end": "end",
     "arrival time": "arrival time",
     "rehearsal start": "rehearsal start",
-    "rehearsal end": "rehearsal end"
+    "rehearsal end": "rehearsal end",
+    "Fewer password prompts": "Fewer password prompts",
+    "Stops asking for the password when creating, editing or archiving users, and when previewing or downloading a Membermojo import. It is still asked for when a role or another user's email address changes, a moderator or admin is created, and on the settings, feature flags, import, password and erase pages.": "Stops asking for the password when creating, editing or archiving users, and when previewing or downloading a Membermojo import. It is still asked for when a role or another user's email address changes, a moderator or admin is created, and on the settings, feature flags, import, password and erase pages."
 }

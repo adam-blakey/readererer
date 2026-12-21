@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\FewerPasswordPrompts;
 use App\Models\User;
+use Laravel\Pennant\Feature;
 
 beforeEach(fn () => $this->withSession(['auth.password_confirmed_at' => 0]));
 
@@ -235,4 +237,51 @@ test('a change waiting for the password is only saved with the same method', fun
         ->assertRedirect(route('password.confirm'));
 
     expect($user->fresh()->email)->toBe($email);
+});
+
+function enable_fewer_password_prompts(): void
+{
+    config(['app.readererer_feature_flags' => [FewerPasswordPrompts::class => ['enabled' => true]]]);
+    Feature::flushCache();
+}
+
+test('with fewer password prompts, routine changes to users are saved without the password', function () {
+    enable_fewer_password_prompts();
+    $moderator = make_user(UserRole::Moderator);
+    $user = make_user();
+
+    $this->actingAs($moderator)
+        ->put(route('users.update', $user), ['first_name' => 'Changed', 'last_name' => $user->last_name, 'email' => strtoupper($user->email), 'role' => $user->role->value])
+        ->assertRedirect(route('users.show', $user));
+    expect($user->fresh()->first_name)->toBe('Changed');
+
+    $this->post(route('users.store'), ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'role' => UserRole::Member->value])
+        ->assertSessionHasNoErrors();
+    expect(User::where('first_name', 'Ada')->exists())->toBeTrue();
+
+    $this->delete(route('users.destroy', $user))->assertSessionHasNoErrors();
+    expect($user->fresh()->trashed())->toBeTrue();
+});
+
+test('with fewer password prompts, a change of role or email address still asks for the password', function (array $change) {
+    enable_fewer_password_prompts();
+    $user = make_user();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->put(route('users.update', $user), [...['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email, 'role' => $user->role->value], ...$change])
+        ->assertRedirect(route('password.confirm'));
+})->with([
+    'role' => [['role' => UserRole::Moderator->value]],
+    'email' => [['email' => 'changed@example.com']],
+]);
+
+test('with fewer password prompts, creating a moderator and saving settings still ask for the password', function () {
+    enable_fewer_password_prompts();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('users.store'), ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'role' => UserRole::Moderator->value])
+        ->assertRedirect(route('password.confirm'));
+
+    $this->put(route('feature-flags.update'))->assertRedirect(route('password.confirm'));
+    $this->put(route('settings.update'))->assertRedirect(route('password.confirm'));
 });
