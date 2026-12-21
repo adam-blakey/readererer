@@ -191,3 +191,19 @@ test('the page warns when analytics is on without a Nightwatch token', function 
     'no token' => [null, true],
     'token' => ['abc', false],
 ]);
+
+test('failed checks are limited to the chosen period', function () {
+    Pulse::set('health_check_failure', (string) now()->subHours(3)->timestamp, json_encode(['duration' => 80, 'error' => 'HTTP 502']), now()->subHours(3));
+    Pulse::ingest();
+
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)
+        ->get(route('settings.monitoring', ['period' => '1_hour']))
+        ->assertDontSee('HTTP 502')
+        ->assertSee('No failed checks in this period.');
+
+    $this->actingAs($admin)
+        ->get(route('settings.monitoring', ['period' => '6_hours']))
+        ->assertSee('HTTP 502');
+});
