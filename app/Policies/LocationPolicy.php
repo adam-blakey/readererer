@@ -19,12 +19,12 @@ class LocationPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('edit.settings');
+        return $user->can('manage.records');
     }
 
     public function update(User $user, Location $location): bool
     {
-        return $user->can('edit.settings');
+        return $user->can('manage.records');
     }
 
     public function delete(User $user, Location $location): bool
