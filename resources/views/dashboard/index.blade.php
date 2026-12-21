@@ -181,7 +181,7 @@
 				<div class="col-12">
 					<x-card>
 						<div class="card-header">
-							<h2 class="mb-0 card-heading">{{ __('Upcoming van drivers') }}</h2>
+							<h2 class="mb-0 card-heading">{{ __('Upcoming rehearsals') }}</h2>
 						</div>
 						<x-term-dates-table :term_dates="$upcomingVanDrivers" />
 					</x-card>
