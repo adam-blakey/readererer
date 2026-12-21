@@ -2,6 +2,8 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(fn () => $this->withSession(['auth.password_confirmed_at' => 0]));
 
@@ -245,4 +247,37 @@ test('a change waiting for the password is only saved with the same method', fun
         ->assertRedirect(route('password.confirm'));
 
     expect($user->fresh()->email)->toBe($email);
+});
+
+test('confirming the password saves a profile picture uploaded with the change', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+    $moderator = make_user(UserRole::Moderator);
+    $user = make_user();
+
+    $this->actingAs($moderator)
+        ->from(route('users.edit', $user))
+        ->put(route('users.update', $user), ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email, 'role' => $user->role->value, 'image' => UploadedFile::fake()->image('picture.png', 40, 40)])
+        ->assertRedirect(route('password.confirm'));
+
+    expect(Storage::disk('local')->files('password-confirm'))->toHaveCount(1);
+
+    submit_confirm_password_form($this, 'password')
+        ->assertRedirect(route('users.show', $user))
+        ->assertSessionHasNoErrors();
+
+    Storage::disk('public')->assertExists($user->fresh()->image);
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
+});
+
+test('an upload waiting for the password is deleted when another change replaces it', function () {
+    Storage::fake('local');
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('settings.membermojo.preview'), ['export' => UploadedFile::fake()->createWithContent('members.csv', 'a,b')])
+        ->assertRedirect(route('password.confirm'));
+
+    $this->put(route('feature-flags.update'))->assertRedirect(route('password.confirm'));
+
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
 });

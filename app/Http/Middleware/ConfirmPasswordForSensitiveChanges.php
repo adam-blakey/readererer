@@ -5,10 +5,12 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 class ConfirmPasswordForSensitiveChanges
@@ -16,6 +18,8 @@ class ConfirmPasswordForSensitiveChanges
     private const PENDING_SECONDS = 600;
 
     private const NOT_SECRET = ['_token', 'must_change_password'];
+
+    private const FILES_FOLDER = 'password-confirm';
 
     public function __construct(private RequirePassword $requirePassword, private ThrottleRequests $throttle) {}
 
@@ -32,11 +36,14 @@ class ConfirmPasswordForSensitiveChanges
         $response = $this->requirePassword->handle($request, $next);
 
         if ($response->isRedirect(route('password.confirm'))) {
+            $this->forgetPending($request);
             $secrets = array_diff(preg_grep('/password|secret|token/i', array_keys($request->post())), self::NOT_SECRET);
+            // Secrets are not kept, so a form with a filled one is refilled for another submit instead of saved.
+            $replayable = ! array_filter(Arr::only($request->post(), $secrets), 'filled');
             $request->session()->put('password_confirm', [
                 'input' => Arr::except($request->post(), $secrets),
-                // Files and secrets are not kept, so a form with one is refilled for another submit instead of saved.
-                'url' => $request->allFiles() || array_filter(Arr::only($request->post(), $secrets), 'filled') ? null : $request->fullUrl(),
+                'files' => $replayable ? $this->keepFiles($request) : [],
+                'url' => $replayable ? $request->fullUrl() : null,
                 'method' => $request->method(),
                 'previous' => url()->previous(),
                 'at' => now()->getTimestamp(),
@@ -51,7 +58,7 @@ class ConfirmPasswordForSensitiveChanges
         $pending = $request->session()->get('password_confirm', []);
 
         if (($pending['url'] ?? null) !== $request->fullUrl() || $pending['method'] !== $request->method() || ($pending['at'] ?? 0) < now()->getTimestamp() - self::PENDING_SECONDS) {
-            $request->session()->forget('password_confirm');
+            $this->forgetPending($request);
 
             return redirect()->route('password.confirm');
         }
@@ -65,8 +72,32 @@ class ConfirmPasswordForSensitiveChanges
         $request->session()->forget('password_confirm');
         $request->session()->put('auth.password_confirmed_at', time());
         $request->replace($pending['input']);
+        $request->files->replace(Arr::undot(Arr::map($pending['files'] ?? [], fn (array $file) => new UploadedFile(Storage::disk('local')->path($file['path']), $file['name'], $file['type'], test: true))));
+        (fn () => $this->convertedFiles = null)->call($request);
         $request->headers->set('referer', $pending['previous']);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            Storage::disk('local')->delete(array_column($pending['files'] ?? [], 'path'));
+        }
+    }
+
+    private function keepFiles(Request $request): array
+    {
+        $disk = Storage::disk('local');
+        $disk->delete(array_filter($disk->files(self::FILES_FOLDER), fn (string $path) => $disk->lastModified($path) < now()->getTimestamp() - self::PENDING_SECONDS));
+
+        return Arr::map(array_filter(Arr::dot($request->allFiles()), fn (UploadedFile $file) => $file->isValid()), fn (UploadedFile $file) => [
+            'path' => $file->store(self::FILES_FOLDER, 'local'),
+            'name' => $file->getClientOriginalName(),
+            'type' => $file->getClientMimeType(),
+        ]);
+    }
+
+    private function forgetPending(Request $request): void
+    {
+        Storage::disk('local')->delete(array_column($request->session()->pull('password_confirm.files', []), 'path'));
+        $request->session()->forget('password_confirm');
     }
 }
