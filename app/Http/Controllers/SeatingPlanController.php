@@ -119,9 +119,11 @@ class SeatingPlanController extends Controller
             $ensemble->seat_row_names = array_filter($rowNames, filled(...)) ?: null;
             $ensemble->save();
 
+            $members = $ensemble->users->keyBy('id');
+
             foreach ($seatingPlan as $row => $users) {
                 foreach ($users as $user) {
-                    $ensemble->users()->updateExistingPivot($user['id'], [
+                    $members->get($user['id'])?->pivot->update([
                         'seat_row' => $row === 'unassigned' ? null : $row,
                         'seat_column' => $row === 'unassigned' ? null : $user['column'],
                     ]);

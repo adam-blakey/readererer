@@ -831,6 +831,7 @@
     "Users archived": "Users archived",
     "Users updated": "Users updated",
     "Membermojo member :id has no name, so it was left out.": "Membermojo member :id has no name, so it was left out.",
+    ":name's membership of :ensemble has ended in Readererer, so they were not added to it again.": ":name's membership of :ensemble has ended in Readererer, so they were not added to it again.",
     ":name is archived in Readererer, so they were left alone. Unarchive them to import their details.": ":name is archived in Readererer, so they were left alone. Unarchive them to import their details.",
     "Existing details will be overwritten.": "Existing details will be overwritten.",
     "Membermojo password": "Membermojo password",

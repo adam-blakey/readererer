@@ -167,6 +167,7 @@ class EnsembleController extends Controller
     {
         $pivot = UserEnsemble::where('user_id', $user->id)
             ->where('ensemble_id', $ensemble->id)
+            ->where(UserEnsemble::heldBetween(today()))
             ->firstOrFail();
 
         $pivot->delete();

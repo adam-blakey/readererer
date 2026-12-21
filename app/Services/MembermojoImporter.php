@@ -338,11 +338,17 @@ class MembermojoImporter
 
         $family = $this->instrumentFamily($row['Instrument'] ?? '');
 
-        if (! $user->ensembles()->whereKey($ensemble->id)->exists()) {
-            $user->ensembles()->attach($ensemble->id, ['instrument_family_id' => $family]);
+        $membership = $user->ensembles()->find($ensemble->id)?->pivot;
+
+        if ($membership) {
+            if ($this->overwrite && $family) {
+                $membership->update(['instrument_family_id' => $family]);
+            }
+        } elseif ($user->memberships()->where('ensemble_id', $ensemble->id)->exists()) {
+            $this->warnings[] = __(':name\'s membership of :ensemble has ended in Readererer, so they were not added to it again.', ['name' => $user->name, 'ensemble' => $ensemble->name]);
+        } else {
+            $user->ensembles()->attach($ensemble->id, ['instrument_family_id' => $family, 'starts_on' => $user->member_since]);
             $this->counts['Memberships added']++;
-        } elseif ($this->overwrite && $family) {
-            $user->ensembles()->updateExistingPivot($ensemble->id, ['instrument_family_id' => $family]);
         }
     }
 

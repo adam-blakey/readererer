@@ -315,7 +315,7 @@ class UserController extends Controller
                 'is_gift_aiding_subs' => false,
             ])->save();
 
-            $user->ensembles()->detach();
+            $user->memberships()->delete();
             $user->setup_groups()->detach();
             DB::table('ensemble_admins')->where('admin_id', $user->id)->delete();
             DB::table('setup_group_van_driver')->where('user_id', $user->id)->delete();
@@ -441,6 +441,7 @@ class UserController extends Controller
     {
         $pivot = UserEnsemble::where('user_id', $user->id)
             ->where('ensemble_id', $ensemble->id)
+            ->where(UserEnsemble::heldBetween(today()))
             ->firstOrFail();
 
         $pivot->delete();
