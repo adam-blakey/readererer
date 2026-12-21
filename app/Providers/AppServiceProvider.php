@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\EmailSender;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
+use App\Features\ModeratorsManageRecords;
 use App\Logging\NightwatchFailure;
 use App\Logging\NightwatchRedaction;
 use App\Models\EmailLog;
@@ -21,8 +22,10 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Translation\Loader;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Mail\SentMessage;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Pagination\Paginator;
@@ -32,6 +35,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\NotPwnedVerifier;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Nightwatch\Core as Nightwatch;
 use Laravel\Nightwatch\Facades\Nightwatch as NightwatchFacade;
@@ -49,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->register(FakerServiceProvider::class);
 
         $this->app->bind(EmailSender::class, fn () => config('app.readererer_log_emails') ? new LogEmailSender : new SmtpEmailSender);
+        // Laravel waits 30 seconds for Pwned Passwords before accepting the password; a hanging API should not stall a save that long.
+        $this->app->extend(UncompromisedVerifier::class, fn ($verifier, $app) => new NotPwnedVerifier($app[HttpFactory::class], 5));
 
         // The monitoring page replaces Pulse's own dashboard, whose inline scripts the Content Security Policy blocks.
         Pulse::ignoreRoutes();
@@ -147,6 +153,11 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('edit.settings', function (User $user) {
             return $user->role === UserRole::Admin;
+        });
+
+        Gate::define('manage.records', function (User $user) {
+            return $user->role === UserRole::Admin
+                || ($user->role === UserRole::Moderator && Feature::for($user)->active(ModeratorsManageRecords::class));
         });
 
         Gate::define('view.notifications', function (User $user) {

@@ -20,7 +20,7 @@ test('list and poll pages do not scroll sideways on a phone', function (string $
         ->resize(375, 812)
         ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth');
 })->with([
-    '/terms',
+    '/settings/terms',
     '/users',
     '/attendance/poll/{ensemble}/{term}',
 ]);
@@ -38,7 +38,7 @@ test('pagination with many pages wraps on a phone instead of scrolling sideways'
 
     $this->actingAs(make_user(UserRole::Admin));
 
-    visit('/locations')
+    visit('/settings/locations')
         ->resize(375, 812)
         ->assertSee('10')
         ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth');

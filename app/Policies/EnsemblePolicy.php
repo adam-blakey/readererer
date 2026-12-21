@@ -46,7 +46,7 @@ class EnsemblePolicy
             return Response::deny(__('This site is set up for a single ensemble.'));
         }
 
-        if ($user->role->value >= UserRole::Admin->value) {
+        if ($user->can('manage.records')) {
             return Response::allow();
         }
 
@@ -55,7 +55,7 @@ class EnsemblePolicy
 
     public function update(User $user, Ensemble $ensemble)
     {
-        if ($user->role->value >= UserRole::Admin->value) {
+        if ($user->can('manage.records')) {
             return Response::allow();
         }
 

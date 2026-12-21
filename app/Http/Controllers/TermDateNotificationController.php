@@ -10,10 +10,41 @@ use App\Models\TermDate;
 use App\Models\User;
 use App\Services\EmailDispatcher;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class TermDateNotificationController extends Controller
 {
+    public const PREVIEWS = [
+        'attendance-list' => AttendanceListMail::class,
+        'setup-reminder' => SetupReminderMail::class,
+        'van-driver-reminder' => VanDriverReminderMail::class,
+    ];
+
     public function __construct(private EmailDispatcher $dispatcher) {}
+
+    /** The rendered email a send button's modal shows, fetched when the modal opens rather than with the page. */
+    public function preview(Request $request, TermDate $termDate, string $mailable): Response
+    {
+        $class = self::PREVIEWS[$mailable];
+
+        abort_unless(config('app.readererer_email_previews'), 404);
+        abort_if($class === SetupReminderMail::class && ! config('app.readererer_setup_groups'), 404);
+        abort_if($class === VanDriverReminderMail::class && ! config('app.readererer_van_drivers'), 404);
+
+        $args = null;
+
+        if ($class === AttendanceListMail::class) {
+            $args = ['ensemble_id' => $request->integer('ensemble')];
+            abort_unless($termDate->notifiedEnsembles()->contains('id', $args['ensemble_id']), 404);
+        }
+
+        $preview = (new EmailLog(['mailable_class' => $class, 'mailable_args' => $args]))->setRelation('termDate', $termDate)->resendableMailable();
+
+        abort_if($preview === null, 404);
+
+        return response($preview->render());
+    }
 
     /** Email each ensemble's attendance list to its admins: the concert's ensembles, or every ensemble for a rehearsal. */
     public function sendAttendanceList(TermDate $termDate): RedirectResponse

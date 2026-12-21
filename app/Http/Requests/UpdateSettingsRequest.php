@@ -32,6 +32,8 @@ class UpdateSettingsRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_logo' => ['sometimes', 'boolean'],
+            'logo_dark' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
+            'remove_logo_dark' => ['sometimes', 'boolean'],
             'favicon' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:'.config('app.readererer_image_max_kilobytes')],
             'remove_favicon' => ['sometimes', 'boolean'],
             'primary_color' => ['nullable', Rule::enum(Color::class)],
@@ -58,6 +60,7 @@ class UpdateSettingsRequest extends FormRequest
             'concert_reminders' => ['required', Rule::in(GeneralSettings::CONCERT_REMINDERS)],
             'concert_reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'concert_reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
+            'roster_reminder_time' => ['sometimes', 'required', 'date_format:H:i'],
             'after_reminders' => ['required', Rule::in(GeneralSettings::AFTER_REMINDERS)],
             'two_factor' => ['required', Rule::in(GeneralSettings::TWO_FACTOR)],
             'image_max_kilobytes' => ['required', 'integer', 'min:1', 'max:10240'],
@@ -69,7 +72,7 @@ class UpdateSettingsRequest extends FormRequest
             'shown_user_fields.*' => [Rule::in(array_keys(User::OPTIONAL_FIELDS))],
             'google_login' => ['sometimes', 'boolean'],
             'google_client_id' => ['nullable', 'string', 'max:255', 'required_if_accepted:google_login'],
-            'google_client_secret' => ['nullable', 'string', 'max:255', Rule::requiredIf(fn () => $this->boolean('google_login') && blank(app(GeneralSettings::class)->google_client_secret))],
+            'google_client_secret' => ['nullable', 'string', 'max:255', Rule::requiredIf(fn () => $this->boolean('google_login') && (blank(app(GeneralSettings::class)->google_client_secret) || $this->boolean('remove_google_client_secret')))],
             'remove_google_client_secret' => ['sometimes', 'boolean'],
             'google_register_domain' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i', Rule::notIn(self::PUBLIC_EMAIL_DOMAINS), 'required_with:google_register_role'],
             'google_register_role' => ['nullable', Rule::enum(UserRole::class)->only(UserRole::GOOGLE_REGISTRATION_ROLES), 'required_with:google_register_domain'],
@@ -88,6 +91,10 @@ class UpdateSettingsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['backup_time' => normalise_time($this->input('backup_time'))]);
+
+        if ($this->has('roster_reminder_time')) {
+            $this->merge(['roster_reminder_time' => normalise_time($this->input('roster_reminder_time'))]);
+        }
     }
 
     public function messages(): array
@@ -95,6 +102,7 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'google_register_domain.not_in' => __('Public email providers cannot be used, because anyone can have an address there. Use your organisation\'s own domain.'),
             'google_register_domain.regex' => __('Enter a domain name such as example.org, without the @.'),
+            'google_client_secret.required' => __('Google login needs a client secret. Enter one, or turn Google login off.'),
             'single_ensemble.declined' => __('Single-ensemble mode needs a site with at most one ensemble.'),
         ];
     }

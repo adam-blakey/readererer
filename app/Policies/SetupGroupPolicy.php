@@ -34,7 +34,7 @@ class SetupGroupPolicy
 
     public function create(User $user)
     {
-        if ($user->role->value >= UserRole::Admin->value) {
+        if ($user->can('manage.records')) {
             return Response::allow();
         }
 
@@ -43,7 +43,7 @@ class SetupGroupPolicy
 
     public function update(User $user, SetupGroup $setupGroup)
     {
-        if ($user->role->value >= UserRole::Admin->value) {
+        if ($user->can('manage.records')) {
             return Response::allow();
         }
 

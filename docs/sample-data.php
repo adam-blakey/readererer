@@ -61,6 +61,7 @@ $members = collect(range(1, 28))->map(fn ($i) => tap(User::factory()->create([
     'image' => null,
     'must_change_password' => false,
     'last_login_at' => $i % 5 ? now()->subDays($i) : null,
+    ...($i === 5 ? ['email' => null] : []),
 ]), fn (User $member) => $member->setup_groups()->sync([$groups[$i % $groups->count()]->id])));
 $members->push($moderator);
 $jamie->setup_groups()->sync([$groups[1]->id]);

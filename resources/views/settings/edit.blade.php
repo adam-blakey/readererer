@@ -1,4 +1,4 @@
-@props(['page_name', 'has_uploaded_logo', 'has_uploaded_favicon', 'has_google_client_secret', 'latest_backup', 'checks', 'switch_groups'])
+@props(['page_name', 'has_uploaded_logo', 'has_uploaded_logo_dark', 'has_uploaded_favicon', 'has_google_client_secret', 'latest_backup', 'checks', 'switch_groups'])
 
 @php
 	use App\Enums\Color;
@@ -92,6 +92,25 @@
 							@endif
 						</div>
 						<div class="mb-3">
+							<label class="form-label" for="logo_dark">{{ __('Logo (dark theme)') }}</label>
+							@if (($logo_dark_url = logo_dark_url()) !== null)
+								<div class="mb-2 p-2 bg-dark rounded d-inline-block">
+									<img alt="{{ config('app.name') }}" class="d-block settings-logo-preview" src="{{ $logo_dark_url }}">
+								</div>
+							@endif
+							<input accept="image/jpeg,image/png,image/webp" class="form-control @error('logo_dark') is-invalid @enderror" id="logo_dark" name="logo_dark" type="file">
+							<div class="form-hint">{{ __('Shown instead of the logo in the dark theme. Leave empty to use the logo in both themes.') }}</div>
+							@error('logo_dark')
+								<x-forms.input-error :messages="$message" />
+							@enderror
+							@if ($has_uploaded_logo_dark)
+								<label class="mt-2 form-check">
+									<input class="form-check-input" name="remove_logo_dark" type="checkbox" value="1" @checked(old('remove_logo_dark'))>
+									<span class="form-check-label">{{ __('Remove the uploaded dark theme logo') }}</span>
+								</label>
+							@endif
+						</div>
+						<div class="mb-3">
 							<label class="form-label" for="favicon">{{ __('Favicon') }}</label>
 							<img alt="" class="mb-2 d-block settings-favicon-preview" src="{{ favicon_url() }}">
 							<input accept="image/jpeg,image/png,image/webp" class="form-control @error('favicon') is-invalid @enderror" id="favicon" name="favicon" type="file">
@@ -153,7 +172,8 @@
 
 						<h2 class="mt-4 mb-3">{{ __('Reminders') }}</h2>
 						@php($concert_reminders = old('concert_reminders', config('app.readererer_concert_reminders')))
-						@foreach (['reminder' => [__('Time before a date to send reminders'), __('Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.')], 'concert_reminder' => [__('Time before a concert to send reminders'), __('Sends the same reminders for concerts this long before each one.')]] as $key => [$label, $hint])
+						@php($roster_reminder_time = (config('app.readererer_setup_groups') || config('app.readererer_van_drivers')) && \Laravel\Pennant\Feature::active(\App\Features\RosterReminderTime::class))
+						@foreach (['reminder' => [__('Time before a date to send reminders'), $roster_reminder_time ? __('Sends the attendance list to the ensemble admins this long before each date. Leave empty or enter 0 to send reminders only by hand.') : __('Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.')], 'concert_reminder' => [__('Time before a concert to send reminders'), __('Sends the same reminders for concerts this long before each one.')]] as $key => [$label, $hint])
 							@if ($key === 'concert_reminder')
 								<div class="mb-3">
 									<label class="form-label required" for="concert_reminders">{{ __('Reminders for concerts') }}</label>
@@ -187,6 +207,17 @@
 								@endforeach
 							</div>
 						@endforeach
+						@if ($roster_reminder_time)
+							<div class="mb-3">
+								<label class="form-label required" for="roster_reminder_time">{{ __('Setup and van driver reminder time') }}</label>
+								<x-forms.time-input id="roster_reminder_time" :invalid="$errors->has('roster_reminder_time')" name="roster_reminder_time" required :value="old('roster_reminder_time', config('app.readererer_roster_reminder_time'))" />
+								<div class="form-hint">{{ __('Sends the setup and van driver reminders at this time the day before each date, while reminders are on for it.') }}</div>
+								<x-settings.reset setting="roster_reminder_time" />
+								@error('roster_reminder_time')
+									<x-forms.input-error :messages="$message" />
+								@enderror
+							</div>
+						@endif
 						<div class="mb-3">
 							<label class="form-label required" for="after_reminders">{{ __('After reminders are sent') }}</label>
 							<select class="form-select @error('after_reminders') is-invalid @enderror" id="after_reminders" name="after_reminders" required>

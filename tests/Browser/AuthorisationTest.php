@@ -8,10 +8,10 @@ test('a member is not offered the admin pages and is refused them', function () 
     $this->actingAs(make_user(UserRole::Member));
 
     visit('/dashboard')
-        ->assertNotPresent('a[href$="/ensembles"]')
+        ->assertNotPresent('a[href$="/settings/ensembles"]')
         ->assertNotPresent('a[href$="/users"]');
 
-    visit('/ensembles')
+    visit('/settings/ensembles')
         ->assertSee('Forbidden')
         ->assertSee('You are not authorised to access this page.');
 });

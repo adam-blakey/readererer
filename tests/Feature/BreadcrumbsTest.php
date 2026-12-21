@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\Term;
+use App\Models\User;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Illuminate\Support\Facades\Route;
 
@@ -21,9 +22,11 @@ test('every named GET page has a breadcrumb trail', function () {
         'ensembles.seating-plan.download-generic',
         'health',
         'attendance.poll.legacy',
+        'settings.legacy',
         'manifest',
         'emails.show',
         'calendar.feed',
+        'term-dates.email-preview',
     ];
 
     $missing = collect(Route::getRoutes())
@@ -48,9 +51,9 @@ test('a record sits under its index, and its edit form under the record', functi
     $ensemble = Ensemble::factory()->create(['name' => 'Concert Band']);
 
     expect(Breadcrumbs::generate('ensembles.show', $ensemble)->pluck('title')->all())
-        ->toBe(['Home', 'Ensembles', 'Concert Band'])
+        ->toBe(['Home', 'Settings', 'Ensembles', 'Concert Band'])
         ->and(Breadcrumbs::generate('ensembles.edit', $ensemble)->pluck('title')->all())
-        ->toBe(['Home', 'Ensembles', 'Concert Band', 'Edit']);
+        ->toBe(['Home', 'Settings', 'Ensembles', 'Concert Band', 'Edit']);
 
 });
 
@@ -58,9 +61,9 @@ test('an ensemble page nests under the ensemble it belongs to', function () {
     $ensemble = Ensemble::factory()->create(['name' => 'Concert Band']);
 
     expect(Breadcrumbs::generate('ensembles.members.index', $ensemble)->pluck('title')->all())
-        ->toBe(['Home', 'Ensembles', 'Concert Band', 'Members'])
+        ->toBe(['Home', 'Settings', 'Ensembles', 'Concert Band', 'Members'])
         ->and(Breadcrumbs::generate('ensembles.seating-plan.show', $ensemble)->pluck('title')->all())
-        ->toBe(['Home', 'Ensembles', 'Concert Band', 'Seating plan']);
+        ->toBe(['Home', 'Settings', 'Ensembles', 'Concert Band', 'Seating plan']);
 
 });
 
@@ -115,4 +118,23 @@ test('an error on an unnamed route renders the error page', function () {
     $this->post('/_unnamed-failure')
         ->assertInternalServerError()
         ->assertSee('Server error');
+});
+
+test('the records listed on the settings page sit under settings', function () {
+    $trail = Breadcrumbs::generate('terms.index');
+
+    expect($trail->pluck('title')->all())->toBe(['Home', 'Settings', 'Terms'])
+        ->and($trail->pluck('url')->all())->toBe([route('home'), route('settings.edit'), url('/settings/terms')]);
+});
+
+test('the old addresses of the settings records redirect under settings', function () {
+    $this->get('/terms/5/edit?search=x')->assertRedirect(url('/settings/terms/5/edit?search=x'))->assertStatus(301);
+    $this->get('/locations')->assertRedirect(url('/settings/locations'));
+});
+
+test('a missing record renders the 404 page', function () {
+    $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+        ->get('/settings/locations/999999')
+        ->assertNotFound()
+        ->assertSee('Not found');
 });

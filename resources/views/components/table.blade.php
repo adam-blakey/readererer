@@ -103,7 +103,11 @@
 								@endif
 							</td>
  					@endforeach
-					<td><x-a :route="$edit_route_name" :model="$entity">{{ __('Edit') }}</x-a></td>
+					<td>
+                        @unless ($entity->deleted_at)
+                            <x-a :route="$edit_route_name" :model="$entity">{{ __('Edit') }}</x-a>
+                        @endunless
+                    </td>
                     <td>
                         @php
                             $allowed = Gate::allows('delete', $entity);

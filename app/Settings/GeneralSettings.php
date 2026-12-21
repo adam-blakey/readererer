@@ -15,9 +15,12 @@ use Spatie\LaravelSettings\Settings;
  */
 class GeneralSettings extends Settings
 {
+    public const IMAGES = ['logo', 'logo_dark', 'favicon'];
+
     public const CONFIG_KEYS = [
         'name' => ['app.name', 'mail.from.name'],
         'logo' => ['app.readererer_logo'],
+        'logo_dark' => ['app.readererer_logo_dark'],
         'favicon' => ['app.readererer_favicon'],
         'primary_color' => ['app.readererer_primary_color'],
         'assume_attending' => ['app.readererer_assume_attending'],
@@ -36,6 +39,7 @@ class GeneralSettings extends Settings
         'reminder_minutes' => ['app.readererer_reminder_minutes'],
         'concert_reminders' => ['app.readererer_concert_reminders'],
         'concert_reminder_minutes' => ['app.readererer_concert_reminder_minutes'],
+        'roster_reminder_time' => ['app.readererer_roster_reminder_time'],
         'after_reminders' => ['app.readererer_after_reminders'],
         'two_factor' => ['app.readererer_two_factor'],
         'google_login' => ['app.readererer_google_login'],
@@ -89,6 +93,8 @@ class GeneralSettings extends Settings
 
     public ?string $logo;
 
+    public ?string $logo_dark;
+
     public ?string $favicon;
 
     public ?string $primary_color;
@@ -124,6 +130,8 @@ class GeneralSettings extends Settings
     public ?string $concert_reminders;
 
     public ?int $concert_reminder_minutes;
+
+    public ?string $roster_reminder_time;
 
     public ?string $after_reminders;
 
@@ -209,7 +217,7 @@ class GeneralSettings extends Settings
         }
 
         foreach (array_filter($settings, fn ($value) => $value !== null) as $key => $value) {
-            if (in_array($key, ['logo', 'favicon'], true)) {
+            if (in_array($key, self::IMAGES, true)) {
                 $value = Storage::disk('public')->url($value);
             }
 

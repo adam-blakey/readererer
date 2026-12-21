@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Features\RosterReminderTime;
 use App\Observers\TermDateObserver;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Pennant\Feature;
 
 #[ObservedBy(TermDateObserver::class)]
 class TermDate extends Model
@@ -209,11 +211,11 @@ class TermDate extends Model
             : ! $this->excluded_ensembles->contains($ensemble);
     }
 
-    /** Hidden terms' dates are left out of automatic emails. */
+    /** Hidden and archived terms' dates are left out of automatic emails. */
     #[Scope]
     protected function inShownTerm(Builder $query): void
     {
-        $query->whereDoesntHave('term', fn (Builder $query) => $query->where('hidden', true));
+        $query->whereHas('term', fn (Builder $query) => $query->where('hidden', false));
     }
 
     /** The dates that apply to at least one of the ensembles, as appliesToEnsemble() decides. */
@@ -249,6 +251,16 @@ class TermDate extends Model
         return $minutes > 0 ? $this->start_datetime->copy()->subMinutes($minutes) : null;
     }
 
+    /** When the setup and van driver reminders go out: with RosterReminderTime on, at the set time the day before; otherwise with the attendance list. */
+    public function rosterRemindersDueAt(): ?Carbon
+    {
+        $dueAt = $this->remindersDueAt();
+
+        return $dueAt && Feature::active(RosterReminderTime::class)
+            ? $this->start_datetime->copy()->subDay()->setTimeFromTimeString(config('app.readererer_roster_reminder_time'))
+            : $dueAt;
+    }
+
     public function isPastReminderTime(): bool
     {
         return $this->remindersDueAt()?->isPast() ?? false;
@@ -271,6 +283,7 @@ class TermDate extends Model
         $ensembles = Ensemble::shown()->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => Gate::allows('view', $ensemble));
 
         return static::with('concert_ensembles', 'excluded_ensembles')
+            ->has('term')
             ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
             ->where('end_datetime', '>=', now()->subDay())
             ->orderBy('start_datetime')
