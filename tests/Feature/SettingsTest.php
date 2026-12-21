@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\RosterReminderTime;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Settings\GeneralSettings;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Storage::fake('public');
@@ -701,4 +703,28 @@ test('settings that load are marked as loaded', function () {
     GeneralSettings::applyToConfig();
 
     expect(GeneralSettings::applied())->toBeTrue();
+});
+
+test('with RosterReminderTime on, the settings page sets the setup and van driver reminder time', function () {
+    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $admin = make_user(UserRole::Admin);
+
+    $this->actingAs($admin)->get(route('settings.edit'))->assertSee('name="roster_reminder_time"', false);
+
+    $this->actingAs($admin)
+        ->put(route('settings.update'), settings_payload(['roster_reminder_time' => '6:30pm']))
+        ->assertSessionHasNoErrors();
+
+    reload_settings();
+
+    expect(config('app.readererer_roster_reminder_time'))->toBe('18:30');
+
+    $this->actingAs($admin)
+        ->put(route('settings.update'), settings_payload(['roster_reminder_time' => '']))
+        ->assertSessionHasErrors('roster_reminder_time');
+});
+
+test('with RosterReminderTime off, the settings page has no setup and van driver reminder time', function () {
+    $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))->assertDontSee('name="roster_reminder_time"', false);
 });

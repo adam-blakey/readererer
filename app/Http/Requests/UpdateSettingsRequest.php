@@ -60,6 +60,7 @@ class UpdateSettingsRequest extends FormRequest
             'concert_reminders' => ['required', Rule::in(GeneralSettings::CONCERT_REMINDERS)],
             'concert_reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'concert_reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
+            'roster_reminder_time' => ['sometimes', 'required', 'date_format:H:i'],
             'after_reminders' => ['required', Rule::in(GeneralSettings::AFTER_REMINDERS)],
             'two_factor' => ['required', Rule::in(GeneralSettings::TWO_FACTOR)],
             'image_max_kilobytes' => ['required', 'integer', 'min:1', 'max:10240'],
@@ -90,6 +91,10 @@ class UpdateSettingsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['backup_time' => normalise_time($this->input('backup_time'))]);
+
+        if ($this->has('roster_reminder_time')) {
+            $this->merge(['roster_reminder_time' => normalise_time($this->input('roster_reminder_time'))]);
+        }
     }
 
     public function messages(): array

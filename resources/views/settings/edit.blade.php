@@ -206,6 +206,19 @@
 								@endforeach
 							</div>
 						@endforeach
+						@if (config('app.readererer_setup_groups') || config('app.readererer_van_drivers'))
+							@feature(\App\Features\RosterReminderTime::class)
+								<div class="mb-3">
+									<label class="form-label required" for="roster_reminder_time">{{ __('Setup and van driver reminder time') }}</label>
+									<x-forms.time-input id="roster_reminder_time" :invalid="$errors->has('roster_reminder_time')" name="roster_reminder_time" required :value="old('roster_reminder_time', config('app.readererer_roster_reminder_time'))" />
+									<div class="form-hint">{{ __('Sends the setup and van driver reminders at this time the day before each date, while reminders are on for it.') }}</div>
+									<x-settings.reset setting="roster_reminder_time" />
+									@error('roster_reminder_time')
+										<x-forms.input-error :messages="$message" />
+									@enderror
+								</div>
+							@endfeature
+						@endif
 						<div class="mb-3">
 							<label class="form-label required" for="after_reminders">{{ __('After reminders are sent') }}</label>
 							<select class="form-select @error('after_reminders') is-invalid @enderror" id="after_reminders" name="after_reminders" required>

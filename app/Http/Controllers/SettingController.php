@@ -19,7 +19,7 @@ class SettingController extends Controller
     private const SWITCHES = ['assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'log_emails', 'analytics', 'abbreviate_surnames', 'email_previews', 'twenty_four_hour_clock', 'google_login', 'backups'];
 
     // The Google secret is left out, so it is only removed through the form, which refuses that while Google login is on.
-    public const RESETTABLE = [...self::SWITCHES, 'name', 'logo', 'favicon', 'primary_color', 'image_max_kilobytes', 'reminder_minutes', 'concert_reminders', 'concert_reminder_minutes', 'after_reminders', 'two_factor', 'terminology', 'shown_user_fields', 'social_links', 'google_client_id', 'google_register_domain', 'google_register_role', 'backup_time', 'backup_keep_days', 'backup_email', 'backup_password'];
+    public const RESETTABLE = [...self::SWITCHES, 'name', 'logo', 'favicon', 'primary_color', 'image_max_kilobytes', 'reminder_minutes', 'concert_reminders', 'concert_reminder_minutes', 'roster_reminder_time', 'after_reminders', 'two_factor', 'terminology', 'shown_user_fields', 'social_links', 'google_client_id', 'google_register_domain', 'google_register_role', 'backup_time', 'backup_keep_days', 'backup_email', 'backup_password'];
 
     public function edit(GeneralSettings $settings)
     {
@@ -94,6 +94,10 @@ class SettingController extends Controller
             'google_register_domain' => strtolower((string) $request->validated('google_register_domain')) ?: null,
             'google_register_role' => $request->filled('google_register_role') ? (int) $request->validated('google_register_role') : null,
         ];
+
+        if ($request->has('roster_reminder_time')) {
+            $submitted['roster_reminder_time'] = $request->validated('roster_reminder_time');
+        }
 
         foreach (['backup_password', 'google_client_secret'] as $secret) {
             if ($request->filled($secret)) {

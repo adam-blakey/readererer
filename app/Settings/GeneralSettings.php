@@ -39,6 +39,7 @@ class GeneralSettings extends Settings
         'reminder_minutes' => ['app.readererer_reminder_minutes'],
         'concert_reminders' => ['app.readererer_concert_reminders'],
         'concert_reminder_minutes' => ['app.readererer_concert_reminder_minutes'],
+        'roster_reminder_time' => ['app.readererer_roster_reminder_time'],
         'after_reminders' => ['app.readererer_after_reminders'],
         'two_factor' => ['app.readererer_two_factor'],
         'google_login' => ['app.readererer_google_login'],
@@ -129,6 +130,8 @@ class GeneralSettings extends Settings
     public ?string $concert_reminders;
 
     public ?int $concert_reminder_minutes;
+
+    public ?string $roster_reminder_time;
 
     public ?string $after_reminders;
 
