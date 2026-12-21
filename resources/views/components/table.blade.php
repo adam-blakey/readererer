@@ -122,6 +122,9 @@
                                 @method('PATCH')
                                 <button type="submit" @class(array_merge(['btn-outline-success'], $classes))>{{ __('Unarchive') }}</button>
                             </form>
+                        @elseif ($allowed && $entity instanceof App\Models\User && Laravel\Pennant\Feature::active(App\Features\MembershipDates::class))
+                            <button type="button" @class(array_merge(['btn-outline-danger'], $classes)) data-bs-toggle="modal" data-bs-target="#modal-archive-user-{{ $entity->id }}">{{ __('Archive') }}</button>
+                            <x-modals.archive-user :user="$entity" />
                         @else
                             <form method="POST" action="{{ route($destroy_route_name, $entity) }}" data-confirm="{{ __('Are you sure you want to archive this record?') }}">
                                 @csrf

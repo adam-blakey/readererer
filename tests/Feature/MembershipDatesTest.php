@@ -12,6 +12,7 @@ use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Models\UserEnsemble;
+use App\Services\MembermojoImporter;
 use Laravel\Pennant\Feature;
 
 beforeEach(function () {
@@ -189,4 +190,82 @@ test('with the flag off members are removed and added without dates', function (
     $membership->update(['ends_on' => '2026-03-31']);
     ($this->add)('2030-01-01')->assertSessionHasNoErrors();
     expect($this->user->ensembles()->sole()->pivot->starts_on->toDateString())->toBe('2026-04-01');
+});
+
+test('archiving a user ends the memberships under way, and unarchiving the same day reopens them', function () {
+    $current = ($this->period)('2020-01-01', null);
+    $other = Ensemble::factory()->create();
+    $upcoming = UserEnsemble::create(['user_id' => $this->user->id, 'ensemble_id' => $other->id, 'starts_on' => '2026-09-01']);
+
+    $this->actingAs($this->admin)->get(route('users.index'))->assertSeeInOrder([
+        'Archive Clarinda Reed', 'Today becomes the last day of their membership of:', $this->ensemble->name, '1 January 2020 – present',
+    ]);
+    $this->delete(route('users.destroy', $this->user));
+
+    expect($this->user->fresh()->trashed())->toBeTrue()
+        ->and($current->fresh()->ends_on->toDateString())->toBe('2026-06-15')
+        ->and($upcoming->fresh()->ends_on)->toBeNull();
+
+    $this->patch(route('users.restore', $this->user));
+
+    expect($this->user->fresh()->trashed())->toBeFalse()
+        ->and($current->fresh()->ends_on)->toBeNull()
+        ->and($this->user->memberships()->count())->toBe(2);
+});
+
+test('unarchiving on a later day starts a new membership and keeps the old one', function () {
+    $left = ($this->period)('2015-01-01', '2016-12-31');
+    $current = ($this->period)('2020-01-01', null);
+    $this->actingAs($this->admin)->delete(route('users.destroy', $this->user));
+
+    $this->travelTo('2026-12-01 12:00:00');
+    $this->patch(route('users.restore', $this->user));
+
+    $membership = $this->user->ensembles()->sole()->pivot;
+    expect($membership->starts_on->toDateString())->toBe('2026-12-01')
+        ->and($membership->instrument_family_id)->toBe($current->instrument_family_id)
+        ->and($current->fresh()->ends_on->toDateString())->toBe('2026-06-15')
+        ->and($left->fresh()->ends_on->toDateString())->toBe('2016-12-31')
+        ->and($this->user->memberships()->count())->toBe(3);
+});
+
+test('with the flag off archiving leaves memberships alone', function () {
+    config(['app.readererer_feature_flags' => []]);
+    Feature::flushCache();
+    $membership = ($this->period)(null, null);
+
+    $this->actingAs($this->admin)->get(route('users.index'))->assertDontSee('Today becomes the last day');
+    $this->delete(route('users.destroy', $this->user));
+    $this->patch(route('users.restore', $this->user));
+
+    expect($this->user->memberships()->sole()->only(['id', 'starts_on', 'ends_on']))->toBe(['id' => $membership->id, 'starts_on' => null, 'ends_on' => null]);
+});
+
+test('archiving Membermojo leavers ends their memberships', function () {
+    $membership = ($this->period)('2020-01-01', null);
+    $this->user->forceFill(['membermojo_id' => 7])->save();
+
+    (new MembermojoImporter([], archiveLeavers: true))->import();
+
+    expect($this->user->fresh()->trashed())->toBeTrue()
+        ->and($membership->fresh()->ends_on->toDateString())->toBe('2026-06-15');
+});
+
+test('the user page shows every membership, newest first', function () {
+    ($this->period)('2020-01-01', '2022-12-31');
+    ($this->period)('2026-01-01', null);
+
+    $this->actingAs($this->user)->get(route('users.show', $this->user))
+        ->assertOk()->assertSeeInOrder(['Membership history', '1 January 2026 – present', '1 January 2020 – 31 December 2022'])->assertDontSee('Edit dates');
+    $this->actingAs($this->admin)->get(route('users.show', $this->user))->assertSee('Edit dates');
+});
+
+test('the migration ends the memberships of users who are already archived', function () {
+    $archived = ($this->period)(null, null);
+    $active = ($this->period)(null, null, make_user());
+    $this->user->forceFill(['deleted_at' => '2025-03-04 23:30:00'])->save();
+
+    (require database_path('migrations/2026_12_21_100000_end_memberships_of_archived_users.php'))->up();
+
+    expect($archived->fresh()->ends_on->toDateString())->toBe('2025-03-04')->and($active->fresh()->ends_on)->toBeNull();
 });

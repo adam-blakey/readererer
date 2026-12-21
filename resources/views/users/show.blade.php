@@ -92,6 +92,16 @@
 							@endforeach
 						</div>
 					</div>
+					@if ($memberships->isNotEmpty())
+						<div class="mb-3 card">
+							<div class="card-header">
+								<h2 class="mb-0 card-heading">{{ __('Membership history') }}</h2>
+							</div>
+							<div class="card-body">
+								<x-membership-timeline :$memberships />
+							</div>
+						</div>
+					@endif
 				</div>
 				<div class="col-lg-4">
 					<div class="row row-cards">
