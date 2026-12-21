@@ -172,7 +172,8 @@
 
 						<h2 class="mt-4 mb-3">{{ __('Reminders') }}</h2>
 						@php($concert_reminders = old('concert_reminders', config('app.readererer_concert_reminders')))
-						@foreach (['reminder' => [__('Time before a date to send reminders'), __('Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.')], 'concert_reminder' => [__('Time before a concert to send reminders'), __('Sends the same reminders for concerts this long before each one.')]] as $key => [$label, $hint])
+						@php($roster_reminder_time = (config('app.readererer_setup_groups') || config('app.readererer_van_drivers')) && \Laravel\Pennant\Feature::active(\App\Features\RosterReminderTime::class))
+						@foreach (['reminder' => [__('Time before a date to send reminders'), $roster_reminder_time ? __('Sends the attendance list to the ensemble admins this long before each date. Leave empty or enter 0 to send reminders only by hand.') : __('Sends the attendance list to the ensemble admins, and the setup and van driver reminders, this long before each date. Leave empty or enter 0 to send them only by hand.')], 'concert_reminder' => [__('Time before a concert to send reminders'), __('Sends the same reminders for concerts this long before each one.')]] as $key => [$label, $hint])
 							@if ($key === 'concert_reminder')
 								<div class="mb-3">
 									<label class="form-label required" for="concert_reminders">{{ __('Reminders for concerts') }}</label>
@@ -206,6 +207,17 @@
 								@endforeach
 							</div>
 						@endforeach
+						@if ($roster_reminder_time)
+							<div class="mb-3">
+								<label class="form-label required" for="roster_reminder_time">{{ __('Setup and van driver reminder time') }}</label>
+								<x-forms.time-input id="roster_reminder_time" :invalid="$errors->has('roster_reminder_time')" name="roster_reminder_time" required :value="old('roster_reminder_time', config('app.readererer_roster_reminder_time'))" />
+								<div class="form-hint">{{ __('Sends the setup and van driver reminders at this time the day before each date, while reminders are on for it.') }}</div>
+								<x-settings.reset setting="roster_reminder_time" />
+								@error('roster_reminder_time')
+									<x-forms.input-error :messages="$message" />
+								@enderror
+							</div>
+						@endif
 						<div class="mb-3">
 							<label class="form-label required" for="after_reminders">{{ __('After reminders are sent') }}</label>
 							<select class="form-select @error('after_reminders') is-invalid @enderror" id="after_reminders" name="after_reminders" required>

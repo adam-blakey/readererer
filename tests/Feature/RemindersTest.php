@@ -3,6 +3,7 @@
 use App\Contracts\EmailSender;
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
+use App\Features\RosterReminderTime;
 use App\Mail\AttendanceChangedMail;
 use App\Mail\AttendanceListMail;
 use App\Mail\SetupReminderMail;
@@ -16,7 +17,9 @@ use App\Models\TermDate;
 use App\Models\User;
 use App\Services\EmailSenders\SmtpEmailSender;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Pennant\Feature;
 
 function make_term_date_in(int $hours, array $attributes = []): TermDate
 {
@@ -359,4 +362,43 @@ test('each ensemble\'s attendance list reminder is sent and retried on its own',
     Mail::assertSent(AttendanceListMail::class, 2);
     Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->ensemble->is($wind));
     Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->ensemble->is($brass) && $mail->hasTo($brassAdmin->email));
+});
+
+test('with RosterReminderTime on, setup and van driver reminders go out at the set time the day before', function () {
+    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true]], 'app.readererer_reminder_minutes' => 2 * 60]);
+    Feature::flushCache();
+    $this->travelTo(Carbon::parse('2027-01-09 18:59'));
+    $ensemble = Ensemble::factory()->create();
+    $ensemble->admins()->attach(make_user(UserRole::Member)->id);
+    $setupGroup = SetupGroup::factory()->create();
+    make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => []]);
+    make_term_date_in(0, ['start_datetime' => '2027-01-10 14:00', 'end_datetime' => '2027-01-10 16:00', 'setup_group_id' => $setupGroup->id, 'van_driver_id' => $driver->id]);
+
+    $this->artisan('reminders:send');
+    Mail::assertNothingSent();
+
+    $this->travelTo(Carbon::parse('2027-01-09 19:01'));
+    $this->artisan('reminders:send');
+    $this->artisan('reminders:send');
+    Mail::assertSentCount(2);
+    Mail::assertSent(SetupReminderMail::class);
+    Mail::assertSent(VanDriverReminderMail::class);
+
+    $this->travelTo(Carbon::parse('2027-01-10 12:01'));
+    $this->artisan('reminders:send');
+    Mail::assertSentCount(3);
+    Mail::assertSent(AttendanceListMail::class);
+});
+
+test('with RosterReminderTime on, no setup reminder goes out while reminders are off', function () {
+    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true]], 'app.readererer_reminder_minutes' => 0]);
+    Feature::flushCache();
+    $setupGroup = SetupGroup::factory()->create();
+    make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
+    make_term_date_in(12, ['setup_group_id' => $setupGroup->id]);
+
+    $this->artisan('reminders:send');
+
+    Mail::assertNothingSent();
 });
