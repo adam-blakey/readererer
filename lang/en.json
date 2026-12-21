@@ -1138,6 +1138,5 @@
     "Ensemble admin checkboxes": "Ensemble admin checkboxes",
     "On the ensemble edit page, chooses the ensemble's admins with a tick-box beside each user, current admins first, instead of a multiple select where one click without Ctrl drops every other admin.": "On the ensemble edit page, chooses the ensemble's admins with a tick-box beside each user, current admins first, instead of a multiple select where one click without Ctrl drops every other admin.",
     "Roster overview": "Roster overview",
-    "Shows each date's setup group and van driver on the upcoming rehearsals page, and the next van drivers in order on admins' dashboards.": "Shows each date's setup group and van driver on the upcoming rehearsals page, and the next van drivers in order on admins' dashboards.",
-    "Upcoming van drivers": "Upcoming van drivers"
+    "Shows each date's setup group and van driver on the upcoming rehearsals page, and the next van drivers in order on admins' dashboards.": "Shows each date's setup group and van driver on the upcoming rehearsals page, and the next van drivers in order on admins' dashboards."
 }

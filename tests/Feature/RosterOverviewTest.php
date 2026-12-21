@@ -58,7 +58,7 @@ test('admins see the upcoming van drivers in date order on the dashboard', funct
 
     $response = $this->actingAs(make_user(UserRole::Admin))->get('/dashboard')
         ->assertOk()
-        ->assertSeeInOrder(['Upcoming van drivers', 'Sooner Driver', 'Later Driver']);
+        ->assertSeeInOrder(['<h2 class="mb-0 card-heading">Upcoming rehearsals</h2>', 'Sooner Driver', 'Later Driver'], false);
 
     expect($response->viewData('upcomingVanDrivers')->modelKeys())->toBe([$sooner->id, $later->id]);
 });
@@ -68,5 +68,5 @@ test('moderators do not see the upcoming van drivers', function () {
 
     $this->actingAs(make_user(UserRole::Moderator))->get('/dashboard')
         ->assertOk()
-        ->assertDontSee('Upcoming van drivers');
+        ->assertDontSee('<h2 class="mb-0 card-heading">Upcoming rehearsals</h2>', false);
 });
