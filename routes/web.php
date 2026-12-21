@@ -200,6 +200,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/term-dates/{termDate}', [TermDateController::class, 'show'])->name('term-dates.show')->can('view', 'termDate');
+    Route::get('/term-dates/{termDate}/email-preview/{mailable}', [TermDateNotificationController::class, 'preview'])->name('term-dates.email-preview')->whereIn('mailable', array_keys(TermDateNotificationController::PREVIEWS))->can('sendNotifications', 'termDate');
     Route::post('/term-dates/{termDate}/send-attendance-list', [TermDateNotificationController::class, 'sendAttendanceList'])->name('term-dates.send-attendance-list')->middleware('throttle:10,1,send-emails')->can('sendNotifications', 'termDate');
     Route::post('/term-dates/{termDate}/send-setup-reminder', [TermDateNotificationController::class, 'sendSetupReminder'])->name('term-dates.send-setup-reminder')->middleware('throttle:10,1,send-emails')->can('sendNotifications', 'termDate');
     Route::post('/term-dates/{termDate}/send-van-driver-reminder', [TermDateNotificationController::class, 'sendVanDriverReminder'])->name('term-dates.send-van-driver-reminder')->middleware('throttle:10,1,send-emails')->can('sendNotifications', 'termDate');
