@@ -44,9 +44,10 @@ class SendReminders extends Command
 
         $termDates = TermDate::with('email_logs.recipients')
             ->inShownTerm()
-            ->whereBetween('start_datetime', [now(), now()->addMinutes($minutes)])
+            // The roster reminders' time the day before can be up to two days ahead of the start.
+            ->whereBetween('start_datetime', [now(), now()->addMinutes(max($minutes, 2 * 24 * 60))])
             ->get()
-            ->filter->isPastReminderTime()
+            ->filter(fn (TermDate $termDate) => $termDate->isPastReminderTime() || $termDate->rosterRemindersDueAt()?->isPast())
             ->reject->sendsNoEmails();
 
         foreach ($termDates as $termDate) {
@@ -87,16 +88,19 @@ class SendReminders extends Command
 
     private function sendFor(TermDate $termDate, EmailDispatcher $dispatcher): void
     {
-        $logs = $termDate->email_logs->where('created_at', '>=', $termDate->remindersDueAt());
+        $dueAt = fn (string $mailable) => $mailable === AttendanceListMail::class ? $termDate->remindersDueAt() : $termDate->rosterRemindersDueAt();
 
         // A log without an ensemble covers every ensemble, as attendance lists before they were split did.
-        $attempts = fn (string $mailable, ?int $ensembleId) => $logs->where('mailable_class', $mailable)
+        $attempts = fn (string $mailable, ?int $ensembleId) => $termDate->email_logs
+            ->where('mailable_class', $mailable)
+            ->where('created_at', '>=', $dueAt($mailable))
             ->filter(fn (EmailLog $log) => in_array($log->mailable_args['ensemble_id'] ?? null, [null, $ensembleId], true));
 
-        $due = function (string $mailable, ?int $ensembleId = null) use ($attempts): bool {
+        $due = function (string $mailable, ?int $ensembleId = null) use ($attempts, $dueAt): bool {
             $attempts = $attempts($mailable, $ensembleId);
 
-            return ! $attempts->contains->wasDelivered()
+            return $dueAt($mailable)->isPast()
+                && ! $attempts->contains->wasDelivered()
                 && $attempts->count() < self::MAX_ATTEMPTS
                 && ! $attempts->contains(fn ($log) => $log->created_at->gt(now()->subMinutes(self::RETRY_MINUTES)));
         };

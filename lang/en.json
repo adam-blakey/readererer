@@ -1139,6 +1139,10 @@
     "On the ensemble edit page, chooses the ensemble's admins with a tick-box beside each user, current admins first, instead of a multiple select where one click without Ctrl drops every other admin.": "On the ensemble edit page, chooses the ensemble's admins with a tick-box beside each user, current admins first, instead of a multiple select where one click without Ctrl drops every other admin.",
     "Roster overview": "Roster overview",
     "Shows each date's setup group and van driver on the upcoming rehearsals page, and the next van drivers in order on admins' dashboards.": "Shows each date's setup group and van driver on the upcoming rehearsals page, and the next van drivers in order on admins' dashboards.",
+    "Setup and van driver reminder time": "Setup and van driver reminder time",
+    "Sends the setup and van driver reminders at a set time the day before each date (19:00 unless changed on the settings page), instead of with the attendance list.": "Sends the setup and van driver reminders at a set time the day before each date (19:00 unless changed on the settings page), instead of with the attendance list.",
+    "Sends the setup and van driver reminders at this time the day before each date, while reminders are on for it.": "Sends the setup and van driver reminders at this time the day before each date, while reminders are on for it.",
+    "Sends the attendance list to the ensemble admins this long before each date. Leave empty or enter 0 to send reminders only by hand.": "Sends the attendance list to the ensemble admins this long before each date. Leave empty or enter 0 to send reminders only by hand.",
     "Moderators manage records": "Moderators manage records",
     "Lets moderators create and edit ensembles, locations, dress codes and setup groups. Deleting and restoring them stays with admins.": "Lets moderators create and edit ensembles, locations, dress codes and setup groups. Deleting and restoring them stays with admins."
 }
