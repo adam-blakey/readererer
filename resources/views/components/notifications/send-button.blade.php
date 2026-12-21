@@ -10,8 +10,11 @@
 	$previews = ! config('app.readererer_email_previews') ? collect() : collect($mailable === \App\Mail\AttendanceListMail::class
 			? $termDate->notifiedEnsembles()->map(fn ($ensemble) => ['ensemble_id' => $ensemble->id])
 			: [null])
-		->map(fn ($args) => (new \App\Models\EmailLog(['mailable_class' => $mailable, 'mailable_args' => $args]))->setRelation('termDate', $termDate)->resendableMailable())
-		->filter();
+		->map(fn ($args) => [
+			'mailable' => (new \App\Models\EmailLog(['mailable_class' => $mailable, 'mailable_args' => $args]))->setRelation('termDate', $termDate)->resendableMailable(),
+			'url' => route('term-dates.email-preview', ['termDate' => $termDate, 'mailable' => array_search($mailable, \App\Http\Controllers\TermDateNotificationController::PREVIEWS, true), 'ensemble' => $args['ensemble_id'] ?? null]),
+		])
+		->filter(fn ($preview) => $preview['mailable'] !== null);
 	$modal_id = 'modal-preview-'.Str::kebab(class_basename($mailable)).'-'.$termDate->id;
 @endphp
 
@@ -26,16 +29,16 @@
 			<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
 				<div class="modal-content">
 					<div class="modal-header">
-						<h4 class="modal-title" id="{{ $modal_id }}-title">{{ $previews->count() === 1 ? $previews->first()->envelope()->subject : $label }}</h4>
+						<h4 class="modal-title" id="{{ $modal_id }}-title">{{ $previews->count() === 1 ? $previews->first()['mailable']->envelope()->subject : $label }}</h4>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
 					</div>
 					@foreach ($previews as $preview)
 						<div class="modal-body p-0">
 							@if ($previews->count() > 1)
-								<h5 class="px-3 pt-3">{{ $preview->envelope()->subject }}</h5>
+								<h5 class="px-3 pt-3">{{ $preview['mailable']->envelope()->subject }}</h5>
 							@endif
 							<div class="ratio ratio-4x3">
-								<iframe sandbox srcdoc="{{ $preview->render() }}" title="{{ $preview->envelope()->subject }}"></iframe>
+								<iframe sandbox data-email-preview="{{ $preview['url'] }}" title="{{ $preview['mailable']->envelope()->subject }}"></iframe>
 							</div>
 						</div>
 					@endforeach

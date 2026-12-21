@@ -26,6 +26,7 @@ test('every named GET page has a breadcrumb trail', function () {
         'manifest',
         'emails.show',
         'calendar.feed',
+        'term-dates.email-preview',
     ];
 
     $missing = collect(Route::getRoutes())

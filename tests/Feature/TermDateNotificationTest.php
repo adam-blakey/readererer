@@ -663,7 +663,35 @@ test('the send button previews the email in a modal only while the setting is on
         ->assertOk()
         ->assertSee('data-bs-target="#modal-preview-attendance-list-mail-'.$termDate->id.'"', false)
         ->assertSee('<h4 class="modal-title" id="modal-preview-attendance-list-mail-'.$termDate->id.'-title">'.$subject.'</h4>', false)
-        ->assertSee('<iframe sandbox srcdoc="&lt;!DOCTYPE', false);
+        ->assertSee('<iframe sandbox data-email-preview="'.e(route('term-dates.email-preview', ['termDate' => $termDate, 'mailable' => 'attendance-list', 'ensemble' => $ensemble->id])).'"', false)
+        ->assertDontSee('&lt;!DOCTYPE', false);
+});
+
+test('the email preview renders the email a send button would send', function () {
+    config(['app.readererer_email_previews' => true]);
+    $ensemble = Ensemble::factory()->create();
+    $termDate = make_notification_term_date([], $ensemble);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('term-dates.email-preview', ['termDate' => $termDate, 'mailable' => 'attendance-list', 'ensemble' => $ensemble->id]))
+        ->assertOk()
+        ->assertSee('<!DOCTYPE', false)
+        ->assertSee(e($ensemble->name), false);
+});
+
+test('the email preview is refused without the setting, the right to send, or an ensemble the date emails', function () {
+    $ensemble = Ensemble::factory()->create();
+    $termDate = make_notification_term_date([], $ensemble);
+    $url = route('term-dates.email-preview', ['termDate' => $termDate, 'mailable' => 'attendance-list', 'ensemble' => $ensemble->id]);
+
+    $this->actingAs(make_user(UserRole::Admin))->get($url)->assertNotFound();
+
+    config(['app.readererer_email_previews' => true]);
+
+    $this->actingAs(make_user(UserRole::Member))->get($url)->assertForbidden();
+    $this->actingAs(make_user(UserRole::Admin))
+        ->get(route('term-dates.email-preview', ['termDate' => $termDate, 'mailable' => 'attendance-list', 'ensemble' => 0]))
+        ->assertNotFound();
 });
 
 test('each date on the upcoming rehearsals page previews and sends its own email', function () {

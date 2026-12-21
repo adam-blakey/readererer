@@ -1,6 +1,7 @@
 import './bootstrap';
 import './form-dirty';
 import './form-actions';
+import './email-preview';
 import './keyboard-visibility';
 import './image-scaling';
 import './multi-select';
