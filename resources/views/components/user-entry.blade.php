@@ -35,11 +35,15 @@
     @endif
     @if ($remove_from_ensemble != null)
         <div class="ms-auto align-self-center">
-            <form method="POST" action="{{ route('ensembles.members.destroy', [$remove_from_ensemble, $user]) }}" data-confirm="{{ __('Are you sure you want to archive this record?') }}">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-outline-danger btn-sm">{{ __('Remove') }}</button>
-            </form>
+            @feature(\App\Features\MembershipDates::class)
+                <x-membership-link :membership="$user->pivot" />
+            @else
+                <form method="POST" action="{{ route('ensembles.members.destroy', [$remove_from_ensemble, $user]) }}" data-confirm="{{ __('Are you sure you want to archive this record?') }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger btn-sm">{{ __('Remove') }}</button>
+                </form>
+            @endfeature
         </div>
     @endif
 </div>

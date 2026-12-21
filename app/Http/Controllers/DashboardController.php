@@ -66,23 +66,32 @@ class DashboardController extends Controller
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
         $vanDriverGroupIds = config('app.readererer_setup_groups') ? $user->van_driver_groups->modelKeys() : [];
 
-        $polls = Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
-            ->flatMap(fn (Term $term) => $ensembles->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]));
+        $isMemberFor = fn (TermDate $termDate, Ensemble $ensemble) => $user->isMemberOn($ensemble, $termDate->start_datetime->toDateString());
+        $isInvolved = fn (TermDate $termDate) => $ensembles->contains(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble) && $isMemberFor($termDate, $ensemble));
 
-        $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
+        $polls = Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
+            ->flatMap(fn (Term $term) => $ensembles
+                ->filter(fn (Ensemble $ensemble) => $term->term_dates->isEmpty() || $term->term_dates->contains(fn (TermDate $termDate) => $isMemberFor($termDate, $ensemble)))
+                ->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]));
+
+        $nextRehearsal = TermDate::with('concert_ensembles', 'excluded_ensembles')
+            ->whereDoesntHave('concert_ensembles')
             ->forEnsembles($ensembles->modelKeys())
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('end_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
-            ->first();
+            ->get()
+            ->first($isInvolved);
 
         $nextConcerts = TermDate::with('concert_ensembles')
             ->whereHas('concert_ensembles', fn ($query) => $query->whereKey($ensembles->pluck('id')))
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
-            ->limit(3)
-            ->get();
+            ->get()
+            ->filter($isInvolved)
+            ->take(3)
+            ->values();
 
         $nextSetup = $setupGroups->isNotEmpty()
             ? TermDate::whereIn('setup_group_id', $setupGroups->modelKeys())

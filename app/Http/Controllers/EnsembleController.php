@@ -3,22 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
 use App\Http\Requests\StoreEnsembleRequest;
 use App\Http\Requests\UpdateEnsembleLoginRequest;
 use App\Http\Requests\UpdateEnsembleRequest;
 use App\Models\Ensemble;
 use App\Models\User;
 use App\Models\UserEnsemble;
+use App\Traits\AddsMembers;
 use App\Traits\ShowEnsemble;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 
 class EnsembleController extends Controller
 {
+    use AddsMembers;
+
     public function __construct()
     {
         $this->authorizeResource(Ensemble::class);
@@ -132,8 +138,27 @@ class EnsembleController extends Controller
 
     public function members(Ensemble $ensemble): View
     {
+        $ensemble->loadMembers();
+        [$upcoming, $current] = Feature::active(MembershipDates::class)
+            ? $ensemble->users->partition(fn (User $member) => $member->pivot->isUpcoming())
+            : [new Collection, $ensemble->users];
+        $former = new Collection;
+
+        if (Feature::active(MembershipDates::class) && request()->user()->can('viewAny', User::class)) {
+            $former = $ensemble->everyMember()
+                ->withTrashed()
+                ->whereDate('user_ensemble.ends_on', '<', today())
+                ->with('setup_groups')
+                ->reorder()->orderByPivot('ends_on', 'desc')->orderBy('first_name')
+                ->get();
+            Collection::make($former->pluck('pivot'))->load('instrumentFamily');
+        }
+
         return view('ensembles.members', [
-            'ensemble' => $ensemble->loadMembers(),
+            'ensemble' => $ensemble,
+            'current' => $current,
+            'upcoming' => $upcoming,
+            'former' => $former,
             'page_name' => $ensemble->name,
             'page_subname' => __('Members'),
         ]);
@@ -143,24 +168,10 @@ class EnsembleController extends Controller
     {
         $validated = request()->validate([
             'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)->whereNull('deleted_at')],
-            'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
-            'seat_column' => ['nullable', 'integer', 'min:1'],
+            ...$this->membershipRules(),
         ]);
 
-        if ($ensemble->users()->where('users.id', $validated['user_id'])->exists()) {
-            return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
-        }
-
-        $seat = $ensemble->seating_plan_enabled
-            ? ['seat_row' => $validated['seat_row'] ?? null, 'seat_column' => $validated['seat_column'] ?? null]
-            : ['seat_row' => null, 'seat_column' => null];
-
-        $ensemble->users()->attach($validated['user_id'], array_merge([
-            'instrument_family_id' => $validated['instrument_family_id'],
-        ], $seat));
-
-        return redirect()->back()->with('status', __('User added to ensemble.'));
+        return $this->addMembership($validated['user_id'], $ensemble, $validated);
     }
 
     public function removeMember(Ensemble $ensemble, User $user)

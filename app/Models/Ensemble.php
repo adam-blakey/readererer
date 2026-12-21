@@ -9,6 +9,7 @@ use App\Traits\HasPropertyIcons;
 use App\Traits\Searchable;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as SeatingPlanPdf;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -133,6 +134,17 @@ class Ensemble extends Model
             ->orderBy('first_name');
     }
 
+    /** The members on any day from one date to another, both included; someone who left and returned in between is listed twice. */
+    public function membersBetween(CarbonInterface $from, CarbonInterface $to): BelongsToMany
+    {
+        return $this->everyMember()->where(UserEnsemble::heldBetween($from, $to));
+    }
+
+    public function membersOn(TermDate $termDate): BelongsToMany
+    {
+        return $this->membersBetween($termDate->start_datetime, $termDate->start_datetime);
+    }
+
     public function sharedLogins(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_ensemble')->where('role', UserRole::Ensemble)->orderBy('users.id');
@@ -183,7 +195,7 @@ class Ensemble extends Model
 
     public function seatingPlanPdf(?TermDate $termDate = null): SeatingPlanPdf
     {
-        $members = $this->users()
+        $members = ($termDate ? $this->membersOn($termDate) : $this->users())
             ->when($termDate, fn ($query) => $query->with(['attendances' => fn ($query) => $query->where('term_date_id', $termDate->id)]))
             ->get();
 

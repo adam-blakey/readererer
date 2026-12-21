@@ -15,9 +15,12 @@ class TermDateController extends Controller
         $show_attendance = Gate::allows('viewAny', TermDate::class);
 
         $ensembles = ! $show_attendance ? collect() : Ensemble::shown()->orderBy('name')
-            ->with(['users' => fn ($query) => $query->orderBy('first_name')->orderBy('last_name'), 'users.attendances' => fn ($query) => $query->where('term_date_id', $termDate->id)->with('edit_user')])
             ->get()
             ->filter(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble))
+            ->each(fn (Ensemble $ensemble) => $ensemble->setRelation('users', $ensemble->membersOn($termDate)
+                ->orderBy('last_name')
+                ->with(['attendances' => fn ($query) => $query->where('term_date_id', $termDate->id)->with('edit_user')])
+                ->get()))
             ->values();
 
         return view('term-dates.show', [

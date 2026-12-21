@@ -44,6 +44,14 @@
                             @endforeach
                         </select>
                     </div>
+                    @feature(\App\Features\MembershipDates::class)
+                        <div class="mb-3">
+                            <label class="form-label" for="starts_on">{{ __('Start date') }}</label>
+                            <input class="form-control @error('starts_on') is-invalid @enderror" id="starts_on" name="starts_on" type="date" value="{{ old('starts_on', today()->toDateString()) }}">
+                            <x-forms.input-error :messages="$errors->get('starts_on')" />
+                            <div class="form-hint">{{ __('When they join the ensemble. Leave empty if it is not known.') }}</div>
+                        </div>
+                    @endfeature
                     @if($ensemble->seating_plan_enabled)
                         <div class="row">
                             <div class="col-md-6">

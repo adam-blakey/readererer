@@ -71,7 +71,7 @@ class AttendanceListMail extends Mailable
     /** Members without an instrument family are still setting up their membership, so are left off, as on the poll. */
     private function members(): Collection
     {
-        return $this->ensemble->users()
+        return $this->ensemble->membersOn($this->termDate)
             ->wherePivotNotNull('instrument_family_id')
             ->with(['attendances' => fn ($query) => $query->where('term_date_id', $this->termDate->id)])
             ->get();
