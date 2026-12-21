@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\EmailSender;
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
+use App\Features\ModeratorsManageRecords;
 use App\Logging\NightwatchFailure;
 use App\Logging\NightwatchRedaction;
 use App\Models\EmailLog;
@@ -152,6 +153,11 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('edit.settings', function (User $user) {
             return $user->role === UserRole::Admin;
+        });
+
+        Gate::define('manage.records', function (User $user) {
+            return $user->role === UserRole::Admin
+                || ($user->role === UserRole::Moderator && Feature::for($user)->active(ModeratorsManageRecords::class));
         });
 
         Gate::define('view.notifications', function (User $user) {

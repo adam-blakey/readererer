@@ -19,12 +19,12 @@ class DressCodePolicy
 
     public function create(User $user): bool
     {
-        return $user->can('edit.settings');
+        return $user->can('manage.records');
     }
 
     public function update(User $user, DressCode $dressCode): bool
     {
-        return $user->can('edit.settings');
+        return $user->can('manage.records');
     }
 
     public function delete(User $user, DressCode $dressCode): bool
