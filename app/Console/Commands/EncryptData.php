@@ -8,6 +8,8 @@ use App\Models\EmailRecipient;
 use App\Models\RegisterEntry;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -18,35 +20,56 @@ class EncryptData extends Command
 
     protected $signature = 'data:encrypt';
 
-    protected $description = 'Encrypt the personal data still stored as plain text';
+    protected $description = 'Scan the encrypted columns for plain text and encrypt it';
 
     public function handle(): int
     {
         $converted = 0;
+        $found = [];
 
         foreach (self::MODELS as $class) {
-            $model = new $class;
-            $columns = array_keys(array_filter($model->getCasts(), fn ($cast) => Str::startsWith($cast, Encrypted::class)));
+            $table = (new $class)->getTable();
+            $casts = self::encryptedCasts($class);
 
-            DB::table($model->getTable())->select(['id', ...$columns])->lazyById()->each(function ($row) use ($model, $columns, &$converted) {
-                $changes = collect($columns)
-                    ->filter(fn (string $column) => $row->{$column} !== null && ! Encrypted::isEncrypted($row->{$column}))
-                    ->mapWithKeys(fn (string $column) => [$column => Encrypted::encode($row->{$column})])
+            DB::table($table)->select(['id', ...array_keys($casts)])->lazyById()->each(function ($row) use ($table, $casts, &$converted, &$found) {
+                $changes = collect($casts)
+                    ->filter(fn (string $cast, string $column) => $row->{$column} !== null && ! self::isEncrypted($cast, $row->{$column}))
+                    ->map(fn (string $cast, string $column) => self::isLaravelCast($cast) ? Crypt::encryptString($row->{$column}) : Encrypted::encode($row->{$column}))
                     ->all();
 
                 if ($changes) {
-                    DB::table($model->getTable())->where('id', $row->id)->update($changes);
+                    DB::table($table)->where('id', $row->id)->update($changes);
                     $converted++;
+
+                    foreach (array_keys($changes) as $column) {
+                        $found["{$table}.{$column}"] = ($found["{$table}.{$column}"] ?? 0) + 1;
+                    }
                 }
             });
         }
 
         if ($converted) {
-            Log::info('Personal data encrypted', ['rows' => $converted]);
+            Log::warning('Plain text found in encrypted columns, now encrypted', ['rows' => $converted, 'columns' => $found]);
         }
 
         $this->info("Converted {$converted} rows.");
 
         return self::SUCCESS;
+    }
+
+    /** @return array<string, string> Each encrypted column's cast. */
+    public static function encryptedCasts(string $class): array
+    {
+        return array_filter((new $class)->getCasts(), fn (string $cast) => Str::startsWith($cast, Encrypted::class) || self::isLaravelCast($cast));
+    }
+
+    private static function isLaravelCast(string $cast): bool
+    {
+        return Str::startsWith($cast, 'encrypted');
+    }
+
+    private static function isEncrypted(string $cast, string $value): bool
+    {
+        return self::isLaravelCast($cast) ? Encrypter::appearsEncrypted($value) : Encrypted::isEncrypted($value);
     }
 }
