@@ -53,6 +53,7 @@ class MonitoringController extends Controller
             'availability' => $availability,
             'buckets' => $this->buckets($checks, $now, self::PERIODS[$period]),
             'failures' => Pulse::values('health_check_failure')
+                ->where('timestamp', '>=', $now->subHours(self::PERIODS[$period])->getTimestamp())
                 ->sortByDesc('timestamp')
                 ->take(10)
                 ->map(fn ($row) => (object) [...json_decode($row->value, true), 'at' => $this->at((int) $row->timestamp)]),
