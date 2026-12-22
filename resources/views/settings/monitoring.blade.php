@@ -127,7 +127,7 @@
 						<h3 class="card-title">{{ __('Failed checks') }}</h3>
 					</div>
 					@if ($failures->isEmpty())
-						<div class="card-body text-secondary">{{ __('No failed checks in the last 7 days.') }}</div>
+						<div class="card-body text-secondary">{{ __('No failed checks in this period.') }}</div>
 					@else
 						<div class="list-group list-group-flush">
 							@foreach ($failures as $failure)
@@ -209,7 +209,7 @@
 							</thead>
 							<tbody>
 								@foreach ($availability as $key => $row)
-									<tr>
+									<tr @class(['table-active' => $key === $period])>
 										<td>{{ $periods[$key] }}</td>
 										<td class="fw-medium">{{ $percent($row->uptime) }}</td>
 										<td class="text-secondary">{{ number_format($row->checks) }}</td>
