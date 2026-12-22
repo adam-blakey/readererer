@@ -3,10 +3,12 @@
 use App\Http\Middleware\AddLogContext;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\CombineDateTimeInputs;
+use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Http\Middleware\EnsureTwoFactorIsVerified;
 use App\Http\Middleware\PreventRequestForgery;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             append: [AddLogContext::class, EnsureTwoFactorIsVerified::class, EnsurePasswordIsChanged::class, EnsureTwoFactorIsSetUp::class, CombineDateTimeInputs::class],
             replace: [FrameworkPreventRequestForgery::class => PreventRequestForgery::class],
         );
+        $middleware->appendToPriorityList(Authorize::class, ConfirmPasswordForSensitiveChanges::class);
         $middleware->redirectGuestsTo(fn (Request $request) => login_url($request));
     })
     ->withExceptions(function (Exceptions $exceptions) {

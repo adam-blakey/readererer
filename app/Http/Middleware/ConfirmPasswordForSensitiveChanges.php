@@ -13,7 +13,9 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,7 +44,8 @@ class ConfirmPasswordForSensitiveChanges
         $response = $this->requirePassword->handle($request, $next);
 
         if ($response->isRedirect(route('password.confirm'))) {
-            $this->forgetPending($request);
+            abort_if($request->allFiles() && ! RateLimiter::attempt('password-confirm-files:'.$request->user()->id, 10, fn () => true), 429);
+            self::forgetPending($request);
             $secrets = array_diff(preg_grep('/password|secret|token/i', array_keys($request->post())), self::NOT_SECRET);
             // Secrets are not kept, so a form with a filled one is refilled for another submit instead of saved.
             $replayable = ! array_filter(Arr::only($request->post(), $secrets), 'filled');
@@ -61,7 +64,7 @@ class ConfirmPasswordForSensitiveChanges
 
     private function isRoutine(Request $request): bool
     {
-        if (! $request->routeIs(self::ROUTINE) || ! Feature::active(FewerPasswordPrompts::class)) {
+        if ($request->has('confirm_password') || ! $request->routeIs(self::ROUTINE) || ! Feature::active(FewerPasswordPrompts::class)) {
             return false;
         }
 
@@ -81,7 +84,7 @@ class ConfirmPasswordForSensitiveChanges
         $pending = $request->session()->get('password_confirm', []);
 
         if (($pending['url'] ?? null) !== $request->fullUrl() || $pending['method'] !== $request->method() || ($pending['at'] ?? 0) < now()->getTimestamp() - self::PENDING_SECONDS) {
-            $this->forgetPending($request);
+            self::forgetPending($request);
 
             return redirect()->route('password.confirm');
         }
@@ -95,7 +98,14 @@ class ConfirmPasswordForSensitiveChanges
         $request->session()->forget('password_confirm');
         $request->session()->put('auth.password_confirmed_at', time());
         $request->replace($pending['input']);
-        $request->files->replace(Arr::undot(Arr::map($pending['files'] ?? [], fn (array $file) => new UploadedFile(Storage::disk('local')->path($file['path']), $file['name'], $file['type'], test: true))));
+        // A file that failed to upload or has gone is restored as a failed upload, so validation reports it.
+        $request->files->replace(Arr::undot(Arr::map($pending['files'] ?? [], fn (array $file) => new UploadedFile(
+            Storage::disk('local')->path($file['path']),
+            $file['name'],
+            $file['type'],
+            Storage::disk('local')->exists($file['path']) ? UPLOAD_ERR_OK : UPLOAD_ERR_CANT_WRITE,
+            test: true,
+        ))));
         (fn () => $this->convertedFiles = null)->call($request);
         $request->headers->set('referer', $pending['previous']);
 
@@ -108,17 +118,24 @@ class ConfirmPasswordForSensitiveChanges
 
     private function keepFiles(Request $request): array
     {
-        $disk = Storage::disk('local');
-        $disk->delete(array_filter($disk->files(self::FILES_FOLDER), fn (string $path) => $disk->lastModified($path) < now()->getTimestamp() - self::PENDING_SECONDS));
+        return Arr::map(Arr::dot($request->allFiles()), function (UploadedFile $file) {
+            $name = Str::random(40);
 
-        return Arr::map(array_filter(Arr::dot($request->allFiles()), fn (UploadedFile $file) => $file->isValid()), fn (UploadedFile $file) => [
-            'path' => $file->store(self::FILES_FOLDER, 'local'),
-            'name' => $file->getClientOriginalName(),
-            'type' => $file->getClientMimeType(),
-        ]);
+            if ($file->isValid()) {
+                $file->storeAs(self::FILES_FOLDER, $name, 'local');
+            }
+
+            return ['path' => self::FILES_FOLDER.'/'.$name, 'name' => $file->getClientOriginalName(), 'type' => $file->getClientMimeType()];
+        });
     }
 
-    private function forgetPending(Request $request): void
+    public static function deleteExpiredFiles(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->delete(array_filter($disk->files(self::FILES_FOLDER), fn (string $path) => $disk->lastModified($path) < now()->getTimestamp() - self::PENDING_SECONDS));
+    }
+
+    public static function forgetPending(Request $request): void
     {
         Storage::disk('local')->delete(array_column($request->session()->pull('password_confirm.files', []), 'path'));
         $request->session()->forget('password_confirm');
