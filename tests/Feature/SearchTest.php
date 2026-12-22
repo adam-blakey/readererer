@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\Location;
+use App\Models\Term;
 use App\Models\User;
 
 test('an index page filters by every word of its search', function () {
@@ -81,6 +82,21 @@ test('global search finds the one match a member may view among many they may no
         ->assertOk()
         ->assertDontSee('No results found.')
         ->assertSee(route('users.show', $member));
+});
+
+test('global search finds a member\'s own date among many of other ensembles', function () {
+    $member = make_user(UserRole::Member, ['setup_groups' => []]);
+    join_ensemble($member, $own = Ensemble::factory()->create());
+    $other = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    foreach (range(1, 60) as $i) {
+        make_term_date($term, $other)->update(['name' => "Gala {$i}", 'setup_group_id' => null]);
+    }
+    make_term_date($term, $own)->update(['name' => 'Gala of ours', 'setup_group_id' => null]);
+
+    $this->actingAs($member)->get(route('search', ['q' => 'Gala']))->assertOk()
+        ->assertSee('Gala of ours')
+        ->assertDontSee('Gala 1');
 });
 
 test('the ensemble page shows editing buttons only to those who may update it', function () {

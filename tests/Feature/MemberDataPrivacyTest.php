@@ -122,7 +122,8 @@ function visitor(?UserRole $role, ?Ensemble $ensemble): ?User
         return null;
     }
 
-    $visitor = make_user($role);
+    // The factory puts users in a random setup group, which would let them open the dates it sets up.
+    $visitor = make_user($role, ['setup_groups' => []]);
     join_ensemble($visitor, $ensemble ?? Ensemble::factory()->create());
 
     return $visitor;
@@ -187,6 +188,10 @@ dataset('visitors', [
 test('no page shows a member\'s private details to anyone below moderator', function (?UserRole $role, bool $sameEnsemble) {
     $visitor = visitor($role, $sameEnsemble ? $this->ensemble : null);
     $seesNames = $sameEnsemble && $role !== UserRole::Guest;
+    if (! $sameEnsemble) {
+        $this->victim->setup_groups()->sync($this->parameters['setupGroup']);
+        $this->termDate->update(['setup_group_id' => $this->parameters['setupGroup']->id, 'van_driver_id' => $this->victim->id]);
+    }
     $private = [...VICTIM_DETAILS, ...VICTIM_DATE_OF_BIRTH, 'notes' => VICTIM_REGISTER_NOTE, 'calendar_token' => $this->victim->calendar_token]
         + ($seesNames ? [] : ['name' => VICTIM_NAME]);
     $leaks = [];
@@ -205,7 +210,7 @@ test('no page shows a member\'s private details to anyone below moderator', func
         }
 
         $names = $route->parameterNames();
-        if (! $sameEnsemble && $response->isSuccessful() && (in_array('user', $names, true) || (in_array('ensemble', $names, true) && $this->ensemble->is($parameters['ensemble'])))) {
+        if (! $sameEnsemble && $response->isSuccessful() && (array_intersect($names, ['user', 'termDate']) || (in_array('ensemble', $names, true) && $this->ensemble->is($parameters['ensemble'])))) {
             $leaks[] = "{$label} opens";
         }
     }

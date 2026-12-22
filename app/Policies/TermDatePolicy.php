@@ -29,12 +29,19 @@ class TermDatePolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->role->value >= UserRole::Member->value
-            || $user->ensembles->contains(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble) && $user->can('viewPoll', $ensemble))) {
+        if ($user->ensembles->contains(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble) && $user->can('viewPoll', $ensemble))
+            || ($user->role->value >= UserRole::Member->value && $this->isOnRoster($user, $termDate))) {
             return Response::allow();
         }
 
         return Response::deny();
+    }
+
+    private function isOnRoster(User $user, TermDate $termDate): bool
+    {
+        return $termDate->van_driver_id === $user->id
+            || ($termDate->setup_group_id !== null
+                && $user->setup_groups->concat($user->van_driver_groups)->contains('id', $termDate->setup_group_id));
     }
 
     public function create(User $user)

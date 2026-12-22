@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\DressCode;
 use App\Models\Ensemble;
+use App\Models\SetupGroup;
 use App\Models\Term;
 
 test('dress codes are managed like locations ', function () {
@@ -76,16 +77,33 @@ test('poll date headings link to the date\'s page', function () {
     $this->actingAs(make_user(UserRole::Admin))->get($poll)->assertOk()->assertSee(route('term-dates.show', $date));
 });
 
-test('guests and shared logins only open the dates of the polls they can see', function (UserRole $role) {
+test('users below moderator only open the dates of the polls they can see', function (UserRole $role) {
     $ensemble = Ensemble::factory()->create();
-    $user = make_user($role);
+    $user = make_user($role, ['setup_groups' => []]);
     join_ensemble($user, $ensemble);
     $term = Term::factory()->create();
 
     $this->actingAs($user)->get(route('term-dates.show', make_term_date($term)))->assertOk();
     $this->get(route('term-dates.show', make_term_date($term, $ensemble)))->assertOk();
     $this->get(route('term-dates.show', make_term_date($term, Ensemble::factory()->create())))->assertForbidden();
-})->with([UserRole::Guest, UserRole::Ensemble]);
+})->with([UserRole::Guest, UserRole::Ensemble, UserRole::Member]);
+
+test('a member on the roster of another ensemble\'s date can open it', function (Closure $roster) {
+    $member = make_user(UserRole::Member, ['setup_groups' => []]);
+    join_ensemble($member, Ensemble::factory()->create());
+    $date = make_term_date(null, Ensemble::factory()->create());
+    $date->update(['setup_group_id' => SetupGroup::factory()->create()->id, 'van_driver_id' => null]);
+
+    $this->actingAs($member)->get(route('term-dates.show', $date))->assertForbidden();
+
+    $roster($member, $date);
+
+    $this->actingAs($member->fresh())->get(route('term-dates.show', $date))->assertOk();
+})->with([
+    'setup group member' => [fn ($member, $date) => $member->setup_groups()->attach($date->setup_group_id)],
+    'van driver for the setup group' => [fn ($member, $date) => $member->van_driver_groups()->attach($date->setup_group_id)],
+    'van driver for the date' => [fn ($member, $date) => $date->update(['van_driver_id' => $member->id])],
+]);
 
 test('a guest with no instrument in any ensemble cannot open a date', function () {
     $user = make_user(UserRole::Guest);
