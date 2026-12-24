@@ -107,6 +107,16 @@ test('a feed request starts no session and sets no cookie, whether it is found o
     expect(DB::table('sessions')->count())->toBe(0);
 });
 
+test('a feed opens in a browser that is remembered but has no session', function () {
+    $member = make_user(UserRole::Member);
+    $url = calendar_feed_url($member);
+    $member->refresh();
+
+    $this->withCookie(auth()->guard()->getRecallerName(), "{$member->id}|{$member->remember_token}|{$member->password}")
+        ->get($url)
+        ->assertOk();
+});
+
 test('members see their own feed on the dashboard, and shared logins their ensemble\'s', function () {
     $member = make_user(UserRole::Member);
     join_ensemble($member, $ensemble = Ensemble::factory()->create());

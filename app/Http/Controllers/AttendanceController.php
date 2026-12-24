@@ -100,6 +100,7 @@ class AttendanceController extends Controller
     public function history(Ensemble $ensemble, Term $term, User $user)
     {
         $this->abortIfHidden($term);
+        abort_if(Auth::user()->cannot('viewAny', Attendance::class) && ! $user->ensembles->contains($ensemble), 404);
 
         $attendances = Attendance::with(['term_date', 'edit_user' => fn ($query) => $query->withTrashed()])
             ->where('user_id', $user->id)
