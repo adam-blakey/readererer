@@ -3,6 +3,9 @@
 use App\Enums\UserRole;
 use App\Features\FewerPasswordPrompts;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Pennant\Feature;
 
 beforeEach(fn () => $this->withSession(['auth.password_confirmed_at' => 0]));
@@ -295,3 +298,117 @@ test('with fewer password prompts, creating a moderator and saving settings stil
     $this->put(route('feature-flags.update'))->assertRedirect(route('password.confirm'));
     $this->put(route('settings.update'))->assertRedirect(route('password.confirm'));
 });
+
+test('confirming the password saves a profile picture uploaded with the change', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+    $moderator = make_user(UserRole::Moderator);
+    $user = make_user();
+
+    $this->actingAs($moderator)
+        ->from(route('users.edit', $user))
+        ->put(route('users.update', $user), ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email, 'role' => $user->role->value, 'image' => UploadedFile::fake()->image('picture.png', 40, 40)])
+        ->assertRedirect(route('password.confirm'));
+
+    expect(Storage::disk('local')->files('password-confirm'))->toHaveCount(1);
+
+    submit_confirm_password_form($this, 'password')
+        ->assertRedirect(route('users.show', $user))
+        ->assertSessionHasNoErrors();
+
+    Storage::disk('public')->assertExists($user->fresh()->image);
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
+});
+
+test('an upload waiting for the password is deleted when another change replaces it', function () {
+    Storage::fake('local');
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('settings.membermojo.preview'), ['export' => UploadedFile::fake()->createWithContent('members.csv', 'a,b')])
+        ->assertRedirect(route('password.confirm'));
+
+    $this->put(route('feature-flags.update'))->assertRedirect(route('password.confirm'));
+
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
+});
+
+test('with fewer password prompts, confirming the password saves the refused change', function () {
+    enable_fewer_password_prompts();
+    $user = make_user();
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->from(route('users.edit', $user))
+        ->put(route('users.update', $user), ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email, 'role' => UserRole::Moderator->value])
+        ->assertRedirect(route('password.confirm'));
+
+    submit_confirm_password_form($this, 'password')->assertSessionHasNoErrors();
+
+    expect($user->fresh()->role)->toBe(UserRole::Moderator);
+});
+
+test('a user who may not make the change has no files kept', function (UserRole $role, string $route) {
+    Storage::fake('local');
+
+    $this->actingAs(make_user($role))
+        ->post(route($route), ['export' => UploadedFile::fake()->create('members.csv', 1)])
+        ->assertForbidden();
+
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
+})->with([UserRole::Guest, UserRole::Ensemble, UserRole::Member])->with(['users.store', 'settings.membermojo.preview']);
+
+test('refused uploads are limited per user', function () {
+    Storage::fake('local');
+    $this->actingAs(make_user(UserRole::Admin));
+    $upload = fn () => $this->post(route('settings.membermojo.preview'), ['export' => UploadedFile::fake()->create('members.csv', 1)]);
+
+    foreach (range(1, 10) as $attempt) {
+        $upload()->assertRedirect(route('password.confirm'));
+    }
+
+    $upload()->assertTooManyRequests();
+});
+
+test('abandoned uploads are deleted by the schedule once they expire', function () {
+    Storage::fake('local');
+    $sweep = fn () => collect(app(Schedule::class)->events())->firstWhere('description', 'delete-expired-password-confirm-files')->run(app());
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('settings.membermojo.preview'), ['export' => UploadedFile::fake()->createWithContent('members.php', '<?php')]);
+    $this->post(route('logout'));
+
+    $sweep();
+    expect(Storage::disk('local')->files('password-confirm'))->toHaveCount(1)
+        ->and(Storage::disk('local')->files('password-confirm')[0])->not->toContain('.');
+
+    $this->travel(11)->minutes();
+    $sweep();
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
+});
+
+test('confirming on the plain confirm page deletes the upload that was waiting', function () {
+    Storage::fake('local');
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('settings.membermojo.preview'), ['export' => UploadedFile::fake()->create('members.csv', 1), 'typed' => 'kept']);
+
+    $this->post(route('password.confirm'), ['password' => 'password'])->assertSessionHasInput('typed', 'kept');
+
+    expect(Storage::disk('local')->files('password-confirm'))->toBeEmpty();
+});
+
+test('a picture that failed to upload or has gone is reported instead of dropped', function (int $error) {
+    Storage::fake('local');
+    $user = make_user();
+    $picture = UploadedFile::fake()->image('picture.png');
+
+    $this->actingAs(make_user(UserRole::Moderator))
+        ->from(route('users.edit', $user))
+        ->put(route('users.update', $user), ['first_name' => 'Changed', 'last_name' => $user->last_name, 'email' => $user->email, 'role' => $user->role->value, 'image' => new UploadedFile($picture->getPathname(), 'picture.png', 'image/png', $error, true)]);
+    Storage::disk('local')->delete(Storage::disk('local')->files('password-confirm'));
+
+    submit_confirm_password_form($this, 'password')
+        ->assertRedirect(route('users.edit', $user))
+        ->assertSessionHasErrors('image');
+
+    expect($user->fresh()->first_name)->not->toBe('Changed');
+})->with(['too large' => UPLOAD_ERR_INI_SIZE, 'gone' => UPLOAD_ERR_OK]);

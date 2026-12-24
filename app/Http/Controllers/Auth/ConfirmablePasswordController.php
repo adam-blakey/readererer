@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +28,8 @@ class ConfirmablePasswordController extends Controller
         }
 
         $request->session()->put('auth.password_confirmed_at', time());
-        $request->session()->flashInput($request->session()->pull('password_confirm')['input'] ?? []);
+        $request->session()->flashInput($request->session()->get('password_confirm.input', []));
+        ConfirmPasswordForSensitiveChanges::forgetPending($request);
 
         return redirect()->intended(route('dashboard', absolute: false));
     }
