@@ -37,9 +37,12 @@ php artisan test
 
 # Guides (docs/{moderator,admin,user}-guide/*.pdf, sharing docs/guide.css and docs/guide-browser.mjs):
 # seed a throwaway database, serve it, then retake each guide's screenshots and print every guide.html to PDF
-touch /tmp/guide.sqlite && DB_DATABASE=/tmp/guide.sqlite php artisan migrate:fresh && DB_DATABASE=/tmp/guide.sqlite php artisan tinker docs/sample-data.php
+touch /tmp/guide.sqlite && DB_DATABASE=/tmp/guide.sqlite php artisan migrate:fresh && DB_DATABASE=/tmp/guide.sqlite php artisan tinker docs/sample-data.php </dev/null
 DB_DATABASE=/tmp/guide.sqlite php artisan serve
 for g in moderator admin user; do node docs/$g-guide/screenshots.mjs; done && node docs/build-guides.mjs
+# The sample autumn term runs from September to mid-December: at other times of year run the seeding and `serve` commands under
+# `faketime '<year>-11-26 10:00:00'` with SESSION_LIFETIME=200000, so the poll has past and upcoming dates.
+# CHROMIUM_PATH picks the browser when Playwright's own is not installed.
 
 # Lint / format (Laravel Pint)
 ./vendor/bin/pint
@@ -49,7 +52,7 @@ for g in moderator admin user; do node docs/$g-guide/screenshots.mjs; done && no
 php artisan boost:update    # refresh .claude/skills; guidelines are off in boost.json so this file stays the only project instructions
 ```
 
-Tests run with `APP_ENV=testing` (see `phpunit.xml`); the SQLite-in-memory env lines are currently commented out, so tests hit the configured DB connection.
+Tests run with `APP_ENV=testing` (see `phpunit.xml`); they use an in-memory SQLite database.
 
 Browser tests (`tests/Browser`) use `pestphp/pest-plugin-browser` to check that elements are on the page and clickable in a real browser (`visit('/login')->type(...)->click(...)`). Unlike the other suites they load the real Vite assets, so they need `npm run build` and `npx playwright install` first.
 

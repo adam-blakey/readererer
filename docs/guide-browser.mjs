@@ -7,7 +7,7 @@ export async function openGuideBrowser(outDir) {
     const out = outDir.endsWith('/') ? outDir : outDir + '/';
     mkdirSync(out, { recursive: true });
 
-    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, env: { ...process.env, LANGUAGE: 'en_GB' } });
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Europe/London' });
     const page = await context.newPage();
 

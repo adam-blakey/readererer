@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Database\Seeders\EmailLogSeeder;
 use Database\Seeders\InstrumentFamilySeeder;
 use Database\Seeders\SetupGroupSeeder;
+use Laravel\Pulse\Facades\Pulse;
 
 // Run after `php artisan migrate:fresh` with `php artisan tinker docs/sample-data.php`.
 
@@ -152,5 +153,11 @@ foreach ($autumn->term_dates as $date) {
 }
 
 (new EmailLogSeeder)->run();
+
+foreach (range(5, 24 * 60, 5) as $minutes) {
+    Pulse::record('health_check', 'up', mt_rand(80, 160), now()->subMinutes($minutes))->avg()->count();
+}
+Pulse::set('health_check', 'latest', json_encode(['status' => 'up', 'duration' => 120, 'error' => null, 'http_status' => 200]));
+Pulse::ingest();
 
 echo "Sample data ready: log in as jamie (Member), rwo (Ensemble), morgan (Moderator) or alex (Admin), all with the password password.\n";
