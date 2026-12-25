@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
 use App\Traits\HasImage;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
 
@@ -150,6 +152,36 @@ class User extends Authenticatable
     public function memberships(): HasMany
     {
         return $this->hasMany(UserEnsemble::class);
+    }
+
+    /** Archives the user, making today the last day of each membership under way. One due to start later is left as it is. */
+    public function archive(): void
+    {
+        if (Feature::active(MembershipDates::class)) {
+            $this->memberships()->where(UserEnsemble::heldBetween(today(), today()))->get()->each->update(['ends_on' => today()]);
+        }
+
+        $this->delete();
+    }
+
+    /** Restores the user and the memberships that archiving ended: as they were on the same day, otherwise as new ones starting today. */
+    public function unarchive(): void
+    {
+        $archived_on = $this->deleted_at;
+        $this->restore();
+
+        if ($archived_on === null) {
+            return;
+        }
+
+        foreach ($this->memberships()->whereDate('ends_on', $archived_on)->get() as $membership) {
+            $membership = $archived_on->isToday() ? $membership : $membership->replicate(['open_ensemble_id'])->fill(['starts_on' => today()]);
+            $membership->ends_on = null;
+
+            if (! $membership->clashes()) {
+                $membership->save();
+            }
+        }
     }
 
     /** Whether the user was, is or will be in the ensemble on a "Y-m-d" day. */
