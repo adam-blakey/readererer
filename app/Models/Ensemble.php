@@ -117,13 +117,18 @@ class Ensemble extends Model
         return $this->users()->count();
     }
 
+    /** Current and upcoming members; those whose membership has ended are only in everyMember(). */
     public function users(): BelongsToMany
+    {
+        return $this->everyMember()->where(UserEnsemble::heldBetween(today()));
+    }
+
+    /** Past, current and upcoming members, once for each period of membership. */
+    public function everyMember(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_ensemble')
             ->using(UserEnsemble::class)
-            ->withPivot('instrument_family_id')
-            ->withPivot('seat_column')
-            ->withPivot('seat_row')
+            ->withPivot('id', 'instrument_family_id', 'seat_column', 'seat_row', 'starts_on', 'ends_on')
             ->where('role', '!=', UserRole::Ensemble)
             ->orderBy('first_name');
     }

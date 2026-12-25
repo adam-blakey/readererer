@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 test('the user ensemble unique index migration merges duplicate memberships', function () {
     $migration = require database_path('migrations/2026_12_18_000000_add_unique_index_to_user_ensemble_table.php');
+    (require database_path('migrations/2026_12_21_000000_add_dates_to_user_ensemble_table.php'))->down();
     $family = make_instrument_family()->id;
     [$first, $second, $third] = Ensemble::factory()->count(3)->create()->modelKeys();
     $user = make_user()->id;

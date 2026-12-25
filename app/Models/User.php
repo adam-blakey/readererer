@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -136,13 +137,19 @@ class User extends Authenticatable
         return $cache[$attendances]['latest'];
     }
 
+    /** The ensembles the user is in or is due to join; ended memberships are only in memberships(). */
     public function ensembles()
     {
         return $this->belongsToMany(Ensemble::class, 'user_ensemble')
             ->using(UserEnsemble::class)
-            ->withPivot('instrument_family_id')
-            ->withPivot('seat_column')
-            ->withPivot('seat_row');
+            ->withPivot('id', 'instrument_family_id', 'seat_column', 'seat_row', 'starts_on', 'ends_on')
+            ->where(UserEnsemble::heldBetween(today()));
+    }
+
+    /** Every period the user has spent, or is due to spend, in an ensemble. */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(UserEnsemble::class);
     }
 
     public function van_driver_groups()
