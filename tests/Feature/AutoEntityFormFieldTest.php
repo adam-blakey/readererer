@@ -2,6 +2,8 @@
 
 use App\Enums\Color;
 use App\Enums\UserRole;
+use App\Models\RegisterEntry;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
@@ -181,4 +183,47 @@ test('the rendered form marks fields required to match the rules, not the column
 
     expect($html)->toMatch('/<input type="text" name="first_name"[^>]*\brequired\b[^>]*>/')
         ->toMatch('/<input type="email" name="email"(?![^>]*\brequired\b)[^>]*>/');
+});
+
+test('the create user form takes the inputs of encrypted attributes from their casts, and the values save', function () {
+    $admin = make_user(UserRole::Admin);
+    $text = [
+        'phone_number' => '07700 900123',
+        'address_line1' => '1 Example Street',
+        'address_line2' => 'Flat 2',
+        'address_city' => 'Leeds',
+        'address_post_code' => 'LS1 1AA',
+        'emergency_contact_name' => 'Pat Doe',
+        'emergency_contact_number' => '07700 900124',
+        'emergency_contact_relationship' => 'Parent',
+        'emergency_contact_address_line1' => '3 Example Street',
+        'emergency_contact_address_line2' => 'Flat 4',
+        'emergency_contact_address_city' => 'York',
+        'emergency_contact_address_post_code' => 'YO1 1AA',
+    ];
+
+    $response = $this->actingAs($admin)->get(route('users.create'))->assertOk()
+        ->assertDontSee('<textarea', false)
+        ->assertSee('<input type="date" name="date_of_birth"', false);
+
+    foreach (array_keys($text) as $name) {
+        $response->assertSee('<input type="text" name="'.$name.'"', false);
+    }
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'first_name' => 'Ada',
+        'last_name' => 'Lovelace',
+        'email' => 'ada@example.com',
+        'role' => UserRole::Member->value,
+        'date_of_birth' => '1990-03-04',
+        ...$text,
+    ])->assertSessionHasNoErrors();
+
+    $user = User::where('email', 'ada@example.com')->sole();
+    expect($user->only(array_keys($text)))->toBe($text)
+        ->and($user->date_of_birth->toDateString())->toBe('1990-03-04');
+});
+
+test('encrypted register notes keep a multi-line input', function () {
+    expect(get_create_fields(new RegisterEntry)['notes']['type'])->toBe('textarea');
 });

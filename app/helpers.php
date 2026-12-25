@@ -1,5 +1,6 @@
 <?php
 
+use App\Casts\Encrypted;
 use App\Enums\AttendanceStatus;
 use App\Enums\Color;
 use App\Enums\RegisterStatus;
@@ -401,6 +402,15 @@ function map_database_type_to_html(string $name, string $db_type, array $casts):
         return 'email';
     } elseif ($name == 'password') {
         return 'password';
+    }
+
+    $cast = $casts[$name] ?? '';
+
+    // Encrypted columns are all `text`, whatever they hold, because the ciphertext is long.
+    if ($cast === Encrypted::class.':date') {
+        return 'date';
+    } elseif ($cast === Encrypted::class && $name !== 'notes') {
+        return 'text';
     }
 
     $html_type = match (strtolower($db_type)) {
