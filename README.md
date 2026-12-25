@@ -33,15 +33,24 @@ Readererer is a web application for administering a music ensemble. It records
 members, ensembles, rehearsal and concert dates, and attendance. Members reply to a
 term's attendance poll, and conductors and committee members view the replies for each
 date as attending, not attending or not yet replied. The application also manages
-seating plans, setup-group and van-driver rosters, and a library of setlists, pieces
-and parts.
+seating plans, setup-group and van-driver rosters, reminder emails, and a library of
+setlists, pieces and parts.
+
+## Guides
+
+Illustrated guides for the people who use a Readererer site, as PDFs:
+
+- [User guide](docs/user-guide/user-guide.pdf): claiming an account, logging in and replying to polls.
+- [Moderator guide](docs/moderator-guide/moderator-guide.pdf): members, polls, registers, terms and dates.
+- [Admin guide](docs/admin-guide/admin-guide.pdf): settings, ensembles, seating plans, emails, imports and monitoring.
 
 ## The attendance poll
 
 Each term lists every member against every rehearsal and concert date. Each date has a
-three-state control: **attending** (green), **not attending** (red) or **not yet
-replied** (grey `?`). Members can change their own answers. Replies are stored as a
-history, and totals use the latest reply for each member.
+control: **attending** (green), **not attending** (red) or **not yet replied**
+(grey `?`), and, on sites that allow deps, **sending a dep** (lime). Members can change
+their own answers until the date starts. Replies are stored as a history, and totals use
+the latest reply for each member.
 
 ![Attendance poll for an ensemble across a term](docs/images/attendance-poll.png)
 
@@ -52,18 +61,24 @@ history, and totals use the latest reply for each member.
 - **Members and users** have an instrument family and seat position for each ensemble
   they belong to.
 - **Ensembles** can share members. Each ensemble has its own roster and seating.
-- **Terms and term dates**: a date with no ensemble is a rehearsal for all members; a
-  date with an ensemble is that ensemble's concert. Each term stores its latest date.
-- **Attendance polls and register**: polls record three-state replies and give
+- **Terms and term dates**: a rehearsal is for every ensemble unless some are left out,
+  and a concert is for the ensembles playing in it. A date can have a name, location,
+  arrival time, on-the-day rehearsal, dress code, concert order and description.
+- **Attendance polls and register**: polls record each member's reply and give
   attending, not-attending and unknown totals per date. The register records actual
   attendance on the day (present, absent or late) for each member, date and ensemble.
   Poll behaviour is set by the config keys `readererer_assume_attending`,
   `readererer_allow_change_to_unknown`, `readererer_repeating_headings` and
   `readererer_depping`, which adds a fourth reply for a member sending a dep, with
   the dep's name.
-- **Settings**: admins can change the site name, logo, poll options, image upload
-  limit and the words used for rehearsals, concerts, ensembles, terms, members, setup
-  groups and van drivers. Saved settings override the `.env` values, which stay as the
+- **Reminders and emails**: the attendance list, setup reminder and van-driver reminder
+  are emailed at a set time before each date, or sent by hand. The site also emails
+  people when a setup group or van driver changes.
+- **Calendar feeds**: members can subscribe to their dates, marked with their replies, in
+  Google Calendar, Apple Calendar or Outlook. Each ensemble has a feed too.
+- **Settings**: admins can change the site name, logo, colour, poll options, reminders,
+  login options, backups and the words used for rehearsals, concerts, ensembles, terms,
+  members, setup groups and van drivers. Saved settings override the `.env` values, which stay as the
   defaults (`READERERER_LOGO` takes an image URL, or a path under `public/`).
 - **Seating plans** set seat rows and columns for each ensemble and can be downloaded
   as a PDF.
@@ -73,27 +88,40 @@ history, and totals use the latest reply for each member.
 **The music library (digital sheet music)**
 
 - **Composers, pieces and parts**: each part belongs to an instrument family.
-- **Setlists** group pieces and can be attached to term dates.
+- **Setlists** group pieces.
+- The library can be browsed, but its records cannot yet be added or edited on the site.
 
 **Throughout**
 
 - **Role-based access** uses five roles: `Guest`, `Ensemble`, `Member`, `Moderator`
   and `Admin`. The `Ensemble` role is a shared login that can only fill in polls.
+- **Logging in** with a password, an emailed link or Google, with optional two-factor
+  authentication. Members' contact details are encrypted in the database.
+- **Search** covers members, ensembles, terms, dates, pages and settings, limited to what
+  the user may see.
+- **Imports** bring in an export from Pollererer, the app Readererer
+  replaces, or members from Membermojo, once or daily.
+- **Feature flags** let admins turn on new features by role, ensemble, date or release.
+- **Backups and monitoring**: encrypted daily backups, and a page showing uptime, errors,
+  slow requests and the application log.
 - **Generic CRUD**: most entities use shared index, show and form views that are built
-  from the model. A new field needs a migration column and a `$fillable` entry to appear
-  in the interface.
+  from the model. A new field needs a migration column, a `$fillable` entry and a rule in
+  the entity's form requests.
 - **Soft deletes** allow deleted records to be restored. Index tables are sortable, and
   the interface uses Tabler icons.
 
 ## Tech stack
 
-| Layer      | Choice                                                             |
-| ---------- | ------------------------------------------------------------------ |
-| Framework  | Laravel 13 (PHP 8.5+)                                           |
+| Layer      | Choice                                                            |
+| ---------- | ----------------------------------------------------------------- |
+| Framework  | Laravel 13 (PHP 8.5+)                                             |
 | Frontend   | Blade + [Tabler](https://tabler.io) UI, bundled by Vite           |
 | Database   | SQLite (`database/database.sqlite`)                               |
-| PDFs       | `barryvdh/laravel-dompdf`                                          |
+| PDFs       | `barryvdh/laravel-dompdf`                                         |
 | Sorting    | `s-damian/larasort`                                               |
+| Settings   | `spatie/laravel-settings`, and Laravel Pennant for feature flags  |
+| Backups    | `spatie/laravel-backup`                                           |
+| Monitoring | Laravel Pulse, and optionally Laravel Nightwatch                  |
 | Tests      | [Pest](https://pestphp.com)                                       |
 | Formatting | [Laravel Pint](https://laravel.com/docs/pint)                     |
 
@@ -109,10 +137,19 @@ npm install
 # Create your environment file and app key
 cp .env.example .env
 php artisan key:generate
+```
 
+`.env.example` is set up for MySQL. For SQLite, set `DB_CONNECTION=sqlite` in `.env` and
+delete the other `DB_` lines. Set `APP_URL` to `http://localhost:8000` as well, so that
+links in emails open the local site. Then:
+
+```bash
 # Create the SQLite database, run migrations and seed sample data
 touch database/database.sqlite
 php artisan migrate:fresh --seed
+
+# Serve uploaded images
+php artisan storage:link
 ```
 
 Start the PHP development server and Vite in two terminals:
@@ -137,6 +174,12 @@ To build assets for production instead of running the development server:
 ```bash
 npm run build
 ```
+
+### Updating the guides
+
+Each guide in `docs/` is a `guide.html` page, printed to PDF by `docs/build-guides.mjs`,
+with a `screenshots.mjs` script that takes its screenshots from a site filled with
+made-up data. `CLAUDE.md` lists the commands.
 
 ### Tests & formatting
 
@@ -192,11 +235,12 @@ to the container's stderr and can be read with `docker logs readererer-dev`.
 ## Deployment
 
 Deployment runs through GitHub Actions (`.github/workflows/pull-request.yml` and
-`main.yml`, both built on `deploy.yml`) to three
-Krystal environments over SSH. Pull requests deploy to dev. Merges to `main` deploy to
-dev, then QA, then prod after a wait timer, and publish a GitHub release whose version
-is derived from the Conventional Commit messages. See `.github/DEPLOYMENTS.md`.
+`main.yml`, both built on `deploy.yml`) to sites hosted on Krystal. The repository
+owner's pull requests deploy to dev. Merges to `main` deploy to dev, then QA, then, after
+a wait timer, tag a release whose version is derived from the Conventional Commit
+messages and deploy it to prod, followed by each ensemble's beta site and then its live
+site. See [`.github/DEPLOYMENTS.md`](.github/DEPLOYMENTS.md).
 
 ## Copyright
 
-© 2024–present Adam Blakey. All rights reserved.
+© 2024–present Adam Blakey. Released under the [MIT License](LICENSE).

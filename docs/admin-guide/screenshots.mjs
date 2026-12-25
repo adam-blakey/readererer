@@ -45,17 +45,21 @@ await shot('setup-group-edit', { y: 130, height: 700 });
 
 // A date's emails
 await go('/attendance/register');
-const dateHref = await page.evaluate(() => [...document.querySelectorAll('a[href*="/term-dates/"]')].map((a) => a.getAttribute('href')).pop());
+const dateHref = await page.evaluate(() => [...document.querySelectorAll('a[href*="/term-dates/"]')].map((a) => a.getAttribute('href')).shift());
 await go(dateHref);
 await shotOf('send-emails', '.card:has(.card-title:text-is("Send emails"))');
 await go('/notifications');
 await mark([['form[action*="resend"] button, a[href*="resend"]', '1', 'left']]);
-await shot('notifications', { y: 130, height: 520 });
+await shot('notifications', { y: 130, height: 450 });
 
 // A member's page
 await go('/users/3');
 await mark([['a[href$="/edit"]', '1', 'bottom'], ['form[action*="password-reset-link"] button', '2', 'bottom'], ['a.btn[href$="/password"]', '3', 'bottom'], ['[data-bs-target="#modal-erase-user"]', '4', 'bottom']]);
-await shot('user', { y: 130, height: 340 });
+await shot('user', { y: 130, height: 260 });
+
+// Feature flags
+await go('/feature-flags');
+await shot('feature-flags', { y: 130, height: 420 });
 
 // Imports and monitoring
 await go('/settings/import');
