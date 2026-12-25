@@ -5,6 +5,7 @@ use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use App\Models\UserEnsemble;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Diglactic\Breadcrumbs\Generator as BreadcrumbTrail;
 use Illuminate\Database\Eloquent\Model;
@@ -143,6 +144,11 @@ $auto_entity('users', 'Users', 'New user');
 Breadcrumbs::for('users.password.edit', function (BreadcrumbTrail $trail, User $user) {
     $trail->parent('users.show', $user);
     $trail->push(__('Set password'), route('users.password.edit', $user));
+});
+
+Breadcrumbs::for('memberships.edit', function (BreadcrumbTrail $trail, UserEnsemble $membership) {
+    $trail->parent('users.show', $membership->user);
+    $trail->push(__('Edit membership'), route('memberships.edit', $membership));
 });
 
 Breadcrumbs::for('ensembles.members.index', function (BreadcrumbTrail $trail, Ensemble $ensemble) {
