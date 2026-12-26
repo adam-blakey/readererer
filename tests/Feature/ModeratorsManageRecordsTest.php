@@ -16,7 +16,7 @@ dataset('records', [
 ]);
 
 test('moderators can create and edit but not delete records when the flag is on', function (string $resource, Closure $make, array $input) {
-    config(['app.readererer_setup_groups' => true, 'app.readererer_feature_flags' => [ModeratorsManageRecords::class => ['enabled' => true]]]);
+    config(['app.readererer_setup_groups' => true, 'app.readererer_feature_flags.'.ModeratorsManageRecords::class => ['enabled' => true]]);
     Feature::flushCache();
     $record = $make();
     $moderator = make_user(UserRole::Moderator);

@@ -7,7 +7,7 @@ use App\Models\User;
 use Laravel\Pennant\Feature;
 
 test('the ensemble edit page lists every user with a tick-box, current admins first and ticked', function () {
-    config(['app.readererer_feature_flags' => [EnsembleAdminCheckboxes::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.EnsembleAdminCheckboxes::class => ['enabled' => true]]);
     Feature::flushCache();
     $ensemble = Ensemble::factory()->create();
     $other = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Aardvark']);
