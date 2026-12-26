@@ -327,7 +327,7 @@ class UserController extends Controller
 
             DB::table('attendances')->where('user_id', $user->id)->orWhere('edit_user_id', $user->id)->update(['edit_ip' => '']);
             Attendance::where(fn ($query) => $query->where('user_id', $user->id)->orWhere('edit_user_id', $user->id))
-                ->whereNotNull('dep_name')->each(fn (Attendance $attendance) => $attendance->update(['dep_name' => null]));
+                ->whereNotNull('dep_name')->eachById(fn (Attendance $attendance) => $attendance->update(['dep_name' => null]));
             DB::table('register_entries')->where('user_id', $user->id)->update(['notes' => null]);
             DB::table('email_recipients')->where('user_id', $user->id)->update(['name' => null, 'email' => null, 'error_message' => null]);
 
