@@ -245,6 +245,22 @@ test('an upload is previewed, then imported on confirmation and deleted', functi
     $this->actingAs($admin)->post('/settings/membermojo')->assertSessionHasErrors('export');
 });
 
+test('an upload that is never confirmed is deleted by the schedule after an hour', function () {
+    $sweep = fn () => collect(app(Schedule::class)->events())->firstWhere('description', 'delete-abandoned-imports')->run(app());
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post('/settings/membermojo/preview', ['export' => UploadedFile::fake()->createWithContent('members.csv', membermojo_csv())]);
+
+    $this->travel(59)->minutes();
+    $sweep();
+    expect(Storage::disk('local')->files('imports'))->toHaveCount(1);
+
+    $this->travel(2)->minutes();
+    $sweep();
+    expect(Storage::disk('local')->files('imports'))->toBeEmpty();
+    $this->post('/settings/membermojo')->assertSessionHasErrors('export');
+});
+
 test('the scheduled download signs in, keeps the cookies and imports the members', function () {
     configure_membermojo_download();
     Http::fake([
