@@ -17,7 +17,7 @@
         <h1>Moderator guide</h1>
         <p class="sub">How to add members, keep attendance polls up to date, take the register and look after rehearsals and concerts.</p>
     </div>
-    <p class="meta">November 2026</p>
+    <p class="meta">December 2026</p>
 </div>
 
 <section>
@@ -26,7 +26,7 @@
         <li><span class="num">1</span><span class="what">About this guide</span><span class="desc">What a moderator can do</span></li>
         <li><span class="num">2</span><span class="what">Logging in</span><span class="desc">Passwords and login links</span></li>
         <li><span class="num">3</span><span class="what">Finding your way around</span><span class="desc">The dashboard and menus</span></li>
-        <li><span class="num">4</span><span class="what">Adding a new member</span><span class="desc">Create an account, add it to an ensemble</span></li>
+        <li><span class="num">4</span><span class="what">Adding a new member</span><span class="desc">Create an account and choose its ensemble</span></li>
         <li><span class="num">5</span><span class="what">Updating and removing members</span><span class="desc">Edit details, archive leavers</span></li>
         <li><span class="num">6</span><span class="what">Attendance polls</span><span class="desc">Read the poll, reply for a member</span></li>
         <li><span class="num">7</span><span class="what">Taking the register</span><span class="desc">Record who came on the night</span></li>
@@ -41,7 +41,7 @@
     <p class="chapter-no">1</p>
     <h2>About this guide</h2>
     <p class="lead">Readererer is an attendance site for ensembles and orchestras. Members use it to say whether they are coming to each rehearsal and concert, and committee members use it to run the evening: who is coming, who is setting up, who is driving the van and who actually turned up.</p>
-    <p>This guide is for <strong>moderators</strong>. It walks through the jobs you will do most often, with a screenshot of each page. The red numbers in the screenshots, such as <span class="n">1</span>, match the numbers in the text beside them.</p>
+    <p>This guide is for <strong>moderators</strong>. It walks through the jobs you will do most often, with a screenshot of each page. The green numbers in the screenshots, such as <span class="n">1</span>, match the numbers in the text beside them.</p>
     <p>The screenshots were taken on a practice site filled with made-up ensembles and members, so the names, dates and numbers will not match yours.</p>
     <div class="note">
         <span class="note-title">Your site may look a little different</span>
@@ -64,7 +64,9 @@
             <tr><td>Send reminder emails by hand, or resend a failed email</td><td class="no">No</td><td class="yes">Yes</td></tr>
             <tr><td>Bring back an archived member</td><td class="no">No</td><td class="yes">Yes</td></tr>
             <tr><td>Set another member's password</td><td class="no">No</td><td class="yes">Yes</td></tr>
-            <tr><td>Change ensembles, setup groups, seating plans and site settings</td><td class="no">No</td><td class="yes">Yes</td></tr>
+            <tr><td>Change or archive moderators and admins, or give someone one of those roles</td><td class="no">No</td><td class="yes">Yes</td></tr>
+            <tr><td>Change ensembles, setup groups, locations and dress codes</td><td class="no">No, unless your site has turned it on</td><td class="yes">Yes</td></tr>
+            <tr><td>Change seating plans and site settings</td><td class="no">No</td><td class="yes">Yes</td></tr>
         </tbody>
     </table>
 
@@ -73,10 +75,10 @@
         <thead><tr><th>Role</th><th>Who it is for</th></tr></thead>
         <tbody>
             <tr><td><strong>Member</strong></td><td>Players. They reply to their own ensembles' polls and keep their own details up to date.</td></tr>
-            <tr><td><strong>Moderator</strong></td><td>Committee members who look after members, polls and registers.</td></tr>
-            <tr><td><strong>Admin</strong></td><td>The people who set up terms, ensembles and the site itself.</td></tr>
+            <tr><td><strong>Moderator</strong></td><td>Committee members who look after members, polls, registers and terms.</td></tr>
+            <tr><td><strong>Admin</strong></td><td>The people who set up ensembles, setup groups and the site itself.</td></tr>
             <tr><td><strong>Ensemble</strong></td><td>A shared login for an ensemble, for example on a tablet at rehearsals. It can only fill in that ensemble's poll. Each ensemble gets one when it is created, and no other account can be given this role.</td></tr>
-            <tr><td><strong>Guest</strong></td><td>An account that can log in but see nothing until it is given another role.</td></tr>
+            <tr><td><strong>Guest</strong></td><td>Someone who can open the polls of the ensembles they play in, and see and change only their own replies.</td></tr>
         </tbody>
     </table>
 </section>
@@ -89,10 +91,10 @@
         <figure><img src="screenshots/login.png" alt="The login page"><figcaption>The login page.</figcaption></figure>
         <div>
             <ol class="steps">
-                <li>Type your <span class="ui">Username</span> <span class="n">1</span>.</li>
+                <li>Type your username or email address <span class="n">1</span>.</li>
                 <li>Type your <span class="ui">Password</span> <span class="n">2</span>. The eye icon shows what you have typed.</li>
                 <li>Tick <span class="ui">Remember me on this device</span> if this is your own device, so you stay logged in.</li>
-                <li>Click <span class="ui">Login</span>.</li>
+                <li>Click <span class="ui">Login</span>. If you use two-factor authentication (chapter 11), type the code from your authenticator app next.</li>
             </ol>
             <h4>If you cannot log in</h4>
             <ul>
@@ -104,7 +106,7 @@
     </div>
     <div class="note">
         <span class="note-title">You may be asked for your password again</span>
-        <p>When you save changes to another member's details, the site asks you to type your password again and then saves your changes. You only need to do this once every three hours.</p>
+        <p>When you add, change or archive a member, the site asks you to type your password again and then carries on with what you were doing. You only need to do this once every three hours.</p>
     </div>
     <figure class="half"><img src="screenshots/confirm-password.png" alt="The Confirm password page"><figcaption>Type your password <span class="n">1</span> and click Confirm to carry on.</figcaption></figure>
 </section>
@@ -120,18 +122,19 @@
             <tr><td><span class="n">1</span></td><td><strong>Upcoming rehearsals</strong> lists every date still to come, with buttons for its polls and registers. Most of your work starts here.</td></tr>
             <tr><td><span class="n">2</span></td><td><strong>Users</strong> lists every member. Add, find and edit members here.</td></tr>
             <tr><td><span class="n">3</span></td><td><strong>Notifications</strong> lists the emails the site has sent.</td></tr>
-            <tr><td><span class="n">4</span></td><td><strong>Your name</strong> opens your own menu: your profile, changing your password and logging out.</td></tr>
+            <tr><td><span class="n">4</span></td><td><strong>Your name</strong> opens your own menu: your profile, your password, two-factor authentication and logging out.</td></tr>
             <tr><td><span class="n">5</span></td><td><strong>Summary cards</strong> count the ensembles, setup groups, users and terms. Click a card to open that list.</td></tr>
         </tbody>
     </table>
-    <p>Further down, the dashboard shows the ensembles you play in, your setup group's next turn, your next rehearsal and concerts (each with <span class="ui">Poll</span> and <span class="ui">Register</span> buttons), the latest poll replies and the latest emails.</p>
-    <p>The moon icon next to your name switches to dark colours. On a phone, the menu is folded away behind the menu button at the top right.</p>
+    <p><span class="ui">Settings</span> opens the lists of ensembles, instrument families, terms, locations, dress codes and setup groups. You can look at them all, but the site's own settings are for admins. The box at the top searches everything you can see.</p>
+    <p>When a date is under way, a notice at the top of the dashboard asks you to take its register, until the end of that day. The blue notices are suggestions: click the cross to put one away.</p>
+    <p>Further down are your ensembles and their polls, your setup group's next turn, your next rehearsal and concerts, and the latest poll replies and emails. The moon icon next to your name switches to dark colours. On a phone, the menu is folded away behind the menu button at the top right.</p>
 </section>
 
 <section class="chapter">
     <p class="chapter-no">4</p>
     <h2>Adding a new member</h2>
-    <p class="lead">Adding a member takes two steps: create their account, then add them to the ensembles they play in. Until they are in an ensemble they will not appear on any poll or register.</p>
+    <p class="lead">Create the member's account and choose the ensemble they play in, all on one form. Until they are in an ensemble they will not appear on any poll or register.</p>
 
     <h3>Create the account</h3>
     <ol class="steps">
@@ -139,26 +142,28 @@
         <li>Fill in the form:
             <ul>
                 <li><span class="n">1</span> <strong>First name</strong> and <strong>Last name</strong>.</li>
-                <li><span class="n">2</span> <strong>Username</strong>: what they will type to log in. Keep it simple, for example <em>samfletcher</em>.</li>
-                <li><span class="n">3</span> <strong>Email</strong>: needed for login links, password resets and reminder emails. Check it carefully.</li>
-                <li><span class="n">4</span> <strong>Role</strong>: leave this as <em>Member</em> for players.</li>
-                <li><span class="n">5</span> <strong>Setup group</strong>: the group they help set up and pack away with, if they have been given one.</li>
+                <li><span class="n">2</span> <strong>Email</strong>: needed for login links, password resets and reminder emails. Check it carefully.</li>
+                <li><span class="n">3</span> <strong>Role</strong>: leave this as <em>Member</em> for players.</li>
+                <li><span class="n">4</span> <strong>Setup groups</strong>: the groups they help set up and pack away with, if any. Hold Ctrl (or ⌘ on a Mac) to choose more than one.</li>
             </ul>
         </li>
         <li>Fill in any of the other details you have: phone number, address, emergency contact, date of birth, photograph permission and gift aid. They are all optional and the member can add them later.</li>
-        <li>Click <span class="ui">Create</span> <span class="n">6</span> at the bottom of the form.</li>
+        <li>At the bottom of the form, choose the <strong>Ensemble</strong> <span class="n">5</span> and their <strong>Instrument family</strong> <span class="n">6</span>. If the ensemble has a seating plan you can also give them a seat, or leave it empty.</li>
+        <li>Click <span class="ui">Create</span> <span class="n">7</span>, and type your own password if the site asks for it.</li>
     </ol>
     <figure class="narrow"><img src="screenshots/user-create.png" alt="The Create new user form"><figcaption>The top of the new user form.</figcaption></figure>
-    <figure class="narrow"><img src="screenshots/user-create-submit.png" alt="The Create button"><figcaption>The Create button is at the bottom of the form.</figcaption></figure>
+    <figure class="half"><img src="screenshots/user-create-submit.png" alt="The Ensemble and Instrument family fields and the Create button"><figcaption>The ensemble and the Create button are at the bottom of the form.</figcaption></figure>
 
-    <h3>Add them to an ensemble</h3>
-    <p>When the account is created, its page opens. The <strong>Ensembles</strong> card is empty, because the new member is not in an ensemble yet.</p>
+    <p>The new member's page then opens. It shows the username the site made from their name.</p>
     <figure class="narrow"><img src="screenshots/user-created.png" alt="The new member's page"><figcaption>The new member's page. Click Edit <span class="n">1</span>.</figcaption></figure>
+
+    <h3>Add them to another ensemble</h3>
+    <p>Someone who plays in more than one ensemble can play a different instrument in each, so the others are added one at a time.</p>
     <ol class="steps">
         <li>Click <span class="ui">Edit</span>.</li>
         <li>On the right, click <span class="ui">Add to ensemble</span>.</li>
         <li>Choose the <strong>Ensemble</strong> and their <strong>Instrument family</strong>. The seat row and column are for the seating plan and can be left empty.</li>
-        <li>Click <span class="ui">Add to ensemble</span>. Repeat for any other ensemble they play in.</li>
+        <li>Click <span class="ui">Add to ensemble</span>. Repeat for any other ensemble.</li>
     </ol>
     <div class="two">
         <figure><img src="screenshots/user-edit-ensembles.png" alt="The Ensembles card on the edit page"><figcaption>The Add to ensemble button <span class="n">1</span> on the edit page.</figcaption></figure>
@@ -166,20 +171,20 @@
     </div>
 
     <h3>Tell them how to log in</h3>
-    <p>The site gives every new account a random password that nobody knows. Send the new member their username and ask them to open the login page and click <span class="ui">Email me a login link</span> (or <span class="ui">I forgot password</span>). The first time they log in, the site asks them to choose their own password.</p>
+    <p>The site gives every new account a random password that nobody knows. Ask the new member to open the login page and click <span class="ui">Email me a login link</span> (or <span class="ui">I forgot password</span>), using the email address on their account. The first time they log in, the site asks them to choose their own password. After that they can log in with their username or their email address.</p>
 </section>
 
 <section class="chapter">
     <p class="chapter-no">5</p>
     <h2>Updating and removing members</h2>
     <h3>Find a member</h3>
-    <p>Click <span class="ui">Users</span> in the menu. Click any column heading with arrows to sort by it, use <span class="ui">All ensembles</span> to show one ensemble's members, and use the page numbers at the bottom to see the rest. Click a member's name to open their page.</p>
+    <p>Click <span class="ui">Users</span> in the menu. Click any column heading with arrows to sort by it, type in the search box to find someone, use <span class="ui">All ensembles</span> to show one ensemble's members, and use the page numbers at the bottom to see the rest. Click a member's name to open their page.</p>
     <figure class="narrow"><img src="screenshots/users.png" alt="The Users list"><figcaption>The Users list. <span class="n">1</span> adds a member; <span class="n">2</span> also shows archived members.</figcaption></figure>
 
     <h3>Change a member's details</h3>
     <ol class="steps">
         <li>Open the member's page and click <span class="ui">Edit</span>.</li>
-        <li>Change what you need: name, email, role, setup group or any other detail.</li>
+        <li>Change what you need: name, email, role, setup groups or any other detail. If you change their email address, the site tells the old address.</li>
         <li>To move them to another ensemble or change their instrument, use the <strong>Ensembles</strong> card on the right: remove the old ensemble and add the new one.</li>
         <li>Click <span class="ui">Save details</span>. Type your password again if the site asks for it.</li>
     </ol>
@@ -191,7 +196,7 @@
         <li>In the <span class="ui">Users</span> list, scroll to the right-hand end of the member's row.</li>
         <li>Click <span class="ui">Archive</span> and confirm.</li>
     </ol>
-    <p>To see archived members, tick <span class="ui">Show archived</span> <span class="n">2</span>. Only an admin can bring an archived member back, so check you have the right person first. Moderators cannot archive or edit admins.</p>
+    <p>To see archived members, tick <span class="ui">Show archived</span> <span class="n">2</span>. Only an admin can bring an archived member back, so check you have the right person first. Moderators cannot edit or archive admins or other moderators, and nobody can archive themselves or change their own role.</p>
 </section>
 
 <section class="chapter">
@@ -200,8 +205,8 @@
     <p class="lead">Each ensemble has one poll per term: a grid with a row for every member and a column for every rehearsal and concert. Members fill in their own row. As a moderator you can change any reply, for example when a member tells you in person or by email.</p>
 
     <h3>Open a poll</h3>
-    <p>Click <span class="ui">Upcoming rehearsals</span> in the menu. Each date has a <span class="ui">Poll</span> button for each ensemble <span class="n">1</span> and a <span class="ui">Register</span> button for each ensemble <span class="n">2</span>. Clicking the date itself <span class="n">3</span> opens that date's page. The list runs from the furthest date at the top to the next date at the bottom.</p>
-    <figure><img src="screenshots/upcoming.png" alt="The Upcoming rehearsals list"><figcaption>The bottom of the Upcoming rehearsals list, showing the next date.</figcaption></figure>
+    <p>Click <span class="ui">Upcoming rehearsals</span> in the menu. Each date has a <span class="ui">Poll</span> button for each ensemble <span class="n">1</span> and a <span class="ui">Register</span> button for each ensemble <span class="n">2</span>. Clicking the date itself <span class="n">3</span> opens that date's page. The next date is at the top. The <span class="ui">Past</span> tab lists the dates that have been.</p>
+    <figure><img src="screenshots/upcoming.png" alt="The Upcoming rehearsals list"><figcaption>The Upcoming rehearsals list, with the next date at the top.</figcaption></figure>
     <p>You can also open a poll from the <span class="ui">Poll</span> button under <em>Next rehearsal</em> on the dashboard.</p>
 
     <h3>Read the poll</h3>
@@ -213,10 +218,11 @@
         <div><span class="box" style="background:#616876">?</span> No reply yet</div>
     </div>
     <ul>
-        <li>Each column heading shows the date and time. If your site uses setup groups, the coloured number underneath is the setup group on duty that day.</li>
+        <li>Each column heading shows the date and time. If your site uses setup groups, the coloured number underneath is the setup group on duty that day. Dates that have passed are crossed out.</li>
         <li>A highlighted column is a concert; a star marks a date at the concert venue rather than the usual rehearsal venue.</li>
         <li>The <strong>Attending (no reply)</strong> row counts the members coming to each date, with the number who have not replied in brackets.</li>
         <li>A small coloured dot on a reply means one of that member's setup groups is on duty that day; a van means they are driving the van.</li>
+        <li>Click a date's heading to open its page, or a member's name to show only their replies. <span class="ui">Show everyone</span> brings the others back.</li>
     </ul>
     <table>
         <thead><tr><th style="width:12mm"></th><th>What it does</th></tr></thead>
@@ -234,7 +240,7 @@
     <ol class="steps">
         <li>Find the member's row and the date's column.</li>
         <li>Click the box. Each click moves it on to the next reply: <strong>Attending</strong>, then <strong>Not attending</strong>, then <strong>Sending a dep</strong> (if your site allows deps), then back to Attending.</li>
-        <li>If they are sending a dep, type the dep's name in the <strong>Who is coming instead?</strong> box that appears.</li>
+        <li>If they are sending a dep, type the dep's name, if you know it, in the <strong>Who is coming instead?</strong> box that appears.</li>
         <li>Change any other replies you need. The columns you have changed are shaded.</li>
         <li>Click <span class="ui">Save</span> <span class="n">1</span> at the bottom of the poll. Nothing is saved until you do, and the site warns you if you try to leave with unsaved changes.</li>
     </ol>
@@ -268,7 +274,7 @@
     <h2>Taking the register</h2>
     <p class="lead">The poll records what members said they would do. The register records what actually happened on the day: who was there, who was late and who did not come.</p>
     <ol class="steps">
-        <li>Click <span class="ui">Upcoming rehearsals</span> and then the <span class="ui">Register</span> button for your ensemble on today's date. The <span class="ui">Register</span> button under <em>Next rehearsal</em> on the dashboard does the same.</li>
+        <li>Click <span class="ui">Upcoming rehearsals</span> and then the <span class="ui">Register</span> button for your ensemble on today's date. The <span class="ui">Register</span> button under <em>Next rehearsal</em> on the dashboard does the same, as does the notice at the top of the dashboard while the date is under way.</li>
         <li>Start from the poll: click <span class="ui">Fill from poll</span> <span class="n">1</span> to mark everyone who said they were coming (or sending a dep) as present, and everyone who said they were not as absent. Members who did not reply are left unmarked. If you would rather start with everyone present, click <span class="ui">All present</span> <span class="n">2</span>.</li>
         <li>Correct each member who did something different: click <span class="ui">Present</span>, <span class="ui">Late</span> or <span class="ui">Absent</span> <span class="n">3</span>, or the dash to leave them unmarked.</li>
         <li>Add a note <span class="n">4</span> if it helps, for example <em>Held up in traffic</em>.</li>
@@ -282,17 +288,19 @@
     <p class="chapter-no">8</p>
     <h2>Rehearsals and concerts</h2>
     <h3>A date's page</h3>
-    <p>Click a date in <span class="ui">Upcoming rehearsals</span>, on the dashboard or on a term's page to open that date's page. It shows, for each ensemble playing, how many members are attending, not attending and have not replied, and each member's latest reply, with buttons for that ensemble's poll and register. On the right are the setup group on duty and the van driver.</p>
+    <p>Click a date in <span class="ui">Upcoming rehearsals</span>, on the dashboard or on a term's page to open that date's page. It shows, for each ensemble playing, how many members are attending, not attending and have not replied, and each member's latest reply, with buttons for that ensemble's poll and register. On the right are the setup group on duty and the van driver. It also shows the arrival time, on-the-day rehearsal, dress code, concert order and description, if they have been filled in. <span class="ui">Edit</span> opens the date on its term's form (chapter 10).</p>
+    <p>Members can open this page from the poll, but do not see the lists of replies.</p>
     <figure class="narrow"><img src="screenshots/term-date.png" alt="A rehearsal's page"><figcaption>A rehearsal's page.</figcaption></figure>
-    <p>A rehearsal is for every ensemble. A concert is only for the ensembles playing in it, so only they see it on their polls and registers.</p>
+    <p>A rehearsal is for every ensemble, unless some have been left out. A concert is only for the ensembles playing in it. Only the ensembles a date is for see it on their polls and registers.</p>
 
     <h3>Setup groups and van drivers</h3>
-    <p>If your site uses them, members are split into setup groups that take turns to set up and pack away. Each group has a week number and a colour, which appear as the coloured numbers on polls and date pages. Each group also has a rota of van drivers: a date's van driver is the next driver on its group's rota, unless an admin has chosen someone else for that date.</p>
+    <p>If your site uses them, members are split into setup groups that take turns to set up and pack away. Each group has a week number and a colour, which appear as the coloured numbers on polls and date pages. Each group also has a rota of van drivers: a date's van driver is the next driver on its group's rota, unless someone else has been chosen for that date.</p>
     <p>Click the <span class="ui">Setup groups</span> card on the dashboard to see every group, its van drivers in rota order and its members.</p>
     <figure class="narrow"><img src="screenshots/setup-groups.png" alt="The Setup groups list"><figcaption>The Setup groups list.</figcaption></figure>
     <ul>
-        <li>To move a member to another setup group, edit the member and change <strong>Setup group</strong>.</li>
-        <li>Setting up the groups themselves, their van-driver rotas and each date's group is done by an admin.</li>
+        <li>To move a member to another setup group, edit the member and change <strong>Setup groups</strong>. A member can be in more than one.</li>
+        <li>Each date's setup group is chosen on the term's form (chapter 10).</li>
+        <li>The groups themselves and their van-driver rotas are set up by an admin, unless your site lets moderators do it.</li>
         <li>When a date's setup group or van driver changes, the site emails the people affected.</li>
     </ul>
 </section>
@@ -300,8 +308,8 @@
 <section class="chapter">
     <p class="chapter-no">9</p>
     <h2>Emails and notifications</h2>
-    <p class="lead">The site sends its emails automatically before each date: the attendance list, the setup reminder to the setup group on duty and the van-driver reminder. It also emails people when a setup group or van driver changes.</p>
-    <p>Click <span class="ui">Notifications</span> in the menu to see every email the site has sent, newest first: when it was sent, what type it was, which date it was about, whether it was sent and who it went to.</p>
+    <p class="lead">The site sends its emails automatically before each date: the attendance list, the setup reminder to the setup group on duty and the van-driver reminder. It also emails people when a setup group or van driver changes, and sends login links, password resets and messages about changed email addresses.</p>
+    <p>Click <span class="ui">Notifications</span> in the menu to see the emails the site has sent, newest first: when it was sent, what type it was, which date it was about, whether it was sent and who it went to.</p>
     <figure class="narrow"><img src="screenshots/notifications.png" alt="The Notifications list"><figcaption>The Notifications list.</figcaption></figure>
     <ul>
         <li><strong>Sent</strong> (green) means every recipient's email left the site.</li>
@@ -325,9 +333,9 @@
         <li>Fill in the <strong>Slug</strong>: the name in lower case with hyphens instead of spaces, for example <em>spring-2027</em>. It becomes part of the poll's web address.</li>
         <li>Choose the <strong>Default location</strong>, usually the rehearsal venue. Dates without a location of their own use it.</li>
         <li>Turn on <strong>Hide from members</strong> if you want to set the term up before members can see its poll. Turn it off again when it is ready.</li>
-        <li>Add the dates as described below, then click <span class="ui">Save</span>.</li>
+        <li>Add the dates as described below, then click <span class="ui">Save</span>. You can also save the term now and add its dates later.</li>
     </ol>
-    <figure><img src="screenshots/terms.png" alt="The Terms list"><figcaption>The Terms list. <span class="n">1</span> adds a term; <span class="n">2</span> edits one.</figcaption></figure>
+    <figure><img src="screenshots/terms.png" alt="The Terms list"><figcaption>The Terms list. <span class="n">1</span> adds a term; <span class="n">2</span> edits one. Tick Show past terms to see the ones that have finished.</figcaption></figure>
 
     <h3>Find your way around the dates</h3>
     <p>On the term's form (a new term, or <span class="ui">Edit</span> <span class="n">2</span> on an existing one), each date in the <strong>Term dates</strong> list is one line: its day and time, then whether it is a rehearsal or a concert, its location, setup group and van driver. Click the line to open the date and change its details, and click it again to close it. <span class="ui">Expand all</span> and <span class="ui">Collapse all</span> open or close every date at once. A date you have added is marked <strong>New</strong>, and one you have changed is marked <strong>Changed</strong>, until you save.</p>
@@ -340,8 +348,10 @@
         <li>Click <span class="ui">Add repeating dates</span> <span class="n">2</span> above the list.</li>
         <li>Choose the <strong>First date</strong> and the <strong>Last date</strong>. Every date falls on the same day of the week as the first one.</li>
         <li>Under <strong>Repeat</strong>, choose how often: every week, or every 2, 3 or 4 weeks.</li>
-        <li>Fill in the <strong>Start time</strong> and <strong>End time</strong>, then click <span class="ui">Add dates</span>.</li>
-        <li>The new dates appear in the list in date order, marked <strong>New</strong>. Open any of them to choose its setup group or change it. To skip a week, such as half term, click <span class="ui">Remove</span> on that date.</li>
+        <li>Fill in the <strong>Start time</strong> and <strong>End time</strong>.</li>
+        <li>If your site uses setup groups, choose the <strong>First setup group</strong>. Each later date takes the next group in turn.</li>
+        <li>Click <span class="ui">Add dates</span>.</li>
+        <li>The new dates appear in the list in date order, marked <strong>New</strong>. Open any of them to change it. To skip a week, such as half term, click <span class="ui">Remove</span> on that date.</li>
         <li>Click <span class="ui">Save</span> <span class="n">1</span>.</li>
     </ol>
     <figure><img src="screenshots/term-repeat-dates.png" alt="Adding repeating dates"><figcaption>Adding a rehearsal every Wednesday evening.</figcaption></figure>
@@ -349,10 +359,12 @@
     <h3>Add or change a single date</h3>
     <ol class="steps">
         <li>Click <span class="ui">Add date</span> at the bottom of the list, or <span class="ui">Duplicate</span> on a similar date to copy it. To change a date, click its line to open it.</li>
+        <li>Give the date a <strong>Name</strong> if it helps, for example <em>Christmas concert</em>. Otherwise it is known by its day and time.</li>
         <li>Set the <strong>Start</strong> and <strong>End</strong> date and time. Tick <strong>Time TBC</strong> if the time is not confirmed yet.</li>
-        <li>Leave <strong>Location</strong> on the default for a normal rehearsal, or choose the venue.</li>
-        <li>Choose the <strong>Type</strong>. A <em>Rehearsal</em> is for every ensemble. For a <em>Concert</em>, tick the ensembles playing in it under <strong>Concert ensembles</strong>.</li>
+        <li>Leave <strong>Location</strong> on the default for a normal rehearsal, or choose the venue. Tick <strong>Location TBC</strong> if it is not confirmed yet.</li>
+        <li>Choose the <strong>Type</strong>. For a <em>Rehearsal</em>, untick any ensembles that will not be there under <strong>Rehearsal ensembles</strong>. For a <em>Concert</em>, tick the ensembles playing in it under <strong>Concert ensembles</strong>.</li>
         <li>Choose the <strong>Setup group</strong> on duty. Leave <strong>Van driver override</strong> on <em>Infer van driver</em> to use the group's rota, or choose a driver for this date only.</li>
+        <li>Fill in anything else members need to know: the <strong>Arrival</strong> time, a rehearsal earlier on the same day, the <strong>Dress code</strong>, a <strong>Description</strong> and the <strong>Concert order</strong>. They appear on the date's page, and in the calendars of members who subscribe.</li>
         <li>Click <span class="ui">Save</span> <span class="n">1</span>.</li>
     </ol>
     <figure><img src="screenshots/term-add-date.png" alt="A new date on the term form"><figcaption>A new date on the term form.</figcaption></figure>
@@ -368,6 +380,7 @@
     <ul>
         <li><span class="ui">My profile</span> shows your details. Click <span class="ui">Edit</span> there to change them.</li>
         <li><span class="ui">Change password</span> sets a new password. You need your current one.</li>
+        <li><span class="ui">Two-factor authentication</span> makes logging in ask for a code from an app on your phone as well. It is worth turning on, because your account can see other members' details. Scan the QR code with an authenticator app, type your password and the code it shows, and keep the recovery codes somewhere safe in case you lose your phone. Your site may require it.</li>
         <li><span class="ui">Logout</span> logs you out. Always log out on a shared computer.</li>
     </ul>
 
@@ -375,7 +388,8 @@
     <table>
         <thead><tr><th>I want to…</th><th>Go to</th></tr></thead>
         <tbody>
-            <tr><td>Add a new member</td><td>Users › Add user, then Edit › Add to ensemble</td></tr>
+            <tr><td>Add a new member</td><td>Users › Add user</td></tr>
+            <tr><td>Add a member to a second ensemble</td><td>Users › the member › Edit › Add to ensemble</td></tr>
             <tr><td>Change a member's email, setup groups or ensemble</td><td>Users › the member › Edit</td></tr>
             <tr><td>Remove a member who has left</td><td>Users › Archive on their row</td></tr>
             <tr><td>Put in a reply for a member</td><td>Upcoming rehearsals › Poll › click their box › Save</td></tr>
@@ -385,6 +399,8 @@
             <tr><td>Check an email went out</td><td>Notifications</td></tr>
             <tr><td>Add a term or a date</td><td>Terms › Add term, or Edit › Add date</td></tr>
             <tr><td>Add a term's weekly rehearsals</td><td>Terms › Edit › Add repeating dates › Add dates › Save</td></tr>
+            <tr><td>Set a dress code, arrival time or concert order</td><td>The date's page › Edit</td></tr>
+            <tr><td>Protect your account with a code</td><td>Your name › Two-factor authentication</td></tr>
             <tr><td>Reset your password</td><td>Login page › I forgot password</td></tr>
         </tbody>
     </table>
