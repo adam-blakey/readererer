@@ -1,4 +1,4 @@
-@props(['members', 'term', 'term_dates', 'instrument_families', 'van_driver_ids', 'ensemble', 'sortby', 'sortdir' => 'asc', 'ended' => false, 'next_term' => null])
+@props(['members', 'dates_outside_membership', 'term', 'term_dates', 'instrument_families', 'van_driver_ids', 'ensemble', 'sortby', 'sortdir' => 'asc', 'ended' => false, 'next_term' => null])
 
 @push('scripts')
 	<script data-cfasync="false" src="/js/three-state-checkbox.js"></script>
@@ -201,7 +201,11 @@
 							@endif
 						</td>
 						<td class="w-1 text-center {{ $term_date->concert_ensembles->contains($ensemble) ? 'bg-primary-subtle' : '' }}" data-term-date="{{ $term_date->id }}">
-							<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :member_id="$shown->id" :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$term_date->id" :$setup_group :$is_van_driver :locked="$locked_ids->contains($term_date->id)" />
+							@if (in_array($term_date->id, $dates_outside_membership[$shown->id], true))
+								<span class="text-secondary" title="{{ __('Not a member on this date') }}">–</span>
+							@else
+								<x-forms.input-three-state-checkbox :$allow_change_to_unknown :$assume_attending :member_id="$shown->id" :status="$attendance?->status ?? App\Enums\AttendanceStatus::Unknown" :dep_name="$attendance?->dep_name" :term_date_id="$term_date->id" :$setup_group :$is_van_driver :locked="$locked_ids->contains($term_date->id)" />
+							@endif
 						</td>
 					</tr>
 				@endforeach
@@ -217,7 +221,7 @@
 			<tbody>
 				@php
 					$prev_sort_value = null;
-					$totals = $term_dates->mapWithKeys(fn ($term_date) => [$term_date->id => member_status_totals($members, $term_date, $ensemble)]);
+					$totals = $term_dates->mapWithKeys(fn ($term_date) => [$term_date->id => member_status_totals($members->reject(fn ($member) => in_array($term_date->id, $dates_outside_membership[$member->id], true)), $term_date, $ensemble)]);
 				@endphp
 				@foreach ($members as $member)
 					@php
@@ -264,6 +268,10 @@
 							$member_id = $member->id;
 						@endphp
 						@foreach ($date_cells as $cell)
+							@if (in_array($cell['id'], $dates_outside_membership[$member_id], true))
+								<td class="w-1 text-center {{ $cell['class'] }}" data-term-date="{{ $cell['id'] }}"><span class="text-secondary" title="{{ __('Not a member on this date') }}">–</span></td>
+								@continue
+							@endif
                             <td class="w-1 {{ $cell['class'] }}" data-term-date="{{ $cell['id'] }}">
 								@php
 									$attendance = $member->latestAttendanceFor($cell['term_date'], $ensemble);
