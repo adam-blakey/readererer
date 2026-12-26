@@ -103,7 +103,8 @@ test('importing from Membermojo starts a membership on the member since date and
     $result = membermojo_import($this->user, $this->ensemble);
 
     expect($this->user->memberships()->sole()->ends_on->toDateString())->toBe('2026-01-31')
-        ->and($result['warnings'])->toContain("{$this->user->name}'s membership of {$this->ensemble->name} has ended in Readererer, so they were not added to it again.");
+        ->and($result['warnings'])->toContain("{$this->user->name}'s membership of {$this->ensemble->name} has ended in Readererer, so they were not added to it again.")
+        ->and($result['issues'])->toBe(['Not added to an ensemble: their membership has ended' => [1]]);
 });
 
 test('erasing a user deletes every period of membership', function () {

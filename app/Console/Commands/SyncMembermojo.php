@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Models\MembermojoRun;
 use App\Services\MembermojoClient;
 use App\Services\MembermojoException;
 use App\Services\MembermojoImporter;
 use App\Settings\GeneralSettings;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -27,13 +28,18 @@ class SyncMembermojo extends Command
             $rows = MembermojoImporter::parse($client->download());
             $report = (new MembermojoImporter($rows, (bool) config('services.membermojo.overwrite')))->import();
             $status = ['ok' => true, 'counts' => $report['counts'], 'warnings' => $report['warnings'], 'leavers' => $report['leavers']];
-            Log::info('Membermojo sync finished', ['counts' => $report['counts'], 'warnings' => count($report['warnings'])]);
+            MembermojoRun::finished(MembermojoRun::DOWNLOAD, $report);
         } catch (Throwable $e) {
             $status = ['ok' => false, 'error' => match (true) {
                 $e instanceof MembermojoException, $e instanceof ValidationException => $e->getMessage(),
-                default => __('Membermojo could not be reached.'),
+                $e instanceof ConnectionException => __('Membermojo could not be reached.'),
+                default => __('Something went wrong during the import. The application log has the details.'),
             }];
-            Log::error('Membermojo sync failed', ['exception' => $e::class]);
+            MembermojoRun::failed(MembermojoRun::DOWNLOAD, $status['error'], $e);
+
+            if (! $e instanceof MembermojoException && ! $e instanceof ConnectionException) {
+                report($e);
+            }
         }
 
         $settings->membermojo_status = $status + ['at' => now()->toIso8601String()];

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\MembermojoHistory;
+use App\Models\MembermojoRun;
+use App\Models\User;
 use App\Services\MembermojoClient;
 use App\Services\MembermojoException;
 use App\Services\MembermojoImporter;
@@ -11,17 +14,29 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Laravel\Pennant\Feature;
+use Throwable;
 
 class MembermojoController extends Controller
 {
+    private const HISTORY = 30;
+
     public function create(Request $request, GeneralSettings $settings)
     {
+        $runs = Feature::active(MembermojoHistory::class) ? MembermojoRun::with('user')->latest('id')->limit(self::HISTORY)->get() : collect();
+        $reports = $runs->pluck('report')->filter();
+
         return view('settings.membermojo', [
             'page_name' => __('Import from Membermojo'),
             'preview' => $request->session()->get('membermojo_import'),
             'summary' => $request->session()->get('membermojo_import_summary'),
             'configured' => MembermojoClient::configured(),
             'status' => $settings->membermojo_status,
+            'runs' => $runs,
+            'users' => User::withTrashed()
+                ->whereIn('id', $reports->flatMap(fn (array $report) => [...$report['changes']['created'], ...array_keys($report['changes']['updated']), ...$report['changes']['archived']])->unique())
+                ->orWhereIn('membermojo_id', $reports->pluck('issues')->flatten()->unique())
+                ->get(),
         ]);
     }
 
@@ -34,6 +49,7 @@ class MembermojoController extends Controller
 
         $this->forgetPendingImport($request);
         $report = (new MembermojoImporter($rows, $options['overwrite'], $options['archive_leavers']))->preview();
+        Log::info('Membermojo import previewed', ['options' => $report['options'], 'counts' => $report['counts']]);
         $path = $request->file('export')->store('imports', 'local');
         $request->session()->put('membermojo_import', ['path' => $path, 'report' => $report] + $options);
 
@@ -51,7 +67,11 @@ class MembermojoController extends Controller
         try {
             $rows = MembermojoImporter::parse(Storage::disk('local')->get($pending['path']));
             $summary = (new MembermojoImporter($rows, $pending['overwrite'], $pending['archive_leavers']))->import();
-            Log::info('Membermojo import finished', ['counts' => $summary['counts'], 'warnings' => count($summary['warnings'])]);
+            MembermojoRun::finished(MembermojoRun::UPLOAD, $summary);
+        } catch (Throwable $e) {
+            MembermojoRun::failed(MembermojoRun::UPLOAD, __('Something went wrong during the import. The application log has the details.'), $e);
+
+            throw $e;
         } finally {
             $this->forgetPendingImport($request);
         }
