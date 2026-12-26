@@ -36,9 +36,14 @@ class UserEnsemblePolicy
         return Response::deny();
     }
 
+    /** Whoever can add the member, from the user's page or the ensemble's, can change or delete the membership. */
     public function update(User $user, UserEnsemble $userEnsemble)
     {
-        if ($user->role->value >= UserRole::Moderator->value) {
+        if ($userEnsemble->user->role === UserRole::Ensemble) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($user->can('manage', $userEnsemble->user) || $user->can('update', $userEnsemble->ensemble)) {
             return Response::allow();
         }
 
@@ -47,11 +52,7 @@ class UserEnsemblePolicy
 
     public function delete(User $user, UserEnsemble $userEnsemble)
     {
-        if ($user->role >= UserRole::Admin) {
-            return Response::allow();
-        }
-
-        return Response::deny();
+        return $this->update($user, $userEnsemble);
     }
 
     public function restore(User $user, UserEnsemble $userEnsemble)
