@@ -6,6 +6,7 @@ use App\Support\SystemChecks;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ViewErrorBag;
 
 test('admins see the health and security checks on the settings page', function () {
@@ -52,6 +53,32 @@ test('the scheduler check shows when it last ran and fails after five missed min
 
     $this->travel(1)->minutes();
     expect($scheduler()[1])->toBeFalse();
+});
+
+test('the encryption scan check shows its last run, reports a find for seven days and fails once two hours old', function () {
+    $scan = fn () => collect(SystemChecks::all())->first(fn ($check) => str_starts_with($check[0], 'The scan for unencrypted'));
+
+    Cache::forget(SystemChecks::ENCRYPTION_SCAN);
+    Cache::forget(SystemChecks::ENCRYPTION_SCAN_FOUND);
+    expect($scan())->sequence('The scan for unencrypted personal data has not run yet', false, fn ($fix) => $fix->toContain('proc_open'));
+
+    $this->travelTo(Carbon::parse('2026-12-07 14:00', config('app.timezone')));
+    $this->artisan('data:encrypt');
+    expect($scan())->toBe(['The scan for unencrypted personal data last ran 7 December 2026, 14:00 and found none', true, '']);
+
+    $this->travel(121)->minutes();
+    expect($scan())->toMatchArray(['The scan for unencrypted personal data last ran 7 December 2026, 14:00', false]);
+
+    $user = make_user();
+    DB::table('users')->where('id', $user->id)->update(['phone_number' => '07700 900123']);
+    $this->artisan('data:encrypt');
+    $this->travel(1)->hours();
+    $this->artisan('data:encrypt');
+    expect($scan())->toMatchArray(['The scan for unencrypted personal data found some on 7 December 2026, 16:01, in users.phone_number', false]);
+
+    $this->travel(7)->days();
+    $this->artisan('data:encrypt');
+    expect($scan()[1])->toBeTrue();
 });
 
 test('the Redis check shows how Redis is reached, only while the site uses Redis', function (array $redis, string $label, bool $passed) {
