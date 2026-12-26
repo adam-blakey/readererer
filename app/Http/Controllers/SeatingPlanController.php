@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\SeatingChecks;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\TermDate;
@@ -11,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Laravel\Pennant\Feature;
 
 class SeatingPlanController extends Controller
 {
@@ -63,6 +65,7 @@ class SeatingPlanController extends Controller
 
         return view('ensembles.seating-plan', [
             'ensemble' => $ensemble,
+            'seat_problems' => Feature::active(SeatingChecks::class) && $ensemble->hasSeatProblems() ? $ensemble->seatProblems() : null,
             'grouped_users' => $finalGroupedUsers,
             'unassigned_users' => $unassignedUsers,
             'upcoming_term_dates' => $upcomingTermDates,
@@ -119,9 +122,11 @@ class SeatingPlanController extends Controller
             $ensemble->seat_row_names = array_filter($rowNames, filled(...)) ?: null;
             $ensemble->save();
 
+            $members = $ensemble->users->keyBy('id');
+
             foreach ($seatingPlan as $row => $users) {
                 foreach ($users as $user) {
-                    $ensemble->users()->updateExistingPivot($user['id'], [
+                    $members->get($user['id'])?->pivot->update([
                         'seat_row' => $row === 'unassigned' ? null : $row,
                         'seat_column' => $row === 'unassigned' ? null : $user['column'],
                     ]);
