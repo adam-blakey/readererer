@@ -301,7 +301,8 @@ class User extends Authenticatable
 
     public function hasTwoFactor(): bool
     {
-        return $this->two_factor_secret !== null;
+        // Reads the stored value, because decrypting a corrupted one throws and login would then skip the two-factor check.
+        return ($this->attributes['two_factor_secret'] ?? null) !== null;
     }
 
     public function getTwoFactorEnabledAttribute(): bool
