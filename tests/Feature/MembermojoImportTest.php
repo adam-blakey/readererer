@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Features\MembermojoHistory;
+use App\Features\MembermojoStaffLinks;
 use App\Mail\VanDriverDatesChangedMail;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
@@ -146,7 +147,7 @@ test('a moderator with a matching email address is not linked, and the row is le
         ->and($moderator->first_name)->toBe('Kept')
         ->and(User::where('membermojo_id', 1173588)->exists())->toBeFalse()
         ->and($report['counts'])->toMatchArray(['Users created' => 2])
-        ->and($report['warnings'])->toContain('Helper Admin has the email address of Kept Moderator, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.');
+        ->and($report['warnings'])->toContain('Helper Admin has the email address of Kept Moderator, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo automatically.');
 });
 
 test('with overwrite off only empty details are filled in', function () {
@@ -479,4 +480,58 @@ test('the import history shows who was changed, only while its flag is on', func
 
     $this->actingAs($admin)->get('/settings/membermojo')
         ->assertSeeInOrder(['Import history', 'Failed', 'Membermojo could not be reached.', 'Imported', 'Users created', 'Person Surname', 'Left out: a moderator or admin has the same email address', 'Membermojo member 5295467']);
+});
+
+test('an admin approves linking a moderator from the preview, and the import then updates their details but not their email address', function () {
+    config(['app.readererer_feature_flags' => [MembermojoStaffLinks::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $admin = make_user(UserRole::Admin);
+    $moderator = make_user(UserRole::Moderator, ['email' => 'Helper@Example.com', 'phone_number' => '111']);
+
+    $this->actingAs($admin)->post('/settings/membermojo/preview', ['export' => UploadedFile::fake()->createWithContent('members.csv', membermojo_csv()), 'overwrite' => '1']);
+    $this->get('/settings/membermojo')->assertSee('Moderators and admins to link')->assertSee('Membermojo member 1173588');
+    expect($moderator->refresh()->membermojo_id)->toBeNull();
+
+    $this->post('/settings/membermojo/link', ['membermojo_id' => 788240])->assertSessionHasErrors('membermojo_id');
+    $this->post('/settings/membermojo/link', ['membermojo_id' => 1173588])->assertSessionHasNoErrors()->assertRedirect('/settings/membermojo');
+
+    expect($moderator->refresh()->membermojo_id)->toBe(1173588)->and($moderator->phone_number)->toBe('111');
+    $this->get('/settings/membermojo')->assertDontSee('Moderators and admins to link')->assertDontSee('so they were left out');
+
+    $this->post('/settings/membermojo')->assertSessionHasNoErrors();
+
+    expect($moderator->refresh()->phone_number)->toBe('+447123456789')
+        ->and($moderator->email)->toBe('Helper@Example.com')
+        ->and($moderator->role)->toBe(UserRole::Moderator);
+});
+
+test('a link offered by the scheduled download is refused once the Membermojo member belongs to someone else', function () {
+    config(['app.readererer_feature_flags' => [MembermojoStaffLinks::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    configure_membermojo_download();
+    Http::fake(['*' => Http::response(membermojo_csv())]);
+    $admin = make_user(UserRole::Admin, ['email' => 'helper@example.com']);
+    $this->artisan('membermojo:sync')->assertSuccessful();
+
+    $this->actingAs($admin)->get('/settings/membermojo')->assertSee('Moderators and admins to link');
+    make_user(UserRole::Member, ['membermojo_id' => 1173588])->delete();
+
+    $this->get('/settings/membermojo')->assertDontSee('Moderators and admins to link');
+    $this->post('/settings/membermojo/link', ['membermojo_id' => 1173588])->assertSessionHasErrors('membermojo_id');
+    expect($admin->refresh()->membermojo_id)->toBeNull();
+});
+
+test('moderators and admins cannot be linked while the flag is off, or by a moderator', function () {
+    configure_membermojo_download();
+    Http::fake(['*' => Http::response(membermojo_csv())]);
+    $moderator = make_user(UserRole::Moderator, ['email' => 'helper@example.com']);
+    $this->artisan('membermojo:sync')->assertSuccessful();
+
+    $this->actingAs(make_user(UserRole::Admin))->get('/settings/membermojo')->assertDontSee('Moderators and admins to link');
+    $this->post('/settings/membermojo/link', ['membermojo_id' => 1173588])->assertStatus(400);
+
+    config(['app.readererer_feature_flags' => [MembermojoStaffLinks::class => ['enabled' => true]]]);
+    Feature::flushCache();
+    $this->actingAs($moderator)->post('/settings/membermojo/link', ['membermojo_id' => 1173588])->assertForbidden();
+    expect($moderator->refresh()->membermojo_id)->toBeNull();
 });

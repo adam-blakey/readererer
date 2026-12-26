@@ -65,6 +65,9 @@ class MembermojoImporter
 
     private array $changes = ['created' => [], 'updated' => [], 'archived' => []];
 
+    /** @var array<int, array{id: int, name: string, user_id: int}> the moderators and admins an admin may link to the row with their email address */
+    private array $links = [];
+
     private array $unmatchedGroups = [];
 
     /**
@@ -189,6 +192,7 @@ class MembermojoImporter
             'options' => ['overwrite' => $this->overwrite, 'archive_leavers' => $this->archiveLeavers],
             'changes' => $this->changes,
             'issues' => $this->issues,
+            'links' => $this->links,
         ];
     }
 
@@ -214,7 +218,8 @@ class MembermojoImporter
                 ->first();
 
             if ($user && $user->role->value >= UserRole::Moderator->value) {
-                $this->warn('Left out: a moderator or admin has the same email address', $id, __(':name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.', ['name' => $name, 'user' => $user->name]));
+                $this->warn('Left out: a moderator or admin has the same email address', $id, __(':name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo automatically.', ['name' => $name, 'user' => $user->name]));
+                $this->links[] = ['id' => $id, 'name' => $name, 'user_id' => $user->id];
 
                 return;
             }
