@@ -6,7 +6,7 @@ use Laravel\Pennant\Feature;
 
 function turn_on_editable_usernames(): void
 {
-    config(['app.readererer_feature_flags' => [EditableUsernames::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.EditableUsernames::class => ['enabled' => true]]);
     Feature::flushCache();
 }
 
