@@ -75,12 +75,15 @@ class TermController extends Controller
         }
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|unique:terms',
+            'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/', 'unique:terms'],
             'location_id' => 'nullable|integer|exists:locations,id',
             'hidden' => 'sometimes|boolean',
 
             ...UpdateTermRequest::termDateRules(['prohibited']),
-        ], UpdateTermRequest::termDateMessages(), UpdateTermRequest::termDateAttributes());
+        ], [
+            'slug.regex' => __('The slug may only contain lowercase letters, numbers, hyphens and underscores.'),
+            ...UpdateTermRequest::termDateMessages(),
+        ], UpdateTermRequest::termDateAttributes());
 
         $term = $rota->notifyingChanges(fn () => DB::transaction(function () use ($validated) {
             $term = Term::create(Arr::only($validated, ['name', 'slug', 'location_id', 'hidden']));
