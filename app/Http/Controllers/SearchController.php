@@ -63,11 +63,11 @@ class SearchController extends Controller
             ->when($class === User::class, fn ($query) => $query->withoutSharedLogins()
                 ->when(! $user->can('viewAny', User::class), fn ($query) => $query->whereKey($user->getKey())))
             ->when($class === Ensemble::class && ! $user->can('viewAny', Ensemble::class), fn ($query) => $query->whereHas('users', fn ($query) => $query->whereKey($user->getKey())))
-            ->when($class === TermDate::class, fn ($query) => $query->with('term')->orderBy('start_datetime'))
-            ->limit(50)
-            ->get()
+            ->when($class === TermDate::class, fn ($query) => $query->with(['term', 'concert_ensembles', 'excluded_ensembles'])->orderBy('start_datetime'))
+            ->lazy(50)
             ->filter(fn (Model $model) => $user->can('view', $model))
-            ->take(self::RESULTS_PER_TYPE);
+            ->take(self::RESULTS_PER_TYPE)
+            ->collect();
     }
 
     /** Each page or setting: its label, URL, icon and whether the user may open it. */
