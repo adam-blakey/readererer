@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\EmailStatus;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class EmailRecipient extends Model
 {
+    use ToleratesCorruption;
+
     protected $fillable = [
         'email_log_id',
         'user_id',

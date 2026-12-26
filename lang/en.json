@@ -35,6 +35,7 @@
     ":to (was :from)": ":to (was :from)",
     ":uptime uptime": ":uptime uptime",
     "[none]": "[none]",
+    "[unreadable]": "[unreadable]",
     "A hidden ensemble is left out of the home page, dashboards, date pages and the concert choices. Its own pages still work.": "A hidden ensemble is left out of the home page, dashboards, date pages and the concert choices. Its own pages still work.",
     "A password reset email has been sent to :email.": "A password reset email has been sent to :email.",
     "A secret is saved. Leave this empty to keep it.": "A secret is saved. Leave this empty to keep it.",
@@ -1220,5 +1221,6 @@
     "Upload": "Upload",
     "Imported": "Imported",
     "Membermojo member :id": "Membermojo member :id",
-    "The latest :count imports, newest first.": "The latest :count imports, newest first."
+    "The latest :count imports, newest first.": "The latest :count imports, newest first.",
+    "The stored date cannot be read. Enter it again to replace it.": "The stored date cannot be read. Enter it again to replace it."
 }
