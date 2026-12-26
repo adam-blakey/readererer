@@ -9,6 +9,7 @@ use App\Traits\HasPropertyIcons;
 use App\Traits\Searchable;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as SeatingPlanPdf;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
 use SDamian\Larasort\AutoSortable;
 use Throwable;
@@ -117,15 +119,31 @@ class Ensemble extends Model
         return $this->users()->count();
     }
 
+    /** Current and upcoming members; those whose membership has ended are only in everyMember(). */
     public function users(): BelongsToMany
+    {
+        return $this->everyMember()->where(UserEnsemble::heldBetween(today()));
+    }
+
+    /** Past, current and upcoming members, once for each period of membership. */
+    public function everyMember(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_ensemble')
             ->using(UserEnsemble::class)
-            ->withPivot('instrument_family_id')
-            ->withPivot('seat_column')
-            ->withPivot('seat_row')
+            ->withPivot('id', 'instrument_family_id', 'seat_column', 'seat_row', 'starts_on', 'ends_on')
             ->where('role', '!=', UserRole::Ensemble)
             ->orderBy('first_name');
+    }
+
+    /** The members on any day from one date to another, both included; someone who left and returned in between is listed twice. */
+    public function membersBetween(CarbonInterface $from, CarbonInterface $to): BelongsToMany
+    {
+        return $this->everyMember()->where(UserEnsemble::heldBetween($from, $to));
+    }
+
+    public function membersOn(TermDate $termDate): BelongsToMany
+    {
+        return $this->membersBetween($termDate->start_datetime, $termDate->start_datetime);
     }
 
     public function sharedLogins(): BelongsToMany
@@ -169,6 +187,54 @@ class Ensemble extends Model
         return $this->users()->wherePivotNotNull('seat_row')->exists();
     }
 
+    /**
+     * Seats that members share while both are in the ensemble, and seats left empty in front of an occupied one.
+     *
+     * @return array{clashes: SupportCollection<string, SupportCollection<int, User>>, gaps: SupportCollection<int, string>}
+     */
+    public function seatProblems(): array
+    {
+        $seated = $this->seating_plan_enabled
+            ? $this->users->filter(fn (User $member) => is_seat_row($member->pivot->seat_row) && ctype_digit((string) $member->pivot->seat_column))
+            : collect();
+
+        $clashes = $seated
+            ->groupBy(fn (User $member) => $member->pivot->seat)
+            ->map(fn (SupportCollection $sharers) => $sharers
+                ->map(fn (User $member) => $sharers->filter(fn (User $other) => $other->pivot->covers($member->pivot->starts_on?->toDateString() ?? '')))
+                ->filter(fn (SupportCollection $together) => $together->count() > 1)
+                ->flatten(1)
+                ->unique('id')
+                ->values())
+            ->filter(fn (SupportCollection $sharers) => $sharers->isNotEmpty())
+            ->sortKeys(SORT_NATURAL);
+
+        $gaps = $seated
+            ->groupBy(fn (User $member) => $member->pivot->seat_row)
+            ->sortKeys()
+            ->flatMap(function (SupportCollection $members, string $row) {
+                $previous = 0;
+                $gaps = [];
+
+                foreach ($members->map(fn (User $member) => (int) $member->pivot->seat_column)->unique()->sort() as $column) {
+                    if ($column > $previous + 1) {
+                        $gaps[] = $row.($previous + 1).($column > $previous + 2 ? '–'.$row.($column - 1) : '');
+                    }
+                    $previous = $column;
+                }
+
+                return $gaps;
+            })
+            ->values();
+
+        return ['clashes' => $clashes, 'gaps' => $gaps];
+    }
+
+    public function hasSeatProblems(): bool
+    {
+        return collect($this->seatProblems())->contains(fn (SupportCollection $problems) => $problems->isNotEmpty());
+    }
+
     public function seatRowName(string $row): string
     {
         $name = $this->seat_row_names[$row] ?? null;
@@ -178,7 +244,7 @@ class Ensemble extends Model
 
     public function seatingPlanPdf(?TermDate $termDate = null): SeatingPlanPdf
     {
-        $members = $this->users()
+        $members = ($termDate ? $this->membersOn($termDate) : $this->users())
             ->when($termDate, fn ($query) => $query->with(['attendances' => fn ($query) => $query->where('term_date_id', $termDate->id)]))
             ->get();
 

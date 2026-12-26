@@ -49,7 +49,7 @@ class AttendanceRegisterController extends Controller
         abort_unless($termDate->appliesToEnsemble($ensemble), 404);
 
         $sortby = $request->query('sortby') ?? 'first_name';
-        $ensemble->load('users.setup_groups');
+        $ensemble->setRelation('users', $ensemble->membersOn($termDate)->with('setup_groups')->get());
         $members = $this->sorted_members($ensemble, $sortby);
         $polled = $this->polled_attendances($ensemble, $termDate);
 
@@ -79,6 +79,7 @@ class AttendanceRegisterController extends Controller
 
         $statuses = $validated['status'] ?? [];
         $notes = $validated['notes'] ?? [];
+        $ensemble->setRelation('users', $ensemble->membersOn($termDate)->get());
         $member_ids = $this->members($ensemble)->pluck('id');
 
         foreach ($statuses as $user_id => $status) {

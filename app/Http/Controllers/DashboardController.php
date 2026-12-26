@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Features\RosterOverview;
+use App\Features\SeatingChecks;
 use App\Models\Attendance;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
@@ -47,6 +48,9 @@ class DashboardController extends Controller
             ? EmailLog::with(['recipients', 'termDate'])->newestOrSorted()->limit(5)->get()
             : null;
         $registersDue = TermDate::registersDueFor($user);
+        $seatingToCheck = Feature::active(SeatingChecks::class) && $user->can('manage.records')
+            ? Ensemble::shown()->where('seating_plan_enabled', true)->with('users')->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => $ensemble->hasSeatProblems())
+            : collect();
         $upcomingVanDrivers = config('app.readererer_van_drivers') && $user->role === UserRole::Admin && Feature::active(RosterOverview::class)
             ? TermDate::with(['van_driver', 'setup_group.van_drivers'])
                 ->inShownTerm()
@@ -60,29 +64,38 @@ class DashboardController extends Controller
             ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
 
         if ($ensembles->isEmpty()) {
-            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue', 'upcomingVanDrivers', 'notices', 'dismissedNotices'));
+            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue', 'seatingToCheck', 'upcomingVanDrivers', 'notices', 'dismissedNotices'));
         }
 
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
         $vanDriverGroupIds = config('app.readererer_setup_groups') ? $user->van_driver_groups->modelKeys() : [];
 
-        $polls = Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
-            ->flatMap(fn (Term $term) => $ensembles->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]));
+        $isMemberFor = fn (TermDate $termDate, Ensemble $ensemble) => $user->isMemberOn($ensemble, $termDate->start_datetime->toDateString());
+        $isInvolved = fn (TermDate $termDate) => $ensembles->contains(fn (Ensemble $ensemble) => $termDate->appliesToEnsemble($ensemble) && $isMemberFor($termDate, $ensemble));
 
-        $nextRehearsal = TermDate::whereDoesntHave('concert_ensembles')
+        $polls = Term::current()->visibleTo($user)->with('term_dates')->get()->sortBy('latest_date')
+            ->flatMap(fn (Term $term) => $ensembles
+                ->filter(fn (Ensemble $ensemble) => $term->term_dates->isEmpty() || $term->term_dates->contains(fn (TermDate $termDate) => $isMemberFor($termDate, $ensemble)))
+                ->map(fn (Ensemble $ensemble) => ['ensemble' => $ensemble, 'term' => $term]));
+
+        $nextRehearsal = TermDate::with('concert_ensembles', 'excluded_ensembles')
+            ->whereDoesntHave('concert_ensembles')
             ->forEnsembles($ensembles->modelKeys())
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('end_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
-            ->first();
+            ->get()
+            ->first($isInvolved);
 
         $nextConcerts = TermDate::with('concert_ensembles')
             ->whereHas('concert_ensembles', fn ($query) => $query->whereKey($ensembles->pluck('id')))
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
             ->orderBy('start_datetime')
-            ->limit(3)
-            ->get();
+            ->get()
+            ->filter($isInvolved)
+            ->take(3)
+            ->values();
 
         $nextSetup = $setupGroups->isNotEmpty()
             ? TermDate::whereIn('setup_group_id', $setupGroups->modelKeys())
@@ -119,6 +132,7 @@ class DashboardController extends Controller
             'notifications',
             'managementCards',
             'registersDue',
+            'seatingToCheck',
             'upcomingVanDrivers',
             'notices',
             'dismissedNotices',

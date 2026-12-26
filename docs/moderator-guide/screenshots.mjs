@@ -41,14 +41,16 @@ const ensembleTop = await top('select[name=ensemble]');
 await shot('user-create-submit', { y: ensembleTop - 50, height: (await top('button.btn-primary[type=submit]')) - ensembleTop + 130 });
 await page.click('button.btn-primary[type=submit]');
 await page.waitForLoadState('networkidle');
-await mark([['#password', '1']]);
-await shot('confirm-password', { y: 130, height: 360 });
-await page.fill('#password', 'password');
-await page.click('button.btn-primary[type=submit]');
-await page.waitForLoadState('networkidle');
 const newUserUrl = page.url();
 await mark([['a[href$="/edit"]', '1']]);
 await shot('user-created', { y: 130, height: 340 });
+
+await go(newUserUrl + '/edit');
+await page.fill('input[name=email]', 'sam@example.com');
+await page.click('button[type=submit]:has-text("Save details")');
+await page.waitForLoadState('networkidle');
+await mark([['#password', '1']]);
+await shot('confirm-password', { y: 130, height: 360 });
 
 await go(newUserUrl + '/edit');
 
