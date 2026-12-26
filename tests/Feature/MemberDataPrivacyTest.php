@@ -4,6 +4,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\EmailStatus;
 use App\Enums\RegisterStatus;
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TermDateNotificationController;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Pennant\Feature;
 
 /*
  * These tests request every route of the app with another member's records in its parameters,
@@ -51,6 +53,8 @@ const VICTIM_REGISTER_NOTE = 'Victim register note';
 const VICTIM_NAME = 'Quillfeather';
 
 beforeEach(function () {
+    config(['app.readererer_feature_flags' => [MembershipDates::class => ['enabled' => true]]]);
+    Feature::flushCache();
     $this->ensemble = Ensemble::factory()->create();
     $this->term = Term::factory()->create();
     $this->termDate = make_term_date($this->term, $this->ensemble);
@@ -93,6 +97,7 @@ beforeEach(function () {
         'dressCode' => DressCode::factory()->create(),
         'instrumentFamily' => make_instrument_family(),
         'location' => Location::factory()->create(),
+        'membership' => $this->victim->memberships()->sole(),
         'setupGroup' => SetupGroup::factory()->create(),
         'mailable' => array_key_first(TermDateNotificationController::PREVIEWS),
         'notice' => DashboardController::NOTICES[0],
@@ -260,6 +265,7 @@ test('no request from anyone below moderator changes another member\'s data or t
             'password_confirmation' => 'a changed password',
             'user_id' => $visitor?->id ?? $this->victim->id,
             'ensemble_id' => $this->ensemble->id,
+            'ends_on' => '2020-01-01',
             'instrument_family_id' => make_instrument_family()->id,
             'setup_groups' => [$this->parameters['setupGroup']->id],
             "status-t{$this->termDate->id}m{$this->victim->id}" => AttendanceStatus::Attending->value,
