@@ -706,7 +706,7 @@ test('settings that load are marked as loaded', function () {
 });
 
 test('with RosterReminderTime on, the settings page sets the setup and van driver reminder time', function () {
-    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.RosterReminderTime::class => ['enabled' => true]]);
     Feature::flushCache();
     $admin = make_user(UserRole::Admin);
 

@@ -59,7 +59,7 @@ test('repeating dates take the setup groups in turn from the one chosen', functi
 });
 
 test('a new date\'s end date follows its start date until it is changed', function () {
-    config(['app.readererer_feature_flags' => [TermDateFormHelp::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.TermDateFormHelp::class => ['enabled' => true]]);
     $term = Term::factory()->create();
 
     $this->actingAs(make_user(UserRole::Admin));
@@ -77,7 +77,7 @@ test('a new date\'s end date follows its start date until it is changed', functi
 });
 
 test('a date that overlaps another date for the same ensemble is flagged', function () {
-    config(['app.readererer_feature_flags' => [TermDateFormHelp::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.TermDateFormHelp::class => ['enabled' => true]]);
     [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
     make_term_date(Term::factory()->create(['name' => 'Spring']), $brass)
         ->update(['start_datetime' => '2027-02-03 19:00', 'end_datetime' => '2027-02-03 21:00']);
