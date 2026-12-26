@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Features\MembermojoEnsembleNames;
 use App\Features\MembershipDates;
 use App\Http\Requests\StoreEnsembleRequest;
 use App\Http\Requests\UpdateEnsembleLoginRequest;
@@ -51,6 +52,10 @@ class EnsembleController extends Controller
     {
         $fields = get_create_fields(new Ensemble);
 
+        if (! Feature::active(MembermojoEnsembleNames::class)) {
+            unset($fields['membermojo_name']);
+        }
+
         return view('auto-entities.form', [
             'page_name' => __('Ensembles'),
             'page_subname' => __('Create new ensemble'),
@@ -89,6 +94,7 @@ class EnsembleController extends Controller
     {
         $ensemble->name = $request->validated('name');
         $ensemble->short_name = $request->validated('short_name');
+        $ensemble->membermojo_name = $request->validated('membermojo_name', $ensemble->membermojo_name);
         $ensemble->slug = $request->validated('slug');
         $ensemble->seating_plan_enabled = $request->boolean('seating_plan_enabled', $ensemble->seating_plan_enabled);
         $ensemble->show = $request->boolean('show', $ensemble->show);

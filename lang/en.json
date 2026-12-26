@@ -1220,5 +1220,10 @@
     "Upload": "Upload",
     "Imported": "Imported",
     "Membermojo member :id": "Membermojo member :id",
-    "The latest :count imports, newest first.": "The latest :count imports, newest first."
+    "The latest :count imports, newest first.": "The latest :count imports, newest first.",
+    "Membermojo names for ensembles": "Membermojo names for ensembles",
+    "Adds a Membermojo name to the ensemble forms, for an ensemble that Membermojo's \"Which Group\" column calls something else. Imports use the names already saved while this is off too.": "Adds a Membermojo name to the ensemble forms, for an ensemble that Membermojo's \"Which Group\" column calls something else. Imports use the names already saved while this is off too.",
+    "Membermojo name": "Membermojo name",
+    "What Membermojo calls this ensemble in its \"Which Group\" column. Leave it empty if it uses the name or short name.": "What Membermojo calls this ensemble in its \"Which Group\" column. Leave it empty if it uses the name or short name.",
+    "Another ensemble already has this Membermojo name.": "Another ensemble already has this Membermojo name."
 }

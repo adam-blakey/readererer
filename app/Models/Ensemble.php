@@ -24,6 +24,7 @@ use SDamian\Larasort\AutoSortable;
 use Throwable;
 
 #[Icon('abc', for: 'short_name')]
+#[Icon('file-import', for: 'membermojo_name')]
 class Ensemble extends Model
 {
     use AutoSortable;
@@ -63,6 +64,7 @@ class Ensemble extends Model
     protected $fillable = [
         'name',
         'short_name',
+        'membermojo_name',
         'admins',
     ];
 
