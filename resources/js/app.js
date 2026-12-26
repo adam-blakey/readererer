@@ -1,4 +1,3 @@
-import './bootstrap';
 import './form-dirty';
 import './form-actions';
 import './email-preview';
