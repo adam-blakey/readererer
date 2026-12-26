@@ -43,7 +43,7 @@ class CalendarFeedController extends Controller
         $dates = $this->dates($user);
 
         $events = $ensembles->flatMap(fn (Ensemble $ensemble) => $dates
-            ->filter->appliesToEnsemble($ensemble)
+            ->filter(fn (TermDate $termDate) => $termDate->appliesToEnsemble($ensemble) && $user->isMemberOn($ensemble, $termDate->start_datetime->toDateString()))
             ->flatMap(function (TermDate $termDate) use ($user, $ensemble, $ensembles) {
                 $status = ($user->latestAttendanceFor($termDate, $ensemble)?->status ?? AttendanceStatus::Unknown)->effective();
                 $reply = $status === AttendanceStatus::Unknown ? __('No reply') : $status->label();

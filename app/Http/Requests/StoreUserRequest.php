@@ -3,10 +3,12 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
 use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Laravel\Pennant\Feature;
 
 class StoreUserRequest extends FormRequest
 {
@@ -25,6 +27,7 @@ class StoreUserRequest extends FormRequest
             ...(single_ensemble() !== null || $choose_ensemble ? [
                 'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
                 'seat_column' => ['nullable', 'integer', 'min:1'],
+                ...(Feature::active(MembershipDates::class) ? ['starts_on' => ['nullable', 'date']] : []),
             ] : []),
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
