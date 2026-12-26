@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -60,6 +61,11 @@ class MembermojoImporter
 
     private array $warnings = [];
 
+    /** @var array<string, array<int, int>> the Membermojo IDs behind the warnings by reason, without names so they can be logged */
+    private array $issues = [];
+
+    private array $changes = ['created' => [], 'updated' => [], 'archived' => []];
+
     private array $unmatchedGroups = [];
 
     /**
@@ -99,14 +105,22 @@ class MembermojoImporter
         }
 
         $rows = [];
+        $unreadable = 0;
 
         while (($values = fgetcsv($stream, null, ',', '"', '')) !== false) {
             if (count($values) === count($headings)) {
-                $rows[] = array_map(fn ($value) => trim((string) $value), array_combine($headings, $values));
+                $rows[] = $row = array_map(fn ($value) => trim((string) $value), array_combine($headings, $values));
+                $unreadable += ctype_digit($row[self::ID]) ? 0 : 1;
+            } elseif ($values !== [null]) {
+                $unreadable++;
             }
         }
 
         fclose($stream);
+
+        if ($unreadable) {
+            Log::warning('Membermojo rows left out because they could not be read', ['rows' => $unreadable]);
+        }
 
         if (! array_filter($rows, fn ($row) => self::isActive($row))) {
             throw ValidationException::withMessages(['export' => __('The Membermojo download has no active members.')]);
@@ -168,7 +182,16 @@ class MembermojoImporter
             'counts' => $this->counts,
             'warnings' => array_values(array_unique($this->warnings)),
             'leavers' => $leavers,
+            'options' => ['overwrite' => $this->overwrite, 'archive_leavers' => $this->archiveLeavers],
+            'changes' => $this->changes,
+            'issues' => $this->issues,
         ];
+    }
+
+    private function warn(string $reason, int $membermojoId, string $warning): void
+    {
+        $this->issues[$reason][] = $membermojoId;
+        $this->warnings[] = $warning;
     }
 
     private function importRow(array $row): void
@@ -187,20 +210,20 @@ class MembermojoImporter
                 ->first();
 
             if ($user && $user->role->value >= UserRole::Moderator->value) {
-                $this->warnings[] = __(':name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.', ['name' => $name, 'user' => $user->name]);
+                $this->warn('Left out: a moderator or admin has the same email address', $id, __(':name has the email address of :user, who is a moderator or admin, so they were left out. Moderators and admins are never linked to Membermojo by email.', ['name' => $name, 'user' => $user->name]));
 
                 return;
             }
         }
 
         if ($user?->trashed()) {
-            $this->warnings[] = __(':name is archived in Readererer, so they were left alone. Unarchive them to import their details.', ['name' => $name]);
+            $this->warn('Left out: archived in Readererer', $id, __(':name is archived in Readererer, so they were left alone. Unarchive them to import their details.', ['name' => $name]));
 
             return;
         }
 
         if ($name === '') {
-            $this->warnings[] = __('Membermojo member :id has no name, so it was left out.', ['id' => $id]);
+            $this->warn('Left out: no name in Membermojo', $id, __('Membermojo member :id has no name, so it was left out.', ['id' => $id]));
 
             return;
         }
@@ -210,14 +233,14 @@ class MembermojoImporter
         }
 
         if ($email && User::withTrashed()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->when($user, fn ($query) => $query->whereKeyNot($user->id))->exists()) {
-            $this->warnings[] = __(':name has the same email address as another user, so their email address was not imported.', ['name' => $name]);
+            $this->warn('Email address not imported: another user has it', $id, __(':name has the same email address as another user, so their email address was not imported.', ['name' => $name]));
             $email = null;
         }
 
         $attributes = array_filter($this->attributes($row) + ['email' => $email], fn ($value) => $value !== null);
 
         $setupGroupIds = $this->hasColumn($row, 'Setup group') && config('app.readererer_setup_groups')
-            ? $this->setupGroup($row['Setup group'])
+            ? $this->setupGroup($row['Setup group'], $id)
             : null;
 
         if (! $user) {
@@ -229,7 +252,9 @@ class MembermojoImporter
                 'must_change_password' => true,
             ]);
             $this->syncSetupGroups($user, $setupGroupIds);
+            $this->importMembership($user, $row);
             $this->counts['Users created']++;
+            $this->changes['created'][] = $user->id;
         } else {
             if (! $this->overwrite) {
                 $attributes = array_filter($attributes, fn ($key) => blank($user->getAttribute($key)), ARRAY_FILTER_USE_KEY);
@@ -238,16 +263,23 @@ class MembermojoImporter
             $user->forceFill($attributes + ['membermojo_id' => $id]);
 
             if ($user->isDirty('email')) {
-                $this->warnings[] = __('The email address of :name was changed to the one Membermojo holds.', ['name' => $name]);
+                $this->warn('Email address changed', $id, __('The email address of :name was changed to the one Membermojo holds.', ['name' => $name]));
             }
 
-            $changed = $user->isDirty();
+            $changed = array_keys($user->getDirty());
             $user->save();
-            $changed = $this->syncSetupGroups($user, $setupGroupIds) || $changed;
-            $this->counts[$changed ? 'Users updated' : 'Users unchanged']++;
-        }
 
-        $this->importMembership($user, $row);
+            if ($this->syncSetupGroups($user, $setupGroupIds)) {
+                $changed[] = 'setup_groups';
+            }
+
+            $changed = [...$changed, ...$this->importMembership($user, $row)];
+            $this->counts[$changed ? 'Users updated' : 'Users unchanged']++;
+
+            if ($changed) {
+                $this->changes['updated'][$user->id] = $changed;
+            }
+        }
     }
 
     private function hasColumn(array $row, string $heading): bool
@@ -300,7 +332,7 @@ class MembermojoImporter
     }
 
     /** @return ?array<int, int> the groups to give the user, or null to leave theirs alone */
-    private function setupGroup(string $value): ?array
+    private function setupGroup(string $value, int $membermojoId): ?array
     {
         if ($value === '' || strtolower($value) === 'none') {
             return [];
@@ -312,7 +344,7 @@ class MembermojoImporter
             ?? ($number($value) === null ? null : SetupGroup::all()->first(fn (SetupGroup $group) => $number($group->name) === $number($value)));
 
         if (! $group) {
-            $this->warnings[] = __('No setup group matches :group, so members in it kept the setup group they had.', ['group' => $value]);
+            $this->warn('Setup group not found', $membermojoId, __('No setup group matches :group, so members in it kept the setup group they had.', ['group' => $value]));
 
             return null;
         }
@@ -320,30 +352,42 @@ class MembermojoImporter
         return [$group->id];
     }
 
-    private function importMembership(User $user, array $row): void
+    /** @return array<int, string> what changed */
+    private function importMembership(User $user, array $row): array
     {
         $group = $row['Which Group'] ?? '';
 
         if ($group === '') {
-            return;
+            return [];
         }
 
         $ensemble = Ensemble::all()->first(fn (Ensemble $ensemble) => in_array(mb_strtolower($group), [mb_strtolower($ensemble->name), mb_strtolower((string) $ensemble->short_name)], true));
 
         if (! $ensemble) {
             $this->unmatchedGroups[$group] = ($this->unmatchedGroups[$group] ?? 0) + 1;
+            $this->issues['Ensemble not found'][] = (int) $row[self::ID];
 
-            return;
+            return [];
         }
 
         $family = $this->instrumentFamily($row['Instrument'] ?? '');
 
-        if (! $user->ensembles()->whereKey($ensemble->id)->exists()) {
+        $membership = $user->ensembles()->find($ensemble->id)?->pivot;
+
+        if (! $membership) {
             $user->ensembles()->attach($ensemble->id, ['instrument_family_id' => $family]);
             $this->counts['Memberships added']++;
-        } elseif ($this->overwrite && $family) {
-            $user->ensembles()->updateExistingPivot($ensemble->id, ['instrument_family_id' => $family]);
+
+            return ['ensembles'];
         }
+
+        if ($this->overwrite && $family && (int) $membership->instrument_family_id !== $family) {
+            $user->ensembles()->updateExistingPivot($ensemble->id, ['instrument_family_id' => $family]);
+
+            return ['instrument_family'];
+        }
+
+        return [];
     }
 
     private function instrumentFamily(string $instrument): ?int
@@ -377,13 +421,14 @@ class MembermojoImporter
         if ($this->archiveLeavers) {
             foreach ($leavers as $leaver) {
                 if ($leaver->role === UserRole::Admin) {
-                    $this->warnings[] = __(':name is an admin, so they were not archived.', ['name' => $leaver->name]);
+                    $this->warn('Left Membermojo but not archived: an admin', (int) $leaver->membermojo_id, __(':name is an admin, so they were not archived.', ['name' => $leaver->name]));
 
                     continue;
                 }
 
                 $leaver->delete();
                 $this->counts['Users archived']++;
+                $this->changes['archived'][] = $leaver->id;
             }
         }
 

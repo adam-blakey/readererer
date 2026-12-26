@@ -6,6 +6,7 @@ use App\Settings\GeneralSettings;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Downloads members.csv the way Membermojo supports for scripts: sign in, keep the cookies, fetch the file.
@@ -29,7 +30,7 @@ class MembermojoClient
         $site = self::BASE_URL.'/'.config('services.membermojo.shortname');
 
         try {
-            $this->http($jar)->asForm()->post($site.'/signin_password', [
+            $signIn = $this->http($jar)->asForm()->post($site.'/signin_password', [
                 'email' => config('services.membermojo.email'),
                 'password' => config('services.membermojo.password'),
             ]);
@@ -39,6 +40,12 @@ class MembermojoClient
         }
 
         if (! $response->successful() || ! str_contains(substr($response->body(), 0, 10000), MembermojoImporter::ID)) {
+            Log::warning('Membermojo did not return the member list', [
+                'sign_in_status' => $signIn->status(),
+                'download_status' => $response->status(),
+                'content_type' => $response->header('Content-Type'),
+            ]);
+
             throw new MembermojoException(__('Membermojo did not return the member list. Check the email address and password, or paste the verification link Membermojo emailed to that address.'));
         }
 
@@ -57,7 +64,8 @@ class MembermojoClient
                 throw new MembermojoException(__('Membermojo did not give a verification token. Run the download again and use the new link it emails.'));
             }
 
-            $this->http($jar)->asForm()->post($link, ['csrf_token' => $match[1]]);
+            $status = $this->http($jar)->asForm()->post($link, ['csrf_token' => $match[1]])->status();
+            Log::info('Membermojo verification link posted', ['status' => $status]);
         } finally {
             $this->saveJar($jar);
         }
