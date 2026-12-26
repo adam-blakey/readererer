@@ -265,7 +265,7 @@ test('the migration ends the memberships of users who are already archived', fun
     $active = ($this->period)(null, null, make_user());
     $this->user->forceFill(['deleted_at' => '2025-03-04 23:30:00'])->save();
 
-    (require database_path('migrations/2026_12_21_100000_end_memberships_of_archived_users.php'))->up();
+    (require database_path('migrations/2026_12_26_200000_end_memberships_of_archived_users.php'))->up();
 
     expect($archived->fresh()->ends_on->toDateString())->toBe('2025-03-04')->and($active->fresh()->ends_on)->toBeNull();
 });
