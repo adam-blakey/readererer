@@ -365,7 +365,7 @@ test('each ensemble\'s attendance list reminder is sent and retried on its own',
 });
 
 test('with RosterReminderTime on, setup and van driver reminders go out at the set time the day before', function () {
-    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true]], 'app.readererer_reminder_minutes' => 2 * 60]);
+    config(['app.readererer_feature_flags.'.RosterReminderTime::class => ['enabled' => true], 'app.readererer_reminder_minutes' => 2 * 60]);
     Feature::flushCache();
     $this->travelTo(Carbon::parse('2027-01-09 18:59'));
     $ensemble = Ensemble::factory()->create();
@@ -392,7 +392,7 @@ test('with RosterReminderTime on, setup and van driver reminders go out at the s
 });
 
 test('with RosterReminderTime on, no setup reminder goes out while reminders are off', function () {
-    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true]], 'app.readererer_reminder_minutes' => 0]);
+    config(['app.readererer_feature_flags.'.RosterReminderTime::class => ['enabled' => true], 'app.readererer_reminder_minutes' => 0]);
     Feature::flushCache();
     $setupGroup = SetupGroup::factory()->create();
     make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id]]);
