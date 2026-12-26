@@ -53,6 +53,18 @@ test('a member can log in with an emailed link, once', function () {
     $this->assertGuest();
 });
 
+test('a login link can be requested and used with the email address in another case', function () {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'Jo.Example@example.com']);
+
+    $this->post(route('login-link.email'), ['email' => 'jo.example@example.com']);
+    Notification::assertSentTo($user, EmailLink::class);
+    $token = Notification::sent($user, EmailLink::class)->first()->token;
+
+    $this->post(route('login-link.login', $token), ['email' => 'jo.example@example.com']);
+    $this->assertAuthenticatedAs($user);
+});
+
 test('a login link only works for the email it was sent to', function () {
     Notification::fake();
     $user = User::factory()->create();
