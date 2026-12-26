@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\MembershipDates;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
 use App\Http\Controllers\CalendarFeedController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\InstrumentFamilyController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MembermojoController;
+use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PieceController;
@@ -40,6 +42,7 @@ use App\Models\Term;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::get('/health', HealthCheckController::class)
     ->name('health');
@@ -218,6 +221,12 @@ Route::middleware('auth')->group(function () {
     Route::delete('/users/{user}/two-factor', [UserController::class, 'disableTwoFactor'])->name('users.two-factor.destroy')->can('resetPassword', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::post('/users/{user}/ensembles', [UserController::class, 'attachEnsemble'])->name('users.ensembles.store')->can('manage', 'user');
     Route::delete('/users/{user}/ensembles/{ensemble}', [UserController::class, 'detachEnsemble'])->name('users.ensembles.destroy')->can('manage', 'user');
+
+    Route::middleware(EnsureFeaturesAreActive::using(MembershipDates::class))->group(function () {
+        Route::get('/memberships/{membership}/edit', [MembershipController::class, 'edit'])->name('memberships.edit')->can('update', 'membership');
+        Route::patch('/memberships/{membership}', [MembershipController::class, 'update'])->name('memberships.update')->can('update', 'membership');
+        Route::delete('/memberships/{membership}', [MembershipController::class, 'destroy'])->name('memberships.destroy')->can('delete', 'membership');
+    });
 });
 
 require __DIR__.'/auth.php';

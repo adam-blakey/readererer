@@ -254,7 +254,7 @@ test('a change waiting for the password is only saved with the same method', fun
 
 function enable_fewer_password_prompts(): void
 {
-    config(['app.readererer_feature_flags' => [FewerPasswordPrompts::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.FewerPasswordPrompts::class => ['enabled' => true]]);
     Feature::flushCache();
 }
 
