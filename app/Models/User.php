@@ -152,6 +152,12 @@ class User extends Authenticatable
         return $this->hasMany(UserEnsemble::class);
     }
 
+    /** Whether the user was, is or will be in the ensemble on a "Y-m-d" day. */
+    public function isMemberOn(Ensemble $ensemble, string $day): bool
+    {
+        return $this->memberships->contains(fn (UserEnsemble $membership) => $membership->ensemble_id === $ensemble->id && $membership->covers($day));
+    }
+
     public function van_driver_groups()
     {
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');

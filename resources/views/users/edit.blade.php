@@ -181,14 +181,21 @@
 									<div class="ps-2">
 										<div><x-a :route="'ensembles.show'" :ensemble="$ensemble">{{ $ensemble->name }}</x-a></div>
 										<div class="mt-1 small text-muted">{{ $instrument }}{{ $seat }}</div>
+										@feature(\App\Features\MembershipDates::class)
+											<div class="mt-1 small text-muted">{{ $ensemble->pivot->dates_label }}</div>
+										@endfeature
 									</div>
 									@can('manage', $user)
 									<div class="ms-auto align-self-center">
-										<form method="POST" action="{{ route('users.ensembles.destroy', ['user' => $user, 'ensemble' => $ensemble]) }}" data-confirm="{{ __('Remove this user from :name?', ['name' => $ensemble->name]) }}">
-											@csrf
-											@method('DELETE')
-											<button type="submit" class="btn btn-outline-danger btn-sm">{{ __('Remove') }}</button>
-										</form>
+										@feature(\App\Features\MembershipDates::class)
+											<x-membership-link :membership="$ensemble->pivot" />
+										@else
+											<form method="POST" action="{{ route('users.ensembles.destroy', ['user' => $user, 'ensemble' => $ensemble]) }}" data-confirm="{{ __('Remove this user from :name?', ['name' => $ensemble->name]) }}">
+												@csrf
+												@method('DELETE')
+												<button type="submit" class="btn btn-outline-danger btn-sm">{{ __('Remove') }}</button>
+											</form>
+										@endfeature
 									</div>
 									@endcan
 								</div>

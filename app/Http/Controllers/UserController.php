@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
 use App\Http\Requests\EraseUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -17,6 +18,7 @@ use App\Models\UserEnsemble;
 use App\Notifications\EmailChange;
 use App\Rules\UniqueEmail;
 use App\Services\VanDriverRota;
+use App\Traits\AddsMembers;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,10 +33,13 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 use Throwable;
 
 class UserController extends Controller
 {
+    use AddsMembers;
+
     public function __construct()
     {
         $this->authorizeResource(User::class);
@@ -109,6 +114,19 @@ class UserController extends Controller
                 'show_when' => $choose_ensemble ? ['field' => 'ensemble', 'values' => $fields['ensemble']['options']->modelKeys()] : null,
             ];
 
+            if (Feature::active(MembershipDates::class)) {
+                $fields['starts_on'] = [
+                    'label' => __('Start date'),
+                    'type' => 'date',
+                    'required' => false,
+                    'icon' => 'calendar-plus',
+                    'value' => today(),
+                    'width' => 12,
+                    'help' => __('When they join the ensemble. Leave empty if it is not known.'),
+                    'show_when' => $fields['instrument_family']['show_when'],
+                ];
+            }
+
             $seating = $choose_ensemble ? $fields['ensemble']['options']->where('seating_plan_enabled', true)->modelKeys() : null;
 
             if ($seating !== [] && ($choose_ensemble || single_ensemble()->seating_plan_enabled)) {
@@ -144,6 +162,7 @@ class UserController extends Controller
         $instrument_family_id = Arr::pull($attributes, 'instrument_family');
         $ensemble = single_ensemble() ?? Ensemble::find(Arr::pull($attributes, 'ensemble'));
         $seat = Arr::only($attributes, ['seat_row', 'seat_column']);
+        $starts_on = Arr::pull($attributes, 'starts_on');
         $attributes = Arr::except($attributes, ['seat_row', 'seat_column']);
 
         // Someone else may take the generated username between the check and the insert.
@@ -155,7 +174,7 @@ class UserController extends Controller
         $user->save();
 
         if ($ensemble) {
-            $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id] + ($ensemble->seating_plan_enabled ? $seat : []));
+            $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id, 'starts_on' => $starts_on] + ($ensemble->seating_plan_enabled ? $seat : []));
         }
 
         return to_route('users.show', $user)->with('status', __('Record created.'));
@@ -416,25 +435,10 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'ensemble_id' => 'required|exists:ensembles,id',
-            'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
-            'seat_column' => ['nullable', 'integer', 'min:1'],
+            ...$this->membershipRules(),
         ]);
 
-        if ($user->ensembles()->where('ensembles.id', $validated['ensemble_id'])->exists()) {
-            return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
-        }
-
-        $ensemble = Ensemble::findOrFail($validated['ensemble_id']);
-        $seat = $ensemble->seating_plan_enabled
-            ? ['seat_row' => $validated['seat_row'] ?? null, 'seat_column' => $validated['seat_column'] ?? null]
-            : ['seat_row' => null, 'seat_column' => null];
-
-        $user->ensembles()->attach($validated['ensemble_id'], array_merge([
-            'instrument_family_id' => $validated['instrument_family_id'],
-        ], $seat));
-
-        return redirect()->back()->with('status', __('User added to ensemble.'));
+        return $this->addMembership($user->id, Ensemble::findOrFail($validated['ensemble_id']), $validated);
     }
 
     public function detachEnsemble(User $user, Ensemble $ensemble): RedirectResponse
