@@ -5,7 +5,6 @@ use App\Models\Ensemble;
 use App\Models\User;
 use App\Models\UserEnsemble;
 use App\Services\MembermojoImporter;
-use Illuminate\Database\UniqueConstraintViolationException;
 
 function add_period(User $user, Ensemble $ensemble, ?string $starts_on, ?string $ends_on, array $attributes = []): UserEnsemble
 {
@@ -44,9 +43,21 @@ test('a user can leave and return, and only the period that has not ended is lis
     $current = add_period($this->user, $this->ensemble, '2026-01-01', null);
 
     expect($this->ensemble->users()->sole()->pivot->id)->toBe($current->id)
-        ->and($this->user->memberships()->count())->toBe(2)
-        ->and(fn () => add_period($this->user, $this->ensemble, '2026-02-01', null))->toThrow(UniqueConstraintViolationException::class);
+        ->and($this->user->memberships()->count())->toBe(2);
 });
+
+test('a current member cannot be added again', function (string $route) {
+    add_period($this->user, $this->ensemble, '2026-01-01', null);
+    [$parameter, $field] = $route === 'ensembles.members.store'
+        ? [$this->ensemble, ['user_id' => $this->user->id]]
+        : [$this->user, ['ensemble_id' => $this->ensemble->id]];
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route($route, $parameter), $field + ['instrument_family_id' => make_instrument_family()->id])
+        ->assertSessionHas('warning', 'User is already a member of that ensemble.');
+
+    expect($this->user->memberships()->count())->toBe(1);
+})->with(['ensembles.members.store', 'users.ensembles.store']);
 
 test('someone who left can be added again', function () {
     add_period($this->user, $this->ensemble, '2020-01-01', '2022-12-31');
