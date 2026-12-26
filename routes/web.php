@@ -54,11 +54,11 @@ Route::get('/manifest.webmanifest', ManifestController::class)
     ->name('manifest')
     ->withoutMiddleware([EnsureTwoFactorIsVerified::class, EnsurePasswordIsChanged::class, EnsureTwoFactorIsSetUp::class]);
 
-// Calendar apps never send the cookie back, so a session would only add a row per poll.
+// Calendar apps never send the cookie back, so a session would only add a row per poll. The last three read the session.
 Route::get('/calendar/{token}.ics', CalendarFeedController::class)
     ->name('calendar.feed')
     ->whereUuid('token')
-    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, EnsureTwoFactorIsVerified::class, EnsurePasswordIsChanged::class, EnsureTwoFactorIsSetUp::class]);
 
 Route::get('/', [DashboardController::class, 'index'])
     ->name('home')

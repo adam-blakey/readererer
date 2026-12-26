@@ -1,0 +1,44 @@
+name: Re-run deploys the host blocked
+
+# The host's firewall and bot protection block some GitHub runner IPs, so a deploy can fail
+# before it changes anything; a re-run gets new runners and IPs.
+on:
+  workflow_run:
+    workflows: ["Build, Test & Deploy", "Build, Test & Deploy (PR)"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - run: |
+          blocked() {
+            grep -qF "##[error]The server's bot protection keeps answering the cPanel API" "$1" \
+              || { grep -q '^[^ ]* ssh: connect to host' "$1" && grep -qF '##[error]Process completed with exit code 255' "$1"; }
+          }
+          for attempt in 2 3 4; do
+            # An older commit must not overwrite a newer one's deploy; the newer run deploys instead.
+            latest=$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha 2> /dev/null || true)
+            [ "$latest" = "$SHA" ] || { echo "::notice::$BRANCH has moved on from $SHA, so this run is not re-run."; exit 0; }
+            for job in $(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
+              gh api "repos/$GH_REPO/actions/jobs/$job/logs" > job.log
+              blocked job.log || { echo "::notice::Job $job failed for a reason other than the host blocking the runner, so it is left for a person."; exit 0; }
+            done
+            echo "::notice::The host blocked this run's runners; starting attempt $attempt."
+            gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+            sleep 30
+            gh run watch "$RUN_ID" --exit-status --interval 30 > /dev/null && exit 0
+          done
+          echo "::warning::The host blocked every attempt of run $RUN_ID."

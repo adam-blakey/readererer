@@ -1,13 +1,17 @@
 <?php
 
 use App\Casts\Encrypted;
+use App\Console\Commands\EncryptData;
 use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 function stored(User $user, string $column): ?string
 {
@@ -75,4 +79,42 @@ test('the command encrypts data stored as plain text and leaves encrypted data a
         ->and(Encrypted::isEncrypted(DB::table('attendances')->where('id', $attendance->id)->value('dep_name')))->toBeTrue()
         ->and($attendance->fresh()->dep_name)->toBe('Sam Dep')
         ->and(stored($other, 'phone_number'))->toBe($foreign);
+});
+
+test('the scan encrypts two-factor secrets stored as plain text and logs which columns held plain text, not the values', function () {
+    $user = make_user(attributes: ['two_factor_secret' => 'KEPTSECRET']);
+    $kept = stored($user, 'two_factor_secret');
+    $plain = make_user();
+    DB::table('users')->where('id', $plain->id)->update([
+        'two_factor_secret' => 'PLAINSECRET',
+        'two_factor_recovery_codes' => json_encode(['plain-code']),
+        'phone_number' => '07700 900123',
+    ]);
+    Log::spy();
+
+    $this->artisan('data:encrypt')->expectsOutputToContain('Converted 1 rows')->assertSuccessful();
+    $this->artisan('data:encrypt')->expectsOutputToContain('Converted 0 rows')->assertSuccessful();
+
+    expect(stored($plain, 'two_factor_secret'))->not->toContain('PLAINSECRET')
+        ->and($plain->fresh()->two_factor_secret)->toBe('PLAINSECRET')
+        ->and($plain->fresh()->two_factor_recovery_codes)->toBe(['plain-code'])
+        ->and(stored($user, 'two_factor_secret'))->toBe($kept);
+    Log::shouldHaveReceived('warning')->once()->with('Plain text found in encrypted columns, now encrypted', [
+        'rows' => 1,
+        'columns' => ['users.phone_number' => 1, 'users.two_factor_secret' => 1, 'users.two_factor_recovery_codes' => 1],
+    ]);
+});
+
+test('the scan covers every model with an encrypted column', function () {
+    $models = collect(File::files(app_path('Models')))
+        ->map(fn ($file) => 'App\\Models\\'.$file->getFilenameWithoutExtension())
+        ->filter(fn (string $class) => EncryptData::encryptedCasts($class) !== []);
+
+    expect($models->values()->all())->toEqualCanonicalizing(EncryptData::MODELS);
+});
+
+test('the scan is scheduled every hour', function () {
+    $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'data:encrypt'));
+
+    expect($event?->expression)->toBe('0 * * * *');
 });

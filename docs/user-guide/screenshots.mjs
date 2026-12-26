@@ -32,26 +32,31 @@ await page.setViewportSize({ width: 1280, height: 800 });
 await login('jamie');
 await go('/dashboard');
 await mark([['.navbar .dropdown .nav-link', '1']]);
-await shot('dashboard', { y: 0, height: 900 });
+await shot('dashboard', { y: 0, height: 950 });
+await shotOf('calendar', '.alert:has(#calendar-feed-url)');
 await page.click('.navbar .dropdown .nav-link');
 await shot('user-menu', { y: 0, height: 260 });
 
 await go(term);
 await page.setViewportSize({ width: 1500, height: 800 });
+await shot('../../images/attendance-poll', { y: 0, height: 940 }); // The README's screenshot.
 await mark([['.form-switch', '1', 'top'], ['.btn-group[aria-label="Sort members by"]', '2', 'top']]);
-await shot('poll', { y: 140, height: 600 });
+await shot('poll', { y: 100, height: 640 });
 await page.setViewportSize({ width: 1280, height: 800 });
 
 await page.click('.form-switch input');
 await page.waitForLoadState('networkidle');
+await page.setViewportSize({ width: 800, height: 800 });
 const cell = 'tbody tr:nth-last-child(3) .three-state-checkbox:not([disabled])';
 await mark([['.form-switch', '1', 'top'], [cell, '2', 'right']]);
-await shot('poll-own', { y: 140, height: 640 });
+const switchTop = await top('.form-switch');
+await shot('poll-own', { y: switchTop - 60, height: (await top('tbody tr:last-child')) - switchTop + 60 });
+await page.setViewportSize({ width: 1280, height: 800 });
 
-await page.locator(cell).click();
-await page.locator(cell).click();
-await page.locator(cell).click();
-await page.waitForTimeout(300);
+for (const name = page.locator('tbody tr:nth-last-child(3) .dep-name'); !(await name.isVisible()); ) {
+    await page.locator(cell).click();
+    await page.waitForTimeout(300);
+}
 await page.locator('tbody tr:nth-last-child(3) input[type=text]').fill('Robin Dep');
 await mark([['tbody tr:nth-last-child(3) input[type=text]', '1', 'left'], ['tbody tr:last-child button[type=submit]', '2', 'left']]);
 const ownTop = await top('tbody tr:nth-last-child(5)');
