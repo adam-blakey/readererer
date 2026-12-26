@@ -37,7 +37,7 @@ test('it refuses a taken email or an unknown role', function (array $overrides) 
     $this->artisan('user:create', $overrides + ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.com'])
         ->assertFailed();
 
-    expect(User::where('first_name', 'Ada')->exists())->toBeFalse();
+    expect(User::count())->toBe(1);
 })->with([
     'taken email' => [['email' => 'taken@example.com']],
     'unknown role' => [['--role' => 'superuser']],
