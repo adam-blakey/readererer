@@ -19,7 +19,7 @@ function register_page_for_dep_notes(): TestResponse
 }
 
 test('with the flag on the register tells "Fill from poll" to add dep names after existing notes', function () {
-    config(['app.readererer_feature_flags' => [RegisterDepNotes::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.RegisterDepNotes::class => ['enabled' => true]]);
     Feature::flushCache();
 
     register_page_for_dep_notes()->assertSee('data-append-poll-notes');

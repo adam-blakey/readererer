@@ -1,4 +1,4 @@
-@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'upcomingVanDrivers' => null, 'notices' => collect(), 'dismissedNotices' => collect()])
+@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'seatingToCheck' => collect(), 'upcomingVanDrivers' => null, 'notices' => collect(), 'dismissedNotices' => collect()])
 
 <x-layout>
 	<div class="container-xl">
@@ -33,6 +33,11 @@
 					</div>
 				</div>
 			</div>
+		@endforeach
+		@foreach($seatingToCheck as $ensemble)
+			<x-seat-problems :title="__('Check the seating plan of :ensemble', ['ensemble' => $ensemble->name])" :problems="$ensemble->seatProblems()">
+				<a class="btn btn-primary" href="{{ route('ensembles.seating-plan.show', $ensemble) }}">{{ __('Open seating plan') }}</a>
+			</x-seat-problems>
 		@endforeach
 		@foreach($notices as $notice)
 			<div class="alert alert-info alert-dismissible" role="alert">
