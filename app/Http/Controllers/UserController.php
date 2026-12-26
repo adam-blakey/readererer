@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmailLinkType;
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
 use App\Http\Requests\EraseUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -17,6 +18,7 @@ use App\Models\UserEnsemble;
 use App\Notifications\EmailChange;
 use App\Rules\UniqueEmail;
 use App\Services\VanDriverRota;
+use App\Traits\AddsMembers;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,10 +33,13 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
+use Laravel\Pennant\Feature;
 use Throwable;
 
 class UserController extends Controller
 {
+    use AddsMembers;
+
     public function __construct()
     {
         $this->authorizeResource(User::class);
@@ -109,6 +114,19 @@ class UserController extends Controller
                 'show_when' => $choose_ensemble ? ['field' => 'ensemble', 'values' => $fields['ensemble']['options']->modelKeys()] : null,
             ];
 
+            if (Feature::active(MembershipDates::class)) {
+                $fields['starts_on'] = [
+                    'label' => __('Start date'),
+                    'type' => 'date',
+                    'required' => false,
+                    'icon' => 'calendar-plus',
+                    'value' => today(),
+                    'width' => 12,
+                    'help' => __('When they join the ensemble. Leave empty if it is not known.'),
+                    'show_when' => $fields['instrument_family']['show_when'],
+                ];
+            }
+
             $seating = $choose_ensemble ? $fields['ensemble']['options']->where('seating_plan_enabled', true)->modelKeys() : null;
 
             if ($seating !== [] && ($choose_ensemble || single_ensemble()->seating_plan_enabled)) {
@@ -144,27 +162,28 @@ class UserController extends Controller
         $instrument_family_id = Arr::pull($attributes, 'instrument_family');
         $ensemble = single_ensemble() ?? Ensemble::find(Arr::pull($attributes, 'ensemble'));
         $seat = Arr::only($attributes, ['seat_row', 'seat_column']);
+        $starts_on = Arr::pull($attributes, 'starts_on');
         $attributes = Arr::except($attributes, ['seat_row', 'seat_column']);
 
         // Someone else may take the generated username between the check and the insert.
-        $user = retry(3, function () use ($attributes, $setup_group_ids, $ensemble, $instrument_family_id, $seat) {
+        $user = retry(3, function () use ($attributes, $setup_group_ids, $ensemble, $instrument_family_id, $seat, $starts_on) {
             $username = User::generateUniqueUsername($attributes['first_name'], $attributes['last_name']);
 
-            return DB::transaction(function () use ($attributes, $username, $setup_group_ids, $ensemble, $instrument_family_id, $seat) {
+            return DB::transaction(function () use ($attributes, $username, $setup_group_ids, $ensemble, $instrument_family_id, $seat, $starts_on) {
                 $user = User::create($attributes + ['username' => $username]);
                 $user->setup_groups()->sync($setup_group_ids);
                 $user->must_change_password = true;
                 $user->save();
 
                 if ($ensemble) {
-                    $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id] + ($ensemble->seating_plan_enabled ? $seat : []));
+                    $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id, 'starts_on' => $starts_on] + ($ensemble->seating_plan_enabled ? $seat : []));
                 }
 
                 return $user;
             });
         }, when: fn (Throwable $exception) => $exception instanceof UniqueConstraintViolationException);
 
-        return to_route('users.show', $user)->with('status', __('Record created.'));
+        return to_route('users.show', $user)->with('status', __('Record created.'))->with('warning', $user->seatClashWarning());
     }
 
     public function edit(User $user): View
@@ -253,6 +272,9 @@ class UserController extends Controller
 
         return view('users.show', [
             'user' => $user,
+            'memberships' => Feature::active(MembershipDates::class)
+                ? $user->memberships()->with(['user', 'ensemble', 'instrumentFamily'])->get()->sortByDesc('starts_on')
+                : collect(),
             'instrumentFamilies' => $instrumentFamilies,
             'page_name' => $user->name,
         ]);
@@ -263,7 +285,7 @@ class UserController extends Controller
         $rota->notifyingChanges(fn () => DB::transaction(function () use ($user) {
             $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
             $user->endSessions();
-            $user->delete();
+            $user->archive();
         }));
         Log::notice('User deleted', ['user_id' => $user->id]);
 
@@ -272,10 +294,10 @@ class UserController extends Controller
 
     public function restore(User $user, VanDriverRota $rota)
     {
-        $rota->notifyingChanges(fn () => $user->restore());
+        $rota->notifyingChanges(fn () => DB::transaction(fn () => $user->unarchive()));
         Log::notice('User restored', ['user_id' => $user->id]);
 
-        return redirect()->back()->with('status', __('User restored.'));
+        return redirect()->back()->with('status', __('User restored.'))->with('warning', $user->seatClashWarning());
     }
 
     public function erase(EraseUserRequest $request, User $user, VanDriverRota $rota): RedirectResponse
@@ -321,7 +343,7 @@ class UserController extends Controller
                 'is_gift_aiding_subs' => false,
             ])->save();
 
-            $user->ensembles()->detach();
+            $user->memberships()->delete();
             $user->setup_groups()->detach();
             DB::table('ensemble_admins')->where('admin_id', $user->id)->delete();
             DB::table('setup_group_van_driver')->where('user_id', $user->id)->delete();
@@ -422,31 +444,17 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'ensemble_id' => 'required|exists:ensembles,id',
-            'instrument_family_id' => 'required|exists:instrument_families,id',
-            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
-            'seat_column' => ['nullable', 'integer', 'min:1'],
+            ...$this->membershipRules(),
         ]);
 
-        if ($user->ensembles()->where('ensembles.id', $validated['ensemble_id'])->exists()) {
-            return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
-        }
-
-        $ensemble = Ensemble::findOrFail($validated['ensemble_id']);
-        $seat = $ensemble->seating_plan_enabled
-            ? ['seat_row' => $validated['seat_row'] ?? null, 'seat_column' => $validated['seat_column'] ?? null]
-            : ['seat_row' => null, 'seat_column' => null];
-
-        $user->ensembles()->attach($validated['ensemble_id'], array_merge([
-            'instrument_family_id' => $validated['instrument_family_id'],
-        ], $seat));
-
-        return redirect()->back()->with('status', __('User added to ensemble.'));
+        return $this->addMembership($user->id, Ensemble::findOrFail($validated['ensemble_id']), $validated);
     }
 
     public function detachEnsemble(User $user, Ensemble $ensemble): RedirectResponse
     {
         $pivot = UserEnsemble::where('user_id', $user->id)
             ->where('ensemble_id', $ensemble->id)
+            ->where(UserEnsemble::heldBetween(today()))
             ->firstOrFail();
 
         $pivot->delete();

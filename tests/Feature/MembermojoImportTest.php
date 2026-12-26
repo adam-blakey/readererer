@@ -413,7 +413,7 @@ test('the import history shows who was changed, only while its flag is on', func
 
     $this->actingAs($admin)->get('/settings/membermojo')->assertDontSee('Import history');
 
-    config(['app.readererer_feature_flags' => [MembermojoHistory::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.MembermojoHistory::class => ['enabled' => true]]);
     Feature::flushCache();
 
     $this->actingAs($admin)->get('/settings/membermojo')
