@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Features\MembershipDates;
 use App\Models\Ensemble;
+use App\Models\User;
 use App\Models\UserEnsemble;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,6 @@ trait AddsMembers
 
         $membership->save();
 
-        return redirect()->back()->with('status', __('User added to ensemble.'));
+        return redirect()->back()->with('status', __('User added to ensemble.'))->with('warning', User::find($user_id)->seatClashWarning());
     }
 }

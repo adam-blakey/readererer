@@ -177,7 +177,7 @@ class UserController extends Controller
             $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id, 'starts_on' => $starts_on] + ($ensemble->seating_plan_enabled ? $seat : []));
         }
 
-        return to_route('users.show', $user)->with('status', __('Record created.'));
+        return to_route('users.show', $user)->with('status', __('Record created.'))->with('warning', $user->seatClashWarning());
     }
 
     public function edit(User $user): View
@@ -291,7 +291,7 @@ class UserController extends Controller
         $rota->notifyingChanges(fn () => DB::transaction(fn () => $user->unarchive()));
         Log::notice('User restored', ['user_id' => $user->id]);
 
-        return redirect()->back()->with('status', __('User restored.'));
+        return redirect()->back()->with('status', __('User restored.'))->with('warning', $user->seatClashWarning());
     }
 
     public function erase(EraseUserRequest $request, User $user, VanDriverRota $rota): RedirectResponse
