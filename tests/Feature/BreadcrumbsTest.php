@@ -41,10 +41,10 @@ test('every named GET page has a breadcrumb trail', function () {
 });
 
 test('an index page is a child of home', function () {
-    $trail = Breadcrumbs::generate('composers.index');
+    $trail = Breadcrumbs::generate('users.index');
 
-    expect($trail->pluck('title')->all())->toBe(['Home', 'Composers'])
-        ->and($trail->pluck('url')->all())->toBe([route('home'), route('composers.index')]);
+    expect($trail->pluck('title')->all())->toBe(['Home', 'Users'])
+        ->and($trail->pluck('url')->all())->toBe([route('home'), route('users.index')]);
 });
 
 test('a record sits under its index, and its edit form under the record', function () {

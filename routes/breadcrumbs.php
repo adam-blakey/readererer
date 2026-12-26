@@ -129,13 +129,10 @@ $auto_entity = function (string $route_prefix, string $index_label, string $crea
     });
 };
 
-$auto_entity('composers', 'Composers', 'New composer');
 $auto_entity('dresscodes', 'Dress codes', 'New dress code', 'settings.edit');
 $auto_entity('ensembles', 'Ensembles', 'New ensemble', 'settings.edit');
 $auto_entity('instrumentfamilys', 'Instrument families', 'New instrument family', 'settings.edit');
 $auto_entity('locations', 'Locations', 'New location', 'settings.edit');
-$auto_entity('pieces', 'Pieces', 'New piece');
-$auto_entity('setlists', 'Setlists', 'New setlist');
 $auto_entity('setupgroups', 'Setup groups', 'New setup group', 'settings.edit');
 $auto_entity('terms', 'Terms', 'New term', 'settings.edit');
 $auto_entity('users', 'Users', 'New user');

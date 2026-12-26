@@ -19,7 +19,7 @@ test('a backup zips a copy of the SQLite database without the sqlite3 command', 
     Storage::fake('local');
     $database = tempnam(sys_get_temp_dir(), 'backup-test');
     $pdo = new PDO('sqlite:'.$database);
-    $pdo->exec("CREATE TABLE pieces (name TEXT); INSERT INTO pieces VALUES ('Nimrod')");
+    $pdo->exec("CREATE TABLE locations (name TEXT); INSERT INTO locations VALUES ('Town Hall')");
     config(['database.connections.sqlite.database' => $database, 'backup.backup.source.databases' => ['sqlite']]);
 
     $this->artisan('backup:run', ['--disable-notifications' => true])->assertSuccessful();
@@ -33,7 +33,7 @@ test('a backup zips a copy of the SQLite database without the sqlite3 command', 
     $copy = tempnam(sys_get_temp_dir(), 'backup-copy');
     file_put_contents($copy, $zip->getFromName($dump));
 
-    expect(new PDO('sqlite:'.$copy)->query('SELECT name FROM pieces')->fetchColumn())->toBe('Nimrod');
+    expect(new PDO('sqlite:'.$copy)->query('SELECT name FROM locations')->fetchColumn())->toBe('Town Hall');
 
     unlink($database);
     unlink($copy);

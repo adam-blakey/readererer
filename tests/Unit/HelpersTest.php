@@ -3,14 +3,15 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\Color;
 use App\Enums\UserRole;
-use App\Models\Composer;
 use App\Models\Ensemble;
+use App\Models\Location;
 use App\Models\SetupGroup;
 use App\Models\Term;
+use App\Models\User;
 use Illuminate\Support\Facades\Vite;
 
 test('get_route_name_from_model builds the show route name by default', function () {
-    expect(get_route_name_from_model(new Composer))->toBe('composers.show');
+    expect(get_route_name_from_model(new Location))->toBe('locations.show');
 });
 
 test('get_route_name_from_model builds other route names when asked', function () {
@@ -19,7 +20,7 @@ test('get_route_name_from_model builds other route names when asked', function (
 });
 
 test('get_class_name_from_model returns the lowercased base class name', function () {
-    expect(get_class_name_from_model(new Composer))->toBe('composer');
+    expect(get_class_name_from_model(new Location))->toBe('location');
     expect(get_class_name_from_model(new SetupGroup))->toBe('setupgroup');
 });
 
@@ -44,7 +45,7 @@ test('column_label falls back to the cleaned attribute name for unmapped attribu
 });
 
 test('column_label falls back for models without a column_labels map', function () {
-    expect(column_label(new Composer, 'first_name'))->toBe('First name');
+    expect(column_label(new User, 'first_name'))->toBe('First name');
 });
 
 test('call_or_default calls the method when it exists', function () {
@@ -54,9 +55,9 @@ test('call_or_default calls the method when it exists', function () {
 });
 
 test('call_or_default falls back to the default when the method does not exist', function () {
-    $composer = new Composer;
+    $user = new User;
 
-    expect(call_or_default($composer, 'getIconForAttribute', 'name', 'pencil'))->toBe('pencil');
+    expect(call_or_default($user, 'getIconForAttribute', 'name', 'pencil'))->toBe('pencil');
 });
 
 test('call_or_default falls back to the default when the method returns null', function () {
@@ -120,7 +121,7 @@ test('get_enum_class_for_attribute returns the enum class behind an enum cast', 
 test('get_enum_class_for_attribute returns null for missing and non-enum casts', function () {
     expect(get_enum_class_for_attribute([], 'color'))->toBeNull();
     expect(get_enum_class_for_attribute(['created_at' => 'datetime'], 'created_at'))->toBeNull();
-    expect(get_enum_class_for_attribute(['name' => 'App\Models\Composer'], 'name'))->toBeNull();
+    expect(get_enum_class_for_attribute(['name' => 'App\Models\Location'], 'name'))->toBeNull();
 });
 
 test('get_enum_options keys the options by backing value', function () {

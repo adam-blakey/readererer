@@ -4,7 +4,6 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\ClaimAccountController;
-use App\Http\Controllers\ComposerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DressCodeController;
 use App\Http\Controllers\EmailSnapshotController;
@@ -17,11 +16,9 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MembermojoController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\PieceController;
 use App\Http\Controllers\PollererImportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeatingPlanController;
-use App\Http\Controllers\SetlistController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SetupGroupController;
 use App\Http\Controllers\TermController;
@@ -157,15 +154,6 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/feature-flags', [FeatureFlagController::class, 'edit'])->name('feature-flags.edit')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::put('/feature-flags', [FeatureFlagController::class, 'update'])->name('feature-flags.update')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);
-
-    Route::patch('/composers/{composer}/restore', [ComposerController::class, 'restore'])->name('composers.restore')->withTrashed()->can('restore', 'composer');
-    Route::resource('composers', ComposerController::class)->only(['index', 'destroy']);
-
-    Route::patch('/pieces/{piece}/restore', [PieceController::class, 'restore'])->name('pieces.restore')->withTrashed()->can('restore', 'piece');
-    Route::resource('pieces', PieceController::class)->only(['index', 'show', 'destroy']);
-
-    Route::patch('/setlists/{setlist}/restore', [SetlistController::class, 'restore'])->name('setlists.restore')->withTrashed()->can('restore', 'setlist');
-    Route::resource('setlists', SetlistController::class)->only(['index', 'destroy']);
 
     Route::prefix('settings')->group(function () {
         Route::patch('/ensembles/{ensemble}/restore', [EnsembleController::class, 'restore'])->name('ensembles.restore')->withTrashed()->can('restore', 'ensemble');

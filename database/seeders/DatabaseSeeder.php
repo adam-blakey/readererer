@@ -12,8 +12,6 @@ class DatabaseSeeder extends Seeder
         $this->call(UserSeeder::class);
         $this->call(InstrumentFamilySeeder::class);
         $this->call(EnsembleSeeder::class);
-        $this->call(PieceSeeder::class);
-        $this->call(SetlistSeeder::class);
         $this->call(LocationSeeder::class);
         $this->call(TermSeeder::class);
         $this->call(AttendanceSeeder::class);

@@ -36,13 +36,7 @@ test('the dashboard is available to every authenticated role', function (UserRol
 
 test('resource indexes redirect guests to the login page', function (string $uri) {
     $this->get($uri)->assertRedirectContains('/login?redirect=');
-})->with(['/composers', '/settings/ensembles', '/pieces', '/setlists', '/settings/terms', '/users', '/settings/setup-groups']);
-
-test('composer, piece and setlist indexes are forbidden for every role', function (string $uri, UserRole $role) {
-    // The Composer, Piece and Setlist policies currently deny viewAny to everyone.
-    $this->actingAs(make_user($role))->get($uri)->assertForbidden();
-})->with(['/composers', '/pieces', '/setlists'])
-    ->with([UserRole::Member, UserRole::Moderator, UserRole::Admin]);
+})->with(['/settings/ensembles', '/settings/terms', '/users', '/settings/setup-groups']);
 
 test('ensemble, instrument family, term, user and setup group indexes require moderator or above', function (string $uri) {
     $this->actingAs(make_user(UserRole::Member))->get($uri)->assertForbidden();
