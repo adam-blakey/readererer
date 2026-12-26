@@ -266,6 +266,9 @@ class UserController extends Controller
 
         return view('users.show', [
             'user' => $user,
+            'memberships' => Feature::active(MembershipDates::class)
+                ? $user->memberships()->with(['user', 'ensemble', 'instrumentFamily'])->get()->sortByDesc('starts_on')
+                : collect(),
             'instrumentFamilies' => $instrumentFamilies,
             'page_name' => $user->name,
         ]);
@@ -276,7 +279,7 @@ class UserController extends Controller
         $rota->notifyingChanges(fn () => DB::transaction(function () use ($user) {
             $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
             $user->endSessions();
-            $user->delete();
+            $user->archive();
         }));
         Log::notice('User deleted', ['user_id' => $user->id]);
 
@@ -285,7 +288,7 @@ class UserController extends Controller
 
     public function restore(User $user, VanDriverRota $rota)
     {
-        $rota->notifyingChanges(fn () => $user->restore());
+        $rota->notifyingChanges(fn () => DB::transaction(fn () => $user->unarchive()));
         Log::notice('User restored', ['user_id' => $user->id]);
 
         return redirect()->back()->with('status', __('User restored.'));

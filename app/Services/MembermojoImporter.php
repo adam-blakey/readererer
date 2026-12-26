@@ -432,7 +432,7 @@ class MembermojoImporter
                     continue;
                 }
 
-                $leaver->delete();
+                $leaver->archive();
                 $this->counts['Users archived']++;
                 $this->changes['archived'][] = $leaver->id;
             }
