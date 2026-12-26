@@ -55,7 +55,7 @@ test('the scheduler check shows when it last ran and fails after five missed min
     expect($scheduler()[1])->toBeFalse();
 });
 
-test('the encryption scan check shows its last run, reports a find for seven days and fails once two hours old', function () {
+test('the encryption scan check shows its last run, reports a find for seven days and fails once 26 hours old', function () {
     $scan = fn () => collect(SystemChecks::all())->first(fn ($check) => str_starts_with($check[0], 'The scan for unencrypted'));
 
     Cache::forget(SystemChecks::ENCRYPTION_SCAN);
@@ -66,7 +66,10 @@ test('the encryption scan check shows its last run, reports a find for seven day
     $this->artisan('data:encrypt');
     expect($scan())->toBe(['The scan for unencrypted personal data last ran 7 December 2026, 14:00 and found none', true, '']);
 
-    $this->travel(121)->minutes();
+    $this->travel(25)->hours();
+    expect($scan()[1])->toBeTrue();
+
+    $this->travel(61)->minutes();
     expect($scan())->toMatchArray(['The scan for unencrypted personal data last ran 7 December 2026, 14:00', false]);
 
     $user = make_user();
@@ -74,7 +77,7 @@ test('the encryption scan check shows its last run, reports a find for seven day
     $this->artisan('data:encrypt');
     $this->travel(1)->hours();
     $this->artisan('data:encrypt');
-    expect($scan())->toMatchArray(['The scan for unencrypted personal data found some on 7 December 2026, 16:01, in users.phone_number', false]);
+    expect($scan())->toMatchArray(['The scan for unencrypted personal data found some on 8 December 2026, 16:01, in users.phone_number', false]);
 
     $this->travel(7)->days();
     $this->artisan('data:encrypt');

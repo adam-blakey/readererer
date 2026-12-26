@@ -71,11 +71,11 @@ class SystemChecks
         $scan = Cache::get(self::ENCRYPTION_SCAN);
         $format = fn (string $time) => Carbon::parse($time)->timezone(config('app.timezone'))->format('j F Y, '.time_format());
 
-        if (! $scan || Carbon::parse($scan)->lt(now()->subHours(2))) {
+        if (! $scan || Carbon::parse($scan)->lt(now()->subHours(26))) {
             return [
                 $scan ? __('The scan for unencrypted personal data last ran :time', ['time' => $format($scan)]) : __('The scan for unencrypted personal data has not run yet'),
                 false,
-                __('It runs every hour from the scheduler. If it is overdue while the scheduler is running, look in the application log for why it did not start, such as PHP\'s proc_open function being disabled.'),
+                __('It runs once a day from the scheduler. If it is overdue while the scheduler is running, look in the application log for why it did not start, such as PHP\'s proc_open function being disabled.'),
             ];
         }
 
