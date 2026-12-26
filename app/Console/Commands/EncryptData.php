@@ -7,8 +7,10 @@ use App\Models\Attendance;
 use App\Models\EmailRecipient;
 use App\Models\RegisterEntry;
 use App\Models\User;
+use App\Support\SystemChecks;
 use Illuminate\Console\Command;
 use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -50,7 +52,10 @@ class EncryptData extends Command
 
         if ($converted) {
             Log::warning('Plain text found in encrypted columns, now encrypted', ['rows' => $converted, 'columns' => $found]);
+            Cache::put(SystemChecks::ENCRYPTION_SCAN_FOUND, ['at' => now()->toIso8601String(), 'columns' => array_keys($found)], now()->addDays(7));
         }
+
+        Cache::forever(SystemChecks::ENCRYPTION_SCAN, now()->toIso8601String());
 
         $this->info("Converted {$converted} rows.");
 

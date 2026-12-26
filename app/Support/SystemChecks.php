@@ -12,6 +12,10 @@ class SystemChecks
 {
     public const SCHEDULER_HEARTBEAT = 'scheduler_heartbeat';
 
+    public const ENCRYPTION_SCAN = 'encryption_scan';
+
+    public const ENCRYPTION_SCAN_FOUND = 'encryption_scan_found';
+
     public static function all(): array
     {
         return array_values(array_filter([
@@ -26,6 +30,7 @@ class SystemChecks
             [__('Uploaded images can be served'), file_exists(public_path('storage')), __('Run php artisan storage:link.')],
             [__('Storage folders are writable'), is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')), __('Let the web server write to storage and bootstrap/cache.')],
             self::schedulerCheck(),
+            self::encryptionScanCheck(),
             self::backupCheck(),
             self::databaseCheck(),
             self::redisCheck(),
@@ -58,6 +63,31 @@ class SystemChecks
             (bool) $lastRun?->gte(now()->subMinutes(5)),
             __('Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.'),
         ];
+    }
+
+    /** The scheduler check can pass while the scan never starts, as the heartbeat does not need proc_open and commands do. */
+    private static function encryptionScanCheck(): array
+    {
+        $scan = Cache::get(self::ENCRYPTION_SCAN);
+        $format = fn (string $time) => Carbon::parse($time)->timezone(config('app.timezone'))->format('j F Y, '.time_format());
+
+        if (! $scan || Carbon::parse($scan)->lt(now()->subHours(2))) {
+            return [
+                $scan ? __('The scan for unencrypted personal data last ran :time', ['time' => $format($scan)]) : __('The scan for unencrypted personal data has not run yet'),
+                false,
+                __('It runs every hour from the scheduler. If it is overdue while the scheduler is running, look in the application log for why it did not start, such as PHP\'s proc_open function being disabled.'),
+            ];
+        }
+
+        if ($found = Cache::get(self::ENCRYPTION_SCAN_FOUND)) {
+            return [
+                __('The scan for unencrypted personal data found some on :time, in :columns', ['time' => $format($found['at']), 'columns' => implode(', ', $found['columns'])]),
+                false,
+                __('It has been encrypted, and this clears after seven days. If it is found again, something is saving personal data without encrypting it.'),
+            ];
+        }
+
+        return [__('The scan for unencrypted personal data last ran :time and found none', ['time' => $format($scan)]), true, ''];
     }
 
     private static function backupCheck(): ?array
