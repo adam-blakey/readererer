@@ -101,7 +101,7 @@ the latest reply for each member.
   the user may see.
 - **Imports** bring in an export from Pollererer, the app Readererer
   replaces, or members from Membermojo, once or daily.
-- **Feature flags** let admins turn on new features by role, ensemble, date or release.
+- **Feature flags** let admins turn new features off, or limit them by role, ensemble, date or release.
 - **Backups and monitoring**: encrypted daily backups, and a page showing uptime, errors,
   slow requests and the application log.
 - **Generic CRUD**: most entities use shared index, show and form views that are built

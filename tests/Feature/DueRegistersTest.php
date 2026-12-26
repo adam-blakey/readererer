@@ -24,7 +24,7 @@ function due_register_date(string $start, string $end, ?Ensemble $concertFor = n
 
 function turn_on_due_registers(): void
 {
-    config(['app.readererer_feature_flags' => [DueRegisters::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.DueRegisters::class => ['enabled' => true]]);
     Feature::flushCache();
 }
 

@@ -13,7 +13,7 @@ beforeEach(function () {
 
 function set_example_flag(array $options): void
 {
-    config(['app.readererer_feature_flags' => [ExampleFlag::class => $options]]);
+    config(['app.readererer_feature_flags.'.ExampleFlag::class => $options]);
     Feature::flushCache();
 }
 
@@ -67,15 +67,16 @@ test('invalid options are rejected', function () {
         ->assertSessionHasErrors(['flags.'.ExampleFlag::class.'.roles.0', 'flags.'.ExampleFlag::class.'.starts_at', 'flags.'.ExampleFlag::class.'.from_version']);
 });
 
-test('a flag is off until it is turned on', function () {
+test('a flag is on until it is turned off', function () {
     $user = make_user(UserRole::Member);
-
-    expect(Feature::for($user)->active(ExampleFlag::class))->toBeFalse();
-
-    set_example_flag(['enabled' => true]);
 
     expect(Feature::for($user)->active(ExampleFlag::class))->toBeTrue()
         ->and(Feature::for(null)->active(ExampleFlag::class))->toBeTrue();
+
+    set_example_flag(['enabled' => false]);
+
+    expect(Feature::for($user)->active(ExampleFlag::class))->toBeFalse()
+        ->and(Feature::for(null)->active(ExampleFlag::class))->toBeFalse();
 });
 
 test('a flag can be limited to roles and ensembles', function () {
