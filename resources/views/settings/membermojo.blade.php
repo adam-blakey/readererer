@@ -1,4 +1,4 @@
-@props(['page_name', 'preview', 'summary', 'configured', 'status'])
+@props(['page_name', 'preview', 'summary', 'configured', 'status', 'runs', 'users'])
 
 <x-layout>
 	<div class="container-xl">
@@ -162,5 +162,9 @@
 				</form>
 			</div>
 		</div>
+
+		@feature(\App\Features\MembermojoHistory::class)
+			@include('settings.membermojo-history')
+		@endfeature
 	</div>
 </x-layout>

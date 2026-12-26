@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\MembermojoHistory;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
+use App\Models\MembermojoRun;
 use App\Models\SetupGroup;
 use App\Models\User;
 use App\Services\MembermojoImporter;
@@ -11,9 +13,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Storage::fake('local');
@@ -338,4 +343,79 @@ test('the scheduled download runs at the saved time', function () {
     $event = collect(app(Schedule::class)->events())->last(fn ($event) => str_contains($event->command, 'membermojo:sync'));
     expect(app(GeneralSettings::class)->refresh()->membermojo_time)->toBe('18:05')
         ->and($event->expression)->toBe('5 18 * * *');
+});
+
+test('an import is recorded and logged with IDs and field names but no personal data', function () {
+    Log::spy();
+    Ensemble::factory()->create(['name' => 'Orchestra']);
+    $admin = make_user(UserRole::Admin);
+    $updated = make_user(UserRole::Member, ['email' => 'helper@example.com', 'first_name' => 'Helper', 'last_name' => 'Admin']);
+    make_user(UserRole::Moderator, ['email' => 'another@example.com']);
+    $leaver = make_user(UserRole::Member, ['membermojo_id' => 999]);
+    $csv = membermojo_csv()."broken,row\n";
+
+    $this->actingAs($admin)->post('/settings/membermojo/preview', ['export' => UploadedFile::fake()->createWithContent('members.csv', $csv), 'overwrite' => '1', 'archive_leavers' => '1']);
+    expect(MembermojoRun::count())->toBe(0);
+    $this->actingAs($admin)->post('/settings/membermojo')->assertSessionHasNoErrors();
+
+    $run = MembermojoRun::sole();
+    expect($run->only(['source', 'user_id', 'error']))->toBe(['source' => 'upload', 'user_id' => $admin->id, 'error' => null])
+        ->and($run->report['options'])->toBe(['overwrite' => true, 'archive_leavers' => true])
+        ->and($run->report['changes']['created'])->toBe([membermojo_user(788240)->id])
+        ->and($run->report['changes']['updated'][$updated->id])->toContain('phone_number', 'membermojo_id')
+        ->and($run->report['changes']['updated'][$updated->id])->not->toContain('first_name')
+        ->and($run->report['changes']['archived'])->toBe([$leaver->id])
+        ->and($run->report['issues'])->toMatchArray(['Left out: a moderator or admin has the same email address' => [5295467], 'Ensemble not found' => [1173588]]);
+
+    $stored = json_encode($run->report);
+    foreach (['Surname', 'Another', 'Helper', '@example.com', '0123456789', 'Some Street'] as $personal) {
+        expect($stored)->not->toContain($personal);
+    }
+
+    Log::shouldHaveReceived('info')->with('Membermojo import finished', ['source' => 'upload'] + $run->report)->once();
+    Log::shouldHaveReceived('warning')->with('Membermojo rows left out because they could not be read', ['rows' => 1]);
+});
+
+test('a membership change on its own counts as an update', function () {
+    import_membermojo();
+    Ensemble::factory()->create(['name' => 'Orchestra']);
+
+    $report = import_membermojo();
+
+    expect($report['counts'])->toMatchArray(['Users updated' => 2, 'Users unchanged' => 1])
+        ->and($report['changes']['updated'][membermojo_user(788240)->id])->toBe(['ensembles']);
+});
+
+test('failed imports are recorded with a reason, and only unexpected ones are reported', function (Closure $fake, string $error, bool $reported) {
+    configure_membermojo_download();
+    Exceptions::fake();
+    $fake();
+
+    $this->artisan('membermojo:sync')->assertFailed();
+
+    expect(MembermojoRun::sole()->only(['source', 'user_id', 'report']))->toBe(['source' => 'download', 'user_id' => null, 'report' => null])
+        ->and(MembermojoRun::sole()->error)->toStartWith($error);
+    Exceptions::assertReportedCount($reported ? 1 : 0);
+})->with([
+    'not the member list' => [fn () => Http::fake(['*' => Http::response('<html>')]), 'Membermojo did not return the member list.', false],
+    'no connection' => [fn () => Http::fake(['*' => Http::failedConnection()]), 'Membermojo could not be reached.', false],
+    'a bug' => [function () {
+        Http::fake(['*' => Http::response(membermojo_csv())]);
+        DB::listen(fn ($query) => str_starts_with($query->sql, 'insert into "users"') ? throw new RuntimeException('Broken') : null);
+    }, 'Something went wrong during the import.', true],
+]);
+
+test('the import history shows who was changed, only while its flag is on', function () {
+    $admin = make_user(UserRole::Admin);
+    make_user(UserRole::Moderator, ['email' => 'another@example.com']);
+    MembermojoRun::finished('upload', import_membermojo());
+    MembermojoRun::failed('download', 'Membermojo could not be reached.', new RuntimeException);
+
+    $this->actingAs($admin)->get('/settings/membermojo')->assertDontSee('Import history');
+
+    config(['app.readererer_feature_flags' => [MembermojoHistory::class => ['enabled' => true]]]);
+    Feature::flushCache();
+
+    $this->actingAs($admin)->get('/settings/membermojo')
+        ->assertSeeInOrder(['Import history', 'Failed', 'Membermojo could not be reached.', 'Imported', 'Users created', 'Person Surname', 'Left out: a moderator or admin has the same email address', 'Membermojo member 5295467']);
 });
