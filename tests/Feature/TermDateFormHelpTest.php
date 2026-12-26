@@ -8,7 +8,7 @@ use Laravel\Pennant\Feature;
 
 function turn_on_term_date_form_help(): void
 {
-    config(['app.readererer_feature_flags' => [TermDateFormHelp::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.TermDateFormHelp::class => ['enabled' => true]]);
     Feature::flushCache();
 }
 
