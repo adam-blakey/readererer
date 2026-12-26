@@ -1,4 +1,4 @@
-@props(['ensemble', 'grouped_users', 'unassigned_users', 'upcoming_term_dates', 'past_term_dates'])
+@props(['ensemble', 'seat_problems', 'grouped_users', 'unassigned_users', 'upcoming_term_dates', 'past_term_dates'])
 
 <x-layout>
     <div class="container-xl">
@@ -55,6 +55,11 @@
 
                     <div class="card-body">
                         <x-forms.error-summary />
+                        @if ($seat_problems)
+                            <x-seat-problems :title="__('The saved seats need checking')" :problems="$seat_problems">
+                                <div class="w-100">{{ __('Below, each row is already numbered in order without shared or empty seats. Put everyone in the right place, then save.') }}</div>
+                            </x-seat-problems>
+                        @endif
                         <div class="card mb-3 seating-row" data-row="unassigned">
                             <div class="card-header">
                                 <h2 class="card-title">{{ __('Unassigned') }}</h2>

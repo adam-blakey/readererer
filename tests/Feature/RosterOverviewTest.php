@@ -22,7 +22,7 @@ function turn_on_roster_overview(): void
     config([
         'app.readererer_setup_groups' => true,
         'app.readererer_van_drivers' => true,
-        'app.readererer_feature_flags' => [RosterOverview::class => ['enabled' => true]],
+        'app.readererer_feature_flags.'.RosterOverview::class => ['enabled' => true],
     ]);
     Feature::flushCache();
 }
