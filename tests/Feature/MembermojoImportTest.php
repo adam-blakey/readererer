@@ -327,6 +327,25 @@ test('the scheduled download signs in, keeps the cookies and imports the members
         ->and(DB::table('settings')->where('name', 'membermojo_password')->value('payload'))->not->toContain('secret');
 });
 
+test('settings an admin saves while a download or its import runs are kept', function () {
+    configure_membermojo_download();
+    $save = fn (string $name) => DB::table('settings')->where('name', $name)->update(['payload' => json_encode('saved meanwhile')]);
+    Http::fake(function () use ($save) {
+        $save('name');
+
+        return Http::response(membermojo_csv());
+    });
+    DB::listen(fn ($query) => str_starts_with($query->sql, 'insert into "membermojo_runs"') ? $save('google_client_id') : null);
+
+    $this->artisan('membermojo:sync')->assertSuccessful();
+
+    $settings = app(GeneralSettings::class)->refresh();
+    expect($settings->name)->toBe('saved meanwhile')
+        ->and($settings->google_client_id)->toBe('saved meanwhile')
+        ->and($settings->membermojo_status['ok'])->toBeTrue()
+        ->and($settings->membermojo_cookies)->toBe([]);
+});
+
 test('a download that returns a sign-in page is recorded as failed and imports nothing', function () {
     configure_membermojo_download();
     Http::fake(['*' => Http::response('<html>Verify your browser</html>')]);
