@@ -4,6 +4,9 @@ use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\SetupGroup;
 use App\Models\User;
+use App\Models\UserEnsemble;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 test('the user index, create form and show page render', function () {
@@ -596,8 +599,8 @@ test('users cannot change their own role', function (UserRole $role) {
 
 test('creating a user retries with a fresh username if the generated one is taken meanwhile', function () {
     $raced = false;
-    User::creating(function (User $user) use (&$raced) {
-        if (! $raced && $user->username === 'ada.lovelace') {
+    DB::listen(function (QueryExecuted $query) use (&$raced) {
+        if (! $raced && in_array('ada.lovelace', $query->bindings, true)) {
             $raced = true;
             make_user(UserRole::Member, ['username' => 'ada.lovelace']);
         }
@@ -736,6 +739,22 @@ test('a new user can be added to an ensemble with a seat', function () {
     expect($pivot->ensemble_id)->toBe($ensemble->id)
         ->and($pivot->instrument_family_id)->toBe($family->id)
         ->and([$pivot->seat_row, $pivot->seat_column])->toBe(['B', '3']);
+});
+
+test('a user is not created when adding them to their ensemble fails', function () {
+    $payload = [
+        'first_name' => 'Ada',
+        'last_name' => 'Lovelace',
+        'email' => 'ada@example.com',
+        'role' => UserRole::Member->value,
+        'ensemble' => Ensemble::factory()->create()->id,
+        'instrument_family' => make_instrument_family()->id,
+    ];
+    UserEnsemble::creating(fn () => throw new RuntimeException('The database is locked'));
+
+    $this->actingAs(make_user(UserRole::Admin))->post(route('users.store'), $payload)->assertServerError();
+
+    expect(User::where('email', 'ada@example.com')->exists())->toBeFalse();
 });
 
 test('a seat is ignored for an ensemble without a seating plan', function () {

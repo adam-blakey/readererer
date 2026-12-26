@@ -28,3 +28,11 @@ test('soft-deleted users still reserve their username', function () {
 
     expect(User::generateUniqueUsername('John', 'Smith'))->toBe('john.smith.2');
 });
+
+test('a name with no letters a username can hold falls back to member', function () {
+    expect(User::generateUniqueUsername('李', '明'))->toBe('member');
+
+    User::factory()->create(['username' => 'member']);
+
+    expect(User::generateUniqueUsername('李', '明'))->toBe('member.2');
+});

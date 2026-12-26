@@ -317,7 +317,7 @@ class User extends Authenticatable
 
     public static function generateUniqueUsername(string $firstName, string $lastName): string
     {
-        $base = Str::slug($firstName.' '.$lastName, '.');
+        $base = Str::slug($firstName.' '.$lastName, '.') ?: 'member';
         $username = $base;
         $suffix = 1;
 
