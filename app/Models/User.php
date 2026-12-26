@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
 use App\Features\MembershipDates;
+use App\Features\SeatingChecks;
 use App\Traits\HasImage;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -17,6 +18,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon as SupportCarbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -182,6 +184,25 @@ class User extends Authenticatable
                 $membership->save();
             }
         }
+    }
+
+    /** Names whoever else has one of the user's seats, or null when nobody does. */
+    public function seatClashWarning(): ?string
+    {
+        if (! Feature::active(SeatingChecks::class)) {
+            return null;
+        }
+
+        return $this->ensembles()->with('users')->get()
+            ->flatMap(fn (Ensemble $ensemble) => $ensemble->seatProblems()['clashes']
+                ->filter(fn (Collection $members) => $members->contains('id', $this->id))
+                ->map(fn (Collection $members, string $seat) => __('Seat :seat in :ensemble is also taken by :names. Change it on the seating plan.', [
+                    'seat' => $seat,
+                    'ensemble' => $ensemble->name,
+                    'names' => $members->where('id', '!=', $this->id)->pluck('name')->join(', ', ' '.__('and').' '),
+                ]))
+                ->values())
+            ->join(' ') ?: null;
     }
 
     /** Whether the user was, is or will be in the ensemble on a "Y-m-d" day. */

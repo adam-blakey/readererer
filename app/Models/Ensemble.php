@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
 use SDamian\Larasort\AutoSortable;
 use Throwable;
@@ -184,6 +185,54 @@ class Ensemble extends Model
     public function hasSeatingPlan(): bool
     {
         return $this->users()->wherePivotNotNull('seat_row')->exists();
+    }
+
+    /**
+     * Seats that members share while both are in the ensemble, and seats left empty in front of an occupied one.
+     *
+     * @return array{clashes: SupportCollection<string, SupportCollection<int, User>>, gaps: SupportCollection<int, string>}
+     */
+    public function seatProblems(): array
+    {
+        $seated = $this->seating_plan_enabled
+            ? $this->users->filter(fn (User $member) => is_seat_row($member->pivot->seat_row) && ctype_digit((string) $member->pivot->seat_column))
+            : collect();
+
+        $clashes = $seated
+            ->groupBy(fn (User $member) => $member->pivot->seat)
+            ->map(fn (SupportCollection $sharers) => $sharers
+                ->map(fn (User $member) => $sharers->filter(fn (User $other) => $other->pivot->covers($member->pivot->starts_on?->toDateString() ?? '')))
+                ->filter(fn (SupportCollection $together) => $together->count() > 1)
+                ->flatten(1)
+                ->unique('id')
+                ->values())
+            ->filter(fn (SupportCollection $sharers) => $sharers->isNotEmpty())
+            ->sortKeys(SORT_NATURAL);
+
+        $gaps = $seated
+            ->groupBy(fn (User $member) => $member->pivot->seat_row)
+            ->sortKeys()
+            ->flatMap(function (SupportCollection $members, string $row) {
+                $previous = 0;
+                $gaps = [];
+
+                foreach ($members->map(fn (User $member) => (int) $member->pivot->seat_column)->unique()->sort() as $column) {
+                    if ($column > $previous + 1) {
+                        $gaps[] = $row.($previous + 1).($column > $previous + 2 ? '–'.$row.($column - 1) : '');
+                    }
+                    $previous = $column;
+                }
+
+                return $gaps;
+            })
+            ->values();
+
+        return ['clashes' => $clashes, 'gaps' => $gaps];
+    }
+
+    public function hasSeatProblems(): bool
+    {
+        return collect($this->seatProblems())->contains(fn (SupportCollection $problems) => $problems->isNotEmpty());
     }
 
     public function seatRowName(string $row): string
