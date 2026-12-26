@@ -315,6 +315,15 @@ class User extends Authenticatable
         }
     }
 
+    public function archive(): void
+    {
+        DB::transaction(function () {
+            $this->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
+            $this->endSessions();
+            $this->delete();
+        });
+    }
+
     public static function generateUniqueUsername(string $firstName, string $lastName): string
     {
         $base = Str::slug($firstName.' '.$lastName, '.');

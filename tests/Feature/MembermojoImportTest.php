@@ -2,10 +2,13 @@
 
 use App\Enums\UserRole;
 use App\Features\MembermojoHistory;
+use App\Mail\VanDriverDatesChangedMail;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\MembermojoRun;
 use App\Models\SetupGroup;
+use App\Models\Term;
+use App\Models\TermDate;
 use App\Models\User;
 use App\Services\MembermojoImporter;
 use App\Settings\GeneralSettings;
@@ -17,6 +20,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Pennant\Feature;
@@ -195,6 +199,36 @@ test('members who have left are listed, and archived only when asked, never admi
         ->and($admin->refresh()->trashed())->toBeFalse()
         ->and($unlinked->refresh()->trashed())->toBeFalse()
         ->and($report['counts']['Users archived'])->toBe(1);
+});
+
+test('archiving a van driver emails the driver who takes over their dates, but previewing it does not', function () {
+    Mail::fake();
+    $group = SetupGroup::factory()->create();
+    $leaver = make_user(UserRole::Member, ['membermojo_id' => 999]);
+    $driver = make_user();
+    $group->van_drivers()->attach([$leaver->id => ['sort' => 0], $driver->id => ['sort' => 1]]);
+    TermDate::factory()->create(['term_id' => Term::factory(), 'setup_group_id' => $group->id, 'van_driver_id' => null, 'start_datetime' => now()->addWeek(), 'end_datetime' => now()->addWeek()->addHours(2)]);
+    $importer = fn () => new MembermojoImporter(MembermojoImporter::parse(membermojo_csv()), true, true);
+
+    $importer()->preview();
+    Mail::assertNothingSent();
+
+    $importer()->import();
+    Mail::assertSentCount(1);
+    Mail::assertSent(VanDriverDatesChangedMail::class, fn ($mail) => $mail->hasTo($driver->email) && $mail->termDates->count() === 1);
+});
+
+test('archiving a leaver turns off their two-factor login and ends their sessions', function () {
+    $leaver = make_user(UserRole::Member, ['membermojo_id' => 999, 'two_factor_secret' => 'SECRET', 'remember_token' => 'remember']);
+    config(['session.driver' => 'database']);
+    DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $leaver->id, 'payload' => '', 'last_activity' => time()]);
+
+    import_membermojo(archiveLeavers: true);
+
+    expect($leaver->refresh()->trashed())->toBeTrue()
+        ->and($leaver->two_factor_secret)->toBeNull()
+        ->and($leaver->remember_token)->not->toBe('remember')
+        ->and(DB::table('sessions')->count())->toBe(0);
 });
 
 test('an archived user is left alone and a clashing email address is not imported', function () {

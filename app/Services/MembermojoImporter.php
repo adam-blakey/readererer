@@ -141,7 +141,7 @@ class MembermojoImporter
 
     public function import(): array
     {
-        return $this->run(true);
+        return app(VanDriverRota::class)->notifyingChanges(fn () => $this->run(true));
     }
 
     private static function isActive(array $row): bool
@@ -431,7 +431,7 @@ class MembermojoImporter
                     continue;
                 }
 
-                $leaver->delete();
+                $leaver->archive();
                 $this->counts['Users archived']++;
                 $this->changes['archived'][] = $leaver->id;
             }
