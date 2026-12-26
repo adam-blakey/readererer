@@ -872,6 +872,7 @@
     "Import from Membermojo": "Import from Membermojo",
     "A password is saved. Leave this empty to keep it.": "A password is saved. Leave this empty to keep it.",
     "The file is not a Membermojo members download.": "The file is not a Membermojo members download.",
+    "Line :lines of the file could not be read, so nothing can be imported. Each line needs as many columns as the headings and a numeric membermojo ID.|Lines :lines of the file could not be read, so nothing can be imported. Each line needs as many columns as the headings and a numeric membermojo ID.": "Line :lines of the file could not be read, so nothing can be imported. Each line needs as many columns as the headings and a numeric membermojo ID.|Lines :lines of the file could not be read, so nothing can be imported. Each line needs as many columns as the headings and a numeric membermojo ID.",
     "Last download worked": "Last download worked",
     "Member since": "Member since",
     "Membership expires": "Membership expires",

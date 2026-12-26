@@ -232,6 +232,25 @@ test('a file that is not a members download, or has no active members, is refuse
     'no active members' => "\"First name\",\"Last name\",Email,\"Membership state\",\"membermojo ID\"\nA,B,a@example.com,Expired,1\n",
 ]);
 
+test('a file with a row that cannot be read is refused by line, so its member is not archived as a leaver', function (string $row, string $lines) {
+    $member = make_user(UserRole::Member, ['membermojo_id' => 7]);
+    $csv = "\"First name\",\"Last name\",Email,\"Membership state\",\"membermojo ID\"\nA,\"B\nC\",a@example.com,Active,1\n\n".$row;
+
+    expect(fn () => import_membermojo(archiveLeavers: true, csv: $csv))->toThrow(ValidationException::class, $lines.' of the file could not be read')
+        ->and($member->refresh()->trashed())->toBeFalse()
+        ->and(User::count())->toBe(1);
+})->with([
+    'an extra column' => ["D,E,d@example.com,Active,7,extra\nF,G,f@example.com,Active,8\n", 'Line 5'],
+    'a missing column' => ["F,G,f@example.com,Active,8\nD,E,d@example.com,7\n", 'Line 6'],
+    'an active member without a numeric ID' => ["D,E,d@example.com,Active,m7\nF,G,f@example.com,Active,\n", 'Lines 5, 6'],
+]);
+
+test('blank lines and rows that are not active are left out whatever their ID', function () {
+    $report = import_membermojo(csv: "\"First name\",\"Last name\",Email,\"Membership state\",\"membermojo ID\"\n\nA,B,a@example.com,Active,1\nC,D,c@example.com,Pending,\n\n");
+
+    expect($report['counts'])->toMatchArray(['Users created' => 1, 'Rows left out as not active' => 1]);
+});
+
 test('the page needs an admin', function () {
     $this->actingAs(make_user(UserRole::Moderator))->get('/settings/membermojo')->assertForbidden();
     $this->actingAs(make_user(UserRole::Admin))->get('/settings/membermojo')->assertOk()->assertSee('Scheduled download');
@@ -361,9 +380,8 @@ test('an import is recorded and logged with IDs and field names but no personal 
     $updated = make_user(UserRole::Member, ['email' => 'helper@example.com', 'first_name' => 'Helper', 'last_name' => 'Admin']);
     make_user(UserRole::Moderator, ['email' => 'another@example.com']);
     $leaver = make_user(UserRole::Member, ['membermojo_id' => 999]);
-    $csv = membermojo_csv()."broken,row\n";
 
-    $this->actingAs($admin)->post('/settings/membermojo/preview', ['export' => UploadedFile::fake()->createWithContent('members.csv', $csv), 'overwrite' => '1', 'archive_leavers' => '1']);
+    $this->actingAs($admin)->post('/settings/membermojo/preview', ['export' => UploadedFile::fake()->createWithContent('members.csv', membermojo_csv()), 'overwrite' => '1', 'archive_leavers' => '1']);
     expect(MembermojoRun::count())->toBe(0);
     $this->actingAs($admin)->post('/settings/membermojo')->assertSessionHasNoErrors();
 
@@ -382,7 +400,6 @@ test('an import is recorded and logged with IDs and field names but no personal 
     }
 
     Log::shouldHaveReceived('info')->with('Membermojo import finished', ['source' => 'upload'] + $run->report)->once();
-    Log::shouldHaveReceived('warning')->with('Membermojo rows left out because they could not be read', ['rows' => 1]);
 });
 
 test('a membership change on its own counts as an update', function () {
@@ -407,6 +424,7 @@ test('failed imports are recorded with a reason, and only unexpected ones are re
     Exceptions::assertReportedCount($reported ? 1 : 0);
 })->with([
     'not the member list' => [fn () => Http::fake(['*' => Http::response('<html>')]), 'Membermojo did not return the member list.', false],
+    'a row that cannot be read' => [fn () => Http::fake(['*' => Http::response(membermojo_csv()."broken,row\n")]), 'Line 6 of the file could not be read', false],
     'no connection' => [fn () => Http::fake(['*' => Http::failedConnection()]), 'Membermojo could not be reached.', false],
     'a bug' => [function () {
         Http::fake(['*' => Http::response(membermojo_csv())]);
