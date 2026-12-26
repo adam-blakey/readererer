@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\DB;
 test('the poll lists ensemble members who have an instrument family', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
-    // The poll view requires the term to have at least one date.
     TermDate::forceCreate([
         'term_id' => $term->id,
         'start_datetime' => now()->addWeek(),
@@ -34,6 +33,18 @@ test('the poll lists ensemble members who have an instrument family', function (
 
     $response->assertOk();
     expect($response->viewData('members')->pluck('id')->all())->toBe([$playingMember->id]);
+});
+
+test('the poll of a term with no dates opens', function () {
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, $ensemble);
+    $url = route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]);
+
+    $this->actingAs($member)->get(route('dashboard'))->assertOk()->assertSee($url);
+    $this->get($url)->assertOk()->assertSee($member->name);
+    $this->get("{$url}?member={$member->id}")->assertOk();
 });
 
 test('submitting the poll records attendance for each member and term date', function () {
