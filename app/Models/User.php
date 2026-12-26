@@ -4,21 +4,26 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
+use App\Features\MembershipDates;
+use App\Features\SeatingChecks;
 use App\Traits\HasImage;
 use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon as SupportCarbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
 
@@ -136,13 +141,79 @@ class User extends Authenticatable
         return $cache[$attendances]['latest'];
     }
 
+    /** The ensembles the user is in or is due to join; ended memberships are only in memberships(). */
     public function ensembles()
     {
         return $this->belongsToMany(Ensemble::class, 'user_ensemble')
             ->using(UserEnsemble::class)
-            ->withPivot('instrument_family_id')
-            ->withPivot('seat_column')
-            ->withPivot('seat_row');
+            ->withPivot('id', 'instrument_family_id', 'seat_column', 'seat_row', 'starts_on', 'ends_on')
+            ->where(UserEnsemble::heldBetween(today()));
+    }
+
+    /** Every period the user has spent, or is due to spend, in an ensemble. */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(UserEnsemble::class);
+    }
+
+    /** Archives the user, turning off two-factor login, ending their sessions and making today the last day of each membership under way. One due to start later is left as it is. */
+    public function archive(): void
+    {
+        DB::transaction(function () {
+            $this->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
+            $this->endSessions();
+
+            if (Feature::active(MembershipDates::class)) {
+                $this->memberships()->where(UserEnsemble::heldBetween(today(), today()))->get()->each->update(['ends_on' => today()]);
+            }
+
+            $this->delete();
+        });
+    }
+
+    /** Restores the user and the memberships that archiving ended: as they were on the same day, otherwise as new ones starting today. */
+    public function unarchive(): void
+    {
+        $archived_on = $this->deleted_at;
+        $this->restore();
+
+        if ($archived_on === null) {
+            return;
+        }
+
+        foreach ($this->memberships()->whereDate('ends_on', $archived_on)->get() as $membership) {
+            $membership = $archived_on->isToday() ? $membership : $membership->replicate()->fill(['starts_on' => today()]);
+            $membership->ends_on = null;
+
+            if (! $membership->clashes()) {
+                $membership->save();
+            }
+        }
+    }
+
+    /** Names whoever else has one of the user's seats, or null when nobody does. */
+    public function seatClashWarning(): ?string
+    {
+        if (! Feature::active(SeatingChecks::class)) {
+            return null;
+        }
+
+        return $this->ensembles()->with('users')->get()
+            ->flatMap(fn (Ensemble $ensemble) => $ensemble->seatProblems()['clashes']
+                ->filter(fn (Collection $members) => $members->contains('id', $this->id))
+                ->map(fn (Collection $members, string $seat) => __('Seat :seat in :ensemble is also taken by :names. Change it on the seating plan.', [
+                    'seat' => $seat,
+                    'ensemble' => $ensemble->name,
+                    'names' => $members->where('id', '!=', $this->id)->pluck('name')->join(', ', ' '.__('and').' '),
+                ]))
+                ->values())
+            ->join(' ') ?: null;
+    }
+
+    /** Whether the user was, is or will be in the ensemble on a "Y-m-d" day. */
+    public function isMemberOn(Ensemble $ensemble, string $day): bool
+    {
+        return $this->memberships->contains(fn (UserEnsemble $membership) => $membership->ensemble_id === $ensemble->id && $membership->covers($day));
     }
 
     public function van_driver_groups()
@@ -313,15 +384,6 @@ class User extends Authenticatable
                 ->when($except, fn ($query) => $query->where('id', '!=', $except))
                 ->delete();
         }
-    }
-
-    public function archive(): void
-    {
-        DB::transaction(function () {
-            $this->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
-            $this->endSessions();
-            $this->delete();
-        });
     }
 
     public static function generateUniqueUsername(string $firstName, string $lastName): string
