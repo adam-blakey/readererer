@@ -26,8 +26,9 @@
         "spatie/laravel-settings": "^3.10"
     },
     "require-dev": {
-        "barryvdh/laravel-debugbar": "^4.0",
         "ext-dom": "*",
+        "barryvdh/laravel-debugbar": "^4.0",
+        "larastan/larastan": "^3.16",
         "laravel/boost": "^2.10",
         "laravel/pint": "^1.13",
         "mockery/mockery": "^1.6",
@@ -52,6 +53,11 @@
         }
     },
     "scripts": {
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "build": [
+            "npm run build",
+            "@analyse"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

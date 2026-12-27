@@ -1,0 +1,385 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Enums\\EmailLinkType\:\:user\(\) should return App\\Models\\User\|null but returns Illuminate\\Contracts\\Auth\\CanResetPassword\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Enums/EmailLinkType.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AttendanceController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:mapWithKeys\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\<int\<0, max\>, array\<int, int\>\>, Closure\(App\\Models\\User\)\: non\-empty\-array\<int\<0, max\>, array\<int, int\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/AttendanceController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:mapWithKeys\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\<int\<0, max\>, string\>, Closure\(App\\Models\\TermDate\)\: non\-empty\-array\<int\<0, max\>, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/AttendanceController.php
+
+		-
+			message: '#^Parameter \#3 \$member of method App\\Services\\AttendanceFollowUps\:\:record\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/AttendanceController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AttendanceController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Support\\Collection\:\:load\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/AttendanceRegisterController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AttendanceRegisterController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AttendanceRegisterController.php
+
+		-
+			message: '#^Call to an undefined method Laravel\\Socialite\\Contracts\\User\:\:getRaw\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: app/Http/Controllers/Auth/GoogleLoginController.php
+
+		-
+			message: '#^Parameter \#1 \$user of class Illuminate\\Auth\\Events\\Verified constructor expects Illuminate\\Contracts\\Auth\\MustVerifyEmail, App\\Models\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Auth/VerifyEmailController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/CalendarFeedController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\:\:modelKeys\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,array\<string, \(array\|string\)\>\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:push\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:push\(\) expects array\{title\: \(array\|string\), icon\: string, route\: string, model\: string, count\: mixed\}, array\{title\: \(array\|string\), icon\: ''settings'', route\: ''settings\.edit'', count\: null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Cannot use array destructuring on Illuminate\\Support\\Collection\<int\<0, 1\>, Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\User\>\>\|list\<Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\User\>\>\.$#'
+			identifier: offsetAccess.nonArray
+			count: 1
+			path: app/Http/Controllers/EnsembleController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),object\{user\: App\\Models\\User\|null, count\: int, slow\: int\}&stdClass\>\:\:filter\(\) expects \(callable\(object\{user\: App\\Models\\User\|null, count\: int, slow\: int\}&stdClass, int\|string\)\: bool\)\|null, Closure\(mixed\)\: \(App\\Models\\User\|null\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/MonitoringController.php
+
+		-
+			message: '#^Call to an undefined static method Illuminate\\Database\\Eloquent\\Model\:\:search\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$instrument_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SeatingPlanController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$instrument_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SeatingPlanController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$original_seat_column\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SeatingPlanController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$original_seat_row\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SeatingPlanController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:autosort\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Attendance.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Attendance.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:autosort\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/EmailLog.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\LazyCollection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed, Closure\(App\\Models\\EmailRecipient\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/EmailRecipient.php
+
+		-
+			message: '#^Method App\\Models\\Ensemble\:\:seatProblems\(\) should return array\{clashes\: Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, App\\Models\\User\>\>, gaps\: Illuminate\\Support\\Collection\<int, string\>\} but returns array\{clashes\: Illuminate\\Support\\Collection\<\(int\|string\), Illuminate\\Support\\Collection\<int, mixed\>\>, gaps\: Illuminate\\Support\\Collection\<int, non\-empty\-string\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Ensemble.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Http\\Client\\Response\:\:json\(\) expects string\|null, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/Location.php
+
+		-
+			message: '#^Method App\\Models\\Term\:\:getEarliestDateAttribute\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Term.php
+
+		-
+			message: '#^Method App\\Models\\Term\:\:getLatestDateAttribute\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Term.php
+
+		-
+			message: '#^Method App\\Models\\TermDate\:\:remindersDueAt\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TermDate.php
+
+		-
+			message: '#^Method App\\Models\\TermDate\:\:rosterRemindersDueAt\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TermDate.php
+
+		-
+			message: '#^Offset int\<0, max\> on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/TermDate.php
+
+		-
+			message: '#^Parameter \#1 \$at of closure expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Models/TermDate.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Support\\HigherOrderCollectionProxy\<string, static\(App\\Models\\TermDate\), Illuminate\\Database\\Eloquent\\Collection\<int, static\(App\\Models\\TermDate\)\>\>\>\:\:map\(\) expects callable\(Illuminate\\Support\\HigherOrderCollectionProxy\<''filter'', static, Illuminate\\Database\\Eloquent\\Collection\<int, static\>\>, int\)\: array\{term_date\: App\\Models\\TermDate, ensembles\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Ensemble\>\}, Closure\(App\\Models\\TermDate\)\: array\{term_date\: App\\Models\\TermDate, ensembles\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Ensemble\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/TermDate.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/TermDate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ensemble_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/User.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$term_date_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/User.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:sortByDesc\(\) expects array\<array\{string, ''asc''\|''desc''\|SortDirection\}\|\(callable\(Illuminate\\Database\\Eloquent\\Model, Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed\)\|string\>\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed\)\|int\|string, Closure\(App\\Models\\Attendance\)\: array\{mixed, int\<0, max\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\UserRole\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Observers/TermDateObserver.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Mime\\RawMessage\:\:getSubject\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Mime\\RawMessage\:\:getTo\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Laravel\\Nightwatch\\Core\<Laravel\\Nightwatch\\State\\CommandState\|Laravel\\Nightwatch\\State\\RequestState\>\:\:redactCommands\(\) expects callable\(Laravel\\Nightwatch\\Records\\Command\)\: bool, Closure\(Laravel\\Nightwatch\\Records\\Command\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Laravel\\Nightwatch\\Core\<Laravel\\Nightwatch\\State\\CommandState\|Laravel\\Nightwatch\\State\\RequestState\>\:\:redactExceptions\(\) expects callable\(Laravel\\Nightwatch\\Records\\Exception\)\: bool, Closure\(Laravel\\Nightwatch\\Records\\Exception\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Laravel\\Nightwatch\\Core\<Laravel\\Nightwatch\\State\\CommandState\|Laravel\\Nightwatch\\State\\RequestState\>\:\:redactOutgoingRequests\(\) expects callable\(Laravel\\Nightwatch\\Records\\OutgoingRequest\)\: bool, Closure\(Laravel\\Nightwatch\\Records\\OutgoingRequest\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Laravel\\Nightwatch\\Core\<Laravel\\Nightwatch\\State\\CommandState\|Laravel\\Nightwatch\\State\\RequestState\>\:\:redactRequests\(\) expects callable\(Laravel\\Nightwatch\\Records\\Request\)\: bool, Closure\(Laravel\\Nightwatch\\Records\\Request\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Mail\\Mailable\:\:envelope\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/EmailDispatcher.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Mail\\Mailable\:\:envelope\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/EmailSenders/LogEmailSender.php
+
+		-
+			message: '#^Parameter \#1 \$dates of class App\\Mail\\RosterChangedMail constructor expects Illuminate\\Support\\Collection\<int, array\{termDate\: App\\Models\\TermDate, changes\: array\<int, string\>\}\>, Illuminate\\Support\\Collection\<int, array\{termDate\: App\\Models\\TermDate, changes\: non\-empty\-array\<int, string\>\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/RosterAlerts.php
+
+		-
+			message: '#^Method App\\Services\\VanDriverRota\:\:upcoming\(\) should return Illuminate\\Support\\Collection\<int, array\{date\: App\\Models\\TermDate, driver_id\: int\|null\}\> but returns Illuminate\\Support\\Collection\<int, array\{date\: App\\Models\\TermDate, driver_id\: mixed\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/VanDriverRota.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/VanDriverRota.php
+
+		-
+			message: '#^Parameter \#1 \$database of method App\\Support\\MysqlBackupDumper\:\:writeTables\(\) expects Illuminate\\Database\\Connection, Illuminate\\Database\\ConnectionInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/MysqlBackupDumper.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/helpers.php
+
+		-
+			message: '#^Call to an undefined method Faker\\Generator\:\:secondaryAddress\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: database/factories/UserFactory.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 3
+			path: database/migrations/2026_11_08_004256_create_pulse_tables.php
+
+		-
+			message: '#^Parameter \$recipients of method Database\\Seeders\\EmailLogSeeder\:\:seedLog\(\) expects Illuminate\\Support\\Collection\<int, array\{App\\Models\\User, App\\Enums\\EmailStatus, string\|null\}\>, Illuminate\\Support\\Collection\<int, array\{App\\Models\\User, App\\Enums\\EmailStatus, null\}\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/seeders/EmailLogSeeder.php
+
+		-
+			message: '#^Parameter \$recipients of method Database\\Seeders\\EmailLogSeeder\:\:seedLog\(\) expects Illuminate\\Support\\Collection\<int, array\{App\\Models\\User, App\\Enums\\EmailStatus, string\|null\}\>, Illuminate\\Support\\Collection\<int, array\{App\\Models\\User, App\\Enums\\EmailStatus, string\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/seeders/EmailLogSeeder.php
+
+		-
+			message: '#^Parameter \#1 \$year of static method Carbon\\Carbon\:\:createFromDate\(\) expects int\|null, string given\.$#'
+			identifier: argument.type
+			count: 3
+			path: database/seeders/TermSeeder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: routes/breadcrumbs.php

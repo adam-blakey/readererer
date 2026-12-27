@@ -64,9 +64,23 @@ jobs:
             public/build
           include-hidden-files: true
 
+  larastan:
+    name: Larastan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: shivammathur/setup-php@2.41.0
+        with:
+          php-version: '8.5'
+          coverage: none
+      - uses: ramsey/composer-install@v4
+        with:
+          composer-options: --no-scripts
+      - run: composer analyse -- --no-progress
+
   deploy_dev:
     if: ${{ github.actor != 'dependabot[bot]' && (github.ref == 'refs/heads/main' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner)) }}
-    needs: build_and_test
+    needs: [build_and_test, larastan]
     runs-on: ubuntu-24.04
     concurrency:
       group: deploy-dev
