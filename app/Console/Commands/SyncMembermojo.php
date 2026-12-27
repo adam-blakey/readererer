@@ -42,6 +42,8 @@ class SyncMembermojo extends Command
             }
         }
 
+        // Saving writes every setting, so reload any an admin changed during the import.
+        $settings->refresh();
         $settings->membermojo_status = $status + ['at' => now()->toIso8601String()];
         $settings->save();
 

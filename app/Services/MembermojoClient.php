@@ -83,6 +83,8 @@ class MembermojoClient
 
     private function saveJar(CookieJar $jar): void
     {
+        // Saving writes every setting, so reload any an admin changed during the requests.
+        $this->settings->refresh();
         $this->settings->membermojo_cookies = $jar->toArray();
         $this->settings->save();
         config(['services.membermojo.cookies' => $jar->toArray()]);
