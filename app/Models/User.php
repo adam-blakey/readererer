@@ -159,14 +159,19 @@ class User extends Authenticatable
         return $this->hasMany(UserEnsemble::class);
     }
 
-    /** Archives the user, making today the last day of each membership under way. One due to start later is left as it is. */
+    /** Archives the user, turning off two-factor login, ending their sessions and making today the last day of each membership under way. One due to start later is left as it is. */
     public function archive(): void
     {
-        if (Feature::active(MembershipDates::class)) {
-            $this->memberships()->where(UserEnsemble::heldBetween(today(), today()))->get()->each->update(['ends_on' => today()]);
-        }
+        DB::transaction(function () {
+            $this->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_timestep' => null])->save();
+            $this->endSessions();
 
-        $this->delete();
+            if (Feature::active(MembershipDates::class)) {
+                $this->memberships()->where(UserEnsemble::heldBetween(today(), today()))->get()->each->update(['ends_on' => today()]);
+            }
+
+            $this->delete();
+        });
     }
 
     /** Restores the user and the memberships that archiving ended: as they were on the same day, otherwise as new ones starting today. */

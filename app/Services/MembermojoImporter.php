@@ -144,7 +144,7 @@ class MembermojoImporter
 
     public function import(): array
     {
-        return $this->run(true);
+        return app(VanDriverRota::class)->notifyingChanges(fn () => $this->run(true));
     }
 
     private static function isActive(array $row): bool
