@@ -10,8 +10,8 @@ use App\Mail\VanDriverReminderMail;
 use App\Models\EmailLog;
 use App\Models\TermDate;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class EmailLogSeeder extends Seeder
@@ -19,7 +19,7 @@ class EmailLogSeeder extends Seeder
     /** An email history with every state for the notifications overview: sent, partly failed and wholly failed. */
     public function run(): void
     {
-        $termDates = TermDate::orderBy('start_datetime')->take(4)->get();
+        $termDates = TermDate::oldest('start_datetime')->take(4)->get();
         $users = User::whereNotNull('email')->take(6)->get();
 
         if ($termDates->isEmpty() || $users->isEmpty()) {
@@ -64,7 +64,7 @@ class EmailLogSeeder extends Seeder
     /**
      * @param  Collection<int, array{0: User, 1: EmailStatus, 2: ?string}>  $recipients
      */
-    private function seedLog(TermDate $termDate, string $mailable, string $subject, Carbon $sentAt, Collection $recipients): void
+    private function seedLog(TermDate $termDate, string $mailable, string $subject, CarbonInterface $sentAt, Collection $recipients): void
     {
         $anyFailed = $recipients->contains(fn ($recipient) => $recipient[1] === EmailStatus::Failed);
 

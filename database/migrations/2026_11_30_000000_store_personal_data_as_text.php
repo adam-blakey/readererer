@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    private const COLUMNS = [
+    private const array COLUMNS = [
         'users' => [
             'phone_number', 'address_line1', 'address_line2', 'address_city', 'address_post_code',
             'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relationship',

@@ -253,7 +253,7 @@ function rules_require_attribute(array $rules, string $attribute): ?bool
     return in_array('required', $attribute_rules, true);
 }
 
-function get_create_fields(object $dummy): array
+function get_create_fields(Model $dummy): array
 {
     $columns = collect(Schema::getColumns($dummy->getTable()));
     $fillable = $dummy->getFillable();
@@ -335,7 +335,11 @@ function call_or_default(object $object, string $method, mixed $argument, mixed 
     return $defaultValue;
 }
 
-/** The enum class an attribute is cast to, or null. */
+/**
+ * The enum class an attribute is cast to, or null.
+ *
+ * @return class-string<UnitEnum>|null
+ */
 function get_enum_class_for_attribute(array $casts, string $attribute): ?string
 {
     $cast = $casts[$attribute] ?? null;
@@ -343,7 +347,11 @@ function get_enum_class_for_attribute(array $casts, string $attribute): ?string
     return (is_string($cast) && enum_exists($cast)) ? $cast : null;
 }
 
-/** Options for an enum field, keyed by the value the form posts (backing value, or case name for a pure enum). */
+/**
+ * Options for an enum field, keyed by the value the form posts (backing value, or case name for a pure enum).
+ *
+ * @param  class-string<UnitEnum>  $enum_class
+ */
 function get_enum_options(string $enum_class): array
 {
     $options = [];
@@ -370,7 +378,11 @@ function enum_case_label(UnitEnum $case): string
     return clean_attribute_name(Str::snake($case->name));
 }
 
-/** The enum option value matching a column's database default, or null. */
+/**
+ * The enum option value matching a column's database default, or null.
+ *
+ * @param  class-string<UnitEnum>  $enum_class
+ */
 function get_enum_default(string $enum_class, mixed $default): string|int|null
 {
     if ($default === null || $default === '') {

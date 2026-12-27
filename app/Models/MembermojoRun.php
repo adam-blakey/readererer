@@ -29,13 +29,13 @@ class MembermojoRun extends Model
         $report = Arr::only($report, ['options', 'counts', 'changes', 'issues']);
 
         Log::info('Membermojo import finished', ['source' => $source] + $report);
-        self::create(['source' => $source, 'user_id' => auth()->id(), 'report' => $report]);
+        self::query()->create(['source' => $source, 'user_id' => auth()->id(), 'report' => $report]);
     }
 
     public static function failed(string $source, string $error, Throwable $exception): void
     {
         Log::error('Membermojo import failed', ['source' => $source, 'reason' => $error, 'exception' => $exception::class]);
-        self::create(['source' => $source, 'user_id' => auth()->id(), 'error' => $error]);
+        self::query()->create(['source' => $source, 'user_id' => auth()->id(), 'error' => $error]);
     }
 
     /** @return BelongsTo<User, $this> */

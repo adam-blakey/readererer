@@ -79,7 +79,7 @@ class VanDriverRota
         return TermDate::with(['van_driver', 'setup_group.van_drivers'])
             ->inShownTerm()
             ->where('start_datetime', '>', now())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get()
             ->map(fn (TermDate $termDate) => ['date' => $termDate, 'driver_id' => $termDate->inferred_van_driver?->id]);
     }

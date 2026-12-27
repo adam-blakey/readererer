@@ -65,7 +65,7 @@ class CalendarFeedController extends Controller
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             // shortcut: dates over a year old are left out to keep the feed small; calendars keep what they already fetched.
             ->where('end_datetime', '>=', now()->subYear())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get()
             ->reject(fn (TermDate $termDate) => $termDate->start_datetime instanceof UnreadableDate || $termDate->end_datetime instanceof UnreadableDate);
     }

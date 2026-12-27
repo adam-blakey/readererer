@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    private const PROPERTIES = ['hide_past_dates', 'concert_reminder_hours'];
+    private const array PROPERTIES = ['hide_past_dates', 'concert_reminder_hours'];
 
     public function up(): void
     {

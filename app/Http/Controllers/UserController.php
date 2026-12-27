@@ -381,7 +381,8 @@ class UserController extends Controller
         }));
 
         $incomplete = false;
-        $namePattern = '/(?<![\p{L}\p{N}])('.preg_quote($name, '/').'|'.preg_quote(e($name), '/').')(?![\p{L}\p{N}])/u';
+        $names = implode('|', array_map(fn (string $text) => preg_quote($text, '/'), array_unique([$name, e($name)])));
+        $namePattern = '/(?<![\p{L}\p{N}])('.$names.')(?![\p{L}\p{N}])/u';
         try {
             $disk = Storage::disk('local');
             $mentioned = [];
@@ -395,7 +396,7 @@ class UserController extends Controller
                     report($e);
                 }
             }
-            EmailRecipient::deleteSnapshots(EmailRecipient::where(fn ($query) => $query->where('user_id', $user->id)->orWhereIn('view_uuid', $mentioned)));
+            EmailRecipient::deleteSnapshots(EmailRecipient::query()->where(fn ($query) => $query->where('user_id', $user->id)->orWhereIn('view_uuid', $mentioned)));
         } catch (Throwable $e) {
             $incomplete = true;
             report($e);

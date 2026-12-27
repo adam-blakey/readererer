@@ -24,7 +24,7 @@ $schedule('membermojo:sync')->dailyAt(config('services.membermojo.time'));
 foreach (['backup:run', 'backup:clean'] as $command) {
     $schedule($command)->dailyAt(config('app.readererer_backup_time'))->when(fn () => config('app.readererer_backups'));
 }
-Schedule::call(fn () => EmailRecipient::deleteSnapshots(EmailRecipient::where('created_at', '<', now()->subDays(EmailRecipient::SNAPSHOT_DAYS))))
+Schedule::call(fn () => EmailRecipient::deleteSnapshots(EmailRecipient::query()->where('created_at', '<', now()->subDays(EmailRecipient::SNAPSHOT_DAYS))))
     ->name('delete-email-snapshots')
     ->daily();
 Schedule::call(fn () => ConfirmPasswordForSensitiveChanges::deleteExpiredFiles())

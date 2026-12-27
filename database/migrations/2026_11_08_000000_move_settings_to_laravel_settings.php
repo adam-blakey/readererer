@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    private const PROPERTIES = [
+    private const array PROPERTIES = [
         'name', 'logo', 'favicon', 'primary_color', 'assume_attending', 'allow_change_to_unknown', 'repeating_headings',
         'image_max_kilobytes', 'terminology', 'shown_user_fields', 'setup_groups', 'van_drivers', 'single_ensemble',
         'log_emails', 'reminder_hours', 'after_reminders', 'google_login', 'google_client_id', 'google_client_secret',

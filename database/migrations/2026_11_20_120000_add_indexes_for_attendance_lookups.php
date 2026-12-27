@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    private const INDEXES = [
+    private const array INDEXES = [
         'attendances' => [['user_id', 'ensemble_id']],
         'user_ensemble' => [['ensemble_id', 'user_id'], ['user_id']],
         'term_dates' => [['term_id'], ['setup_group_id', 'start_datetime']],

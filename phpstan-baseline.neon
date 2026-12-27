@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Method App\\Enums\\EmailLinkType\:\:user\(\) should return App\\Models\\User\|null but returns Illuminate\\Contracts\\Auth\\CanResetPassword\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Enums/EmailLinkType.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
@@ -335,12 +329,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/VanDriverRota.php
-
-		-
-			message: '#^Parameter \#1 \$database of method App\\Support\\MysqlBackupDumper\:\:writeTables\(\) expects Illuminate\\Database\\Connection, Illuminate\\Database\\ConnectionInterface given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/MysqlBackupDumper.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
