@@ -645,7 +645,8 @@ class PollererImporter
                 'start_datetime' => $this->time((int) $row['datetime']),
                 'end_datetime' => $this->time((int) $row['datetime_end']),
                 'setup_group_id' => $this->setupGroup($row['setup_group']),
-                'deleted_at' => (int) $row['deleted'] ? now() : null,
+                // Earlier than its term, because restoring a hidden term brings back the dates archived with it.
+                'deleted_at' => (int) $row['deleted'] ? now()->subMinute() : null,
             ]);
 
             $featured = (int) $row['is_featured'];
@@ -663,6 +664,11 @@ class PollererImporter
 
             $this->termDates[(int) $row['ID']] = $termDate->id;
             $this->counts['Term dates']++;
+        }
+
+        // The import runs without events, so Term's own archiving of its dates does not run for hidden terms.
+        foreach (Term::onlyTrashed()->get() as $term) {
+            TermDate::where('term_id', $term->id)->update(['deleted_at' => $term->deleted_at]);
         }
     }
 
