@@ -443,6 +443,19 @@ test('with RosterReminderTime on, setup and van driver reminders go out at the s
     Mail::assertSent(AttendanceListMail::class);
 });
 
+test('limiting RosterReminderTime to roles or ensembles does not stop it applying to the reminders', function () {
+    $this->travelTo(Carbon::parse('2026-10-05 12:00'));
+    $termDate = make_term_date_in(48);
+
+    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true, 'roles' => [UserRole::Admin->value], 'ensembles' => [Ensemble::factory()->create()->id]]]]);
+    Feature::flushCache();
+    expect($termDate->rosterRemindersDueAt()->toDateTimeString())->toBe('2026-10-06 19:00:00');
+
+    config(['app.readererer_feature_flags' => [RosterReminderTime::class => ['enabled' => true, 'starts_at' => '2026-10-06T09:00']]]);
+    Feature::flushCache();
+    expect($termDate->rosterRemindersDueAt()->toDateTimeString())->toBe('2026-10-06 12:00:00');
+});
+
 test('with RosterReminderTime on, no setup reminder goes out while reminders are off', function () {
     config(['app.readererer_feature_flags.'.RosterReminderTime::class => ['enabled' => true], 'app.readererer_reminder_minutes' => 0]);
     Feature::flushCache();
