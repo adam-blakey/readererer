@@ -20,7 +20,6 @@ use App\Support\MigrationCopy;
 use App\Support\MysqlBackupDumper;
 use App\Support\SqliteBackupDumper;
 use App\Translation\TerminologyLoader;
-use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -29,7 +28,6 @@ use Illuminate\Contracts\Translation\Loader;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsStarted;
-use Illuminate\Foundation\AliasLoader;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Mail\SentMessage;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -53,9 +51,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $loader = AliasLoader::getInstance();
-        $loader->alias('Debugbar', Debugbar::class);
-
         $this->app->register(FakerServiceProvider::class);
 
         $this->app->bind(DatabaseSettingsRepository::class, TolerantSettingsRepository::class);
