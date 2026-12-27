@@ -37,7 +37,7 @@ beforeEach(function () {
 
 function work_email_queue(): void
 {
-    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 0])->assertSuccessful();
 }
 
 function break_mail_server(): void

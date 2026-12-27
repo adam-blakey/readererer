@@ -105,6 +105,14 @@ function initializeAllThreeStateCheckboxes() {
             }
         }
     });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('.dep-cell.open').forEach((cell) => cell.classList.remove('open'));
+            // Focus alone also keeps the bubble open.
+            document.activeElement.closest('.dep-name')?.blur();
+        }
+    });
 }
 
 window.addEventListener('DOMContentLoaded', (event) => {

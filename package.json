@@ -24,5 +24,8 @@
         "vite-plugin-static-copy": {
             "chokidar": "^4.0.3"
         }
+    },
+    "allowScripts": {
+        "fsevents@2.3.3": true
     }
 }

@@ -68,7 +68,11 @@ test('saving the poll sends dep names only for the cells that changed', function
         return [...new FormData(form).keys()].filter((name) => name.startsWith('dep-')).join();
     })()", "dep-$cell");
 
-    $page->press('Save')->assertSee('Replies saved.');
+    // The bubble also shows on hover, and on the last row it can cover the save button.
+    $page->keys("#dep-$cell", 'Escape')
+        ->hover('.navbar-brand')
+        ->press('Save')
+        ->assertSee('Replies saved.');
 
     expect(Attendance::sole())
         ->user_id->toBe($member->id)
