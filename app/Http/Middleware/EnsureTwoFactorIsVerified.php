@@ -10,6 +10,10 @@ class EnsureTwoFactorIsVerified
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->user() && $request->session()->get('two_factor.pending') && ! $request->user()->hasTwoFactor()) {
+            $request->session()->forget('two_factor.pending');
+        }
+
         if (! $request->user() || ! $request->session()->get('two_factor.pending') || $request->routeIs('two-factor.challenge', 'two-factor.verify', 'logout')) {
             return $next($request);
         }

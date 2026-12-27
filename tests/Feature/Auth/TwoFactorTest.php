@@ -111,6 +111,28 @@ test('an admin can turn off another user\'s two-factor authentication', function
     expect($user->fresh()->hasTwoFactor())->toBeFalse();
 });
 
+test('a member waiting on the challenge is let in once an admin turns off their two-factor authentication', function (string $method, string $route) {
+    $user = make_two_factor_user();
+
+    $this->post('/login', ['username' => $user->username, 'password' => 'password']);
+    $this->get(route('dashboard'))->assertRedirect(route('two-factor.challenge'));
+
+    $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null])->save();
+    auth()->forgetGuards();
+
+    $response = $this->call($method, route($route), ['code' => '123456']);
+    $route === 'dashboard' ? $response->assertOk() : $response->assertRedirect(route('dashboard'));
+    $this->get(route('dashboard'))->assertOk();
+})->with([
+    'opening another page' => ['GET', 'dashboard'],
+    'reloading the challenge' => ['GET', 'two-factor.challenge'],
+    'posting a code' => ['POST', 'two-factor.verify'],
+]);
+
+test('a code is refused, not an error, once two-factor authentication is off', function () {
+    $this->actingAs(make_user())->delete(route('two-factor.destroy'), ['code' => '123456'])->assertSessionHasErrors('code');
+});
+
 test('an authenticator code cannot be used twice', function () {
     $user = make_two_factor_user();
     $code = current_code($user->two_factor_secret);

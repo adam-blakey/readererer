@@ -331,7 +331,7 @@ class User extends Authenticatable
             return false;
         }
 
-        if (preg_match('/^\d{6}$/', $code)) {
+        if ($this->hasTwoFactor() && preg_match('/^\d{6}$/', $code)) {
             $timestep = rescue(fn () => app(Google2FA::class)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_timestep ?? 0), false);
 
             if ($timestep === false) {

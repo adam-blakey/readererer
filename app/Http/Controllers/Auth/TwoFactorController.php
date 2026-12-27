@@ -94,6 +94,10 @@ class TwoFactorController extends Controller
 
     public function verify(Request $request): RedirectResponse
     {
+        if (! $request->session()->get('two_factor.pending')) {
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
+
         $request->validate(['code' => ['required', 'string']]);
 
         if (! $request->user()->verifyTwoFactorCode($request->code)) {
