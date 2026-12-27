@@ -11,6 +11,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
+use App\Services\RosterAlerts;
 use App\Services\VanDriverRota;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,12 +131,12 @@ class TermController extends Controller
         ]);
     }
 
-    public function update(UpdateTermRequest $request, Term $term, VanDriverRota $rota)
+    public function update(UpdateTermRequest $request, Term $term, VanDriverRota $rota, RosterAlerts $alerts)
     {
-        $rota->notifyingChanges(fn () => DB::transaction(function () use ($request, $term) {
+        $alerts->together(fn () => $rota->notifyingChanges(fn () => DB::transaction(function () use ($request, $term) {
             $this->syncTermDates($term, $request->validated('term_dates') ?? []);
             $term->update($request->safe()->only(['name', 'slug', 'location_id', 'hidden']));
-        }));
+        })));
 
         return redirect()->route('terms.show', $term)->with('status', __('Changes saved.'));
     }

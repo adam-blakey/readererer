@@ -45,7 +45,7 @@ function send_roster_email(User ...$recipients): EmailLog
 {
     $termDate = make_term_date();
 
-    return app(EmailDispatcher::class)->send($termDate, collect($recipients), fn () => new RosterChangedMail($termDate, ['The van driver changed.']));
+    return app(EmailDispatcher::class)->send($termDate, collect($recipients), fn () => new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['The van driver changed.']]])));
 }
 
 test('each recipient gets a view online link to a stored copy of their email', function () {
@@ -190,9 +190,9 @@ test('erasing a user deletes their copies and every copy that names them', funct
     $unrelated = make_user();
     $termDate = make_term_date();
     $dispatcher = app(EmailDispatcher::class);
-    $dispatcher->send($termDate, collect([$user]), fn () => new RosterChangedMail($termDate, ['Nothing personal.']));
-    $dispatcher->send($termDate, collect([$other]), fn () => new RosterChangedMail($termDate, ["Ophelia O'Hara now drives the van."]));
-    $dispatcher->send($termDate, collect([$unrelated]), fn () => new RosterChangedMail($termDate, ['Nothing personal.']));
+    $dispatcher->send($termDate, collect([$user]), fn () => new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['Nothing personal.']]])));
+    $dispatcher->send($termDate, collect([$other]), fn () => new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ["Ophelia O'Hara now drives the van."]]])));
+    $dispatcher->send($termDate, collect([$unrelated]), fn () => new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['Nothing personal.']]])));
     $uuids = EmailRecipient::pluck('view_uuid', 'user_id');
 
     $this->actingAs(make_user(UserRole::Admin))->delete(route('users.erase', $user), ['confirm_name' => $user->name])->assertRedirect();

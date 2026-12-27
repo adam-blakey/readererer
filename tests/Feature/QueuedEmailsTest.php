@@ -12,10 +12,12 @@ use App\Mail\VanDriverReminderMail;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
 use App\Models\SetupGroup;
+use App\Models\TermDate;
 use App\Models\User;
 use App\Notifications\EmailChange;
 use App\Services\AttendanceFollowUps;
 use App\Services\EmailDispatcher;
+use App\Services\RosterAlerts;
 use App\Support\SystemChecks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -274,4 +276,25 @@ test('the queue check fails once an email has waited over five minutes', functio
 
     $this->travel(1)->minutes();
     expect($check())->toBeFalse();
+});
+
+test('a roster email about several dates survives the queue', function () {
+    $member = make_user(attributes: ['email' => 'ada@example.com']);
+    $dates = collect([make_term_date(), make_term_date()]);
+    $dates[1]->updateQuietly(['name' => 'Christmas concert']);
+
+    app(RosterAlerts::class)->together(fn () => $dates->each(
+        fn (TermDate $date) => app(RosterAlerts::class)->add($date, collect([$member]), ['The setup group is now Group 2.'])
+    ));
+
+    expect(DB::table('jobs')->count())->toBe(1);
+    work_email_queue();
+
+    $log = EmailLog::latest('id')->first();
+    expect(sent_messages())->toBe(['ada@example.com'])
+        ->and($log->status)->toBe(EmailStatus::Sent);
+    $this->actingAs(make_user(UserRole::Admin))->get(route('emails.show', $log->recipients()->sole()->view_uuid))
+        ->assertSee($dates[0]->full_name)
+        ->assertSee('Christmas concert')
+        ->assertSee('The setup group is now Group 2.');
 });
