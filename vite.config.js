@@ -37,5 +37,4 @@ export default defineConfig({
             ],
         }),
     ],
-    treeShake: false,
 });
