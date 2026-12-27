@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Features\QueuedEmails;
 use App\Models\User;
 use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Password;
@@ -13,8 +14,6 @@ enum EmailLinkType
 {
     case ResetPassword;
     case LoginLink;
-
-    public const MINIMUM_REQUEST_MICROSECONDS = 3_000_000;
 
     public const NOT_SENT = 'The email could not be sent. Please try again later.';
 
@@ -34,7 +33,13 @@ enum EmailLinkType
                     return self::NOT_SENT;
                 }
             }
-        ), self::MINIMUM_REQUEST_MICROSECONDS);
+        ), self::minimumRequestMicroseconds());
+    }
+
+    /** Long enough to hide the token hashing, and the SMTP send too while emails are not queued. */
+    public static function minimumRequestMicroseconds(): int
+    {
+        return QueuedEmails::connection() === 'sync' ? 3_000_000 : 1_000_000;
     }
 
     public function user(string $email, string $token): ?User
