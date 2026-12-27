@@ -247,6 +247,25 @@
 				return row;
 			}
 
+			// All the dates go in one field, which UnpackTermDates unpacks: PHP drops every field after the first 1,000.
+			function packDates({ formData }) {
+				const rows = new Map();
+				Array.from(formData).forEach(([name, value]) => {
+					const [, index, key, part] = name.match(/^term_dates\[(\d+)\]\[(\w+)\](?:\[(\w*)\])?$/) ?? [];
+					if (!index) return;
+					formData.delete(name);
+					if (!rows.has(index)) rows.set(index, {});
+					const row = rows.get(index);
+					if (part === undefined) row[key] = value;
+					else if (part === '') (row[key] ??= []).push(value);
+					else (row[key] ??= {})[part] = value;
+				});
+				formData.set('term_dates', JSON.stringify([...rows.values()]));
+			}
+
+			// Only once submitting, as the unsaved changes check reads the form's own fields.
+			form.addEventListener('submit', () => form.addEventListener('formdata', packDates));
+
 			const labels = JSON.parse(list.dataset.labels);
 
 			function bindRowButtons(row) {

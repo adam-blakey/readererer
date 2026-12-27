@@ -68,11 +68,8 @@ class TermDateNotificationController extends Controller
         }
 
         $recipients = $logs->sum(fn (EmailLog $log) => $log->recipients()->count());
-        $failed = $logs->sum(fn (EmailLog $log) => $log->failedRecipients()->count());
 
-        return $failed === 0
-            ? back()->with('status', trans_choice('Attendance list sent to :count recipient.|Attendance list sent to :count recipients.', $recipients))
-            : back()->with('error', trans_choice('The email could not be sent to :count recipient. See Notifications for the error.|The email could not be sent to :count of :total recipients. See Notifications for the errors.', $failed, ['total' => $recipients]));
+        return $this->emailSent(trans_choice('Attendance list sent to :count recipient.|Attendance list sent to :count recipients.', $recipients), ...$logs);
     }
 
     /** Email a setup reminder to the members and van drivers of the date's setup group. */
@@ -98,7 +95,7 @@ class TermDateNotificationController extends Controller
 
         $log = $this->dispatcher->send($termDate, $recipients, fn () => new SetupReminderMail($termDate, $setupGroup));
 
-        return $this->emailSent($log, trans_choice('Setup reminder sent to :count recipient.|Setup reminder sent to :count recipients.', $recipients->count()));
+        return $this->emailSent(trans_choice('Setup reminder sent to :count recipient.|Setup reminder sent to :count recipients.', $recipients->count()), $log);
     }
 
     /** Email the date's van driver: the one assigned, or inferred from the setup group's rotation. */
@@ -122,6 +119,6 @@ class TermDateNotificationController extends Controller
 
         $log = $this->dispatcher->send($termDate, collect([$driver]), fn () => new VanDriverReminderMail($termDate, $driver));
 
-        return $this->emailSent($log, __('Van driver reminder sent to :name.', ['name' => $driver->name]));
+        return $this->emailSent(__('Van driver reminder sent to :name.', ['name' => $driver->name]), $log);
     }
 }

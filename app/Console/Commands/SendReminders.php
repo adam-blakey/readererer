@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Contracts\EmailSender;
+use App\Enums\EmailStatus;
 use App\Mail\AttendanceListMail;
 use App\Mail\SetupReminderMail;
 use App\Mail\TestReminderMail;
@@ -101,6 +102,7 @@ class SendReminders extends Command
 
             return $dueAt($mailable)->isPast()
                 && ! $attempts->contains->wasDelivered()
+                && ! $attempts->contains('status', EmailStatus::Pending)
                 && $attempts->count() < self::MAX_ATTEMPTS
                 && ! $attempts->contains(fn ($log) => $log->created_at->gt(now()->subMinutes(self::RETRY_MINUTES)));
         };
