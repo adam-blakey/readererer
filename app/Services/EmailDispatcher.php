@@ -63,12 +63,12 @@ class EmailDispatcher
             $viewUuid = (string) Str::uuid();
 
             try {
-                $snapshot = $viewUuid ? $mailableFactory($recipient)->render() : null;
+                $snapshot = $mailableFactory($recipient)->render();
 
-                View::share('viewOnlineUrl', $viewUuid ? route('emails.show', $viewUuid) : null);
+                View::share('viewOnlineUrl', route('emails.show', $viewUuid));
                 $this->sender->send($recipient, $mailableFactory($recipient));
 
-                if ($viewUuid && ! Storage::disk('local')->put(EmailRecipient::snapshotPath($viewUuid), $snapshot)) {
+                if (! Storage::disk('local')->put(EmailRecipient::snapshotPath($viewUuid), $snapshot)) {
                     $viewUuid = null;
                 }
             } catch (Throwable $exception) {
