@@ -49,7 +49,8 @@
 										</div>
 										<div class="mb-3 col-md-6">
 											<label class="form-label required" for="slug">{{ __('Slug') }}</label>
-   								            <input class="form-control" id="slug" name="slug" placeholder="term-slug" required type="text" value="{{ old('slug', $term->slug) }}" data-initial="{{ $term->slug }}">
+   								            <input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" placeholder="term-slug" required type="text" value="{{ old('slug', $term->slug) }}" data-initial="{{ $term->slug }}">
+											<div class="form-hint">{{ __('Used in attendance links, so changing it breaks any link already shared.') }}</div>
 											@error('slug')
 												<x-forms.input-error :messages="$message" />
 											@enderror

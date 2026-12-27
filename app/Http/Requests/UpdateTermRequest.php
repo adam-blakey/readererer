@@ -27,7 +27,7 @@ class UpdateTermRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'slug' => ['required', 'string', 'max:255', Rule::unique('terms', 'slug')->ignore($this->term)],
+            'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/', Rule::unique('terms', 'slug')->ignore($this->term)],
             'location_id' => 'nullable|integer|exists:locations,id',
             'hidden' => 'sometimes|boolean',
 
@@ -81,7 +81,10 @@ class UpdateTermRequest extends FormRequest
 
     public function messages(): array
     {
-        return self::termDateMessages();
+        return [
+            'slug.regex' => __('The slug may only contain lowercase letters, numbers, hyphens and underscores.'),
+            ...self::termDateMessages(),
+        ];
     }
 
     public function attributes(): array

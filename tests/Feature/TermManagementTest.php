@@ -579,6 +579,21 @@ test('the term edit form renders the setup group, van driver and row template', 
         ->assertSee('term-date-row-template', false);
 });
 
+test('a term slug rejects characters that are unsafe in a URL', function () {
+    $term = Term::factory()->create(['slug' => '2025/26']);
+    $error = ['slug' => 'The slug may only contain lowercase letters, numbers, hyphens and underscores.'];
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('terms.store'), ['name' => '2026/27', 'slug' => '2026/27'])
+        ->assertSessionHasErrors($error);
+    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug])
+        ->assertSessionHasErrors($error);
+    expect(Term::where('slug', '2026/27')->exists())->toBeFalse();
+
+    $this->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => '2025-26'])
+        ->assertSessionHasNoErrors();
+});
+
 test('a term cannot be renamed to another term\'s slug but may keep its own', function () {
     Term::factory()->create(['slug' => 'autumn-2026']);
     $term = Term::factory()->create(['slug' => 'spring-2027']);
