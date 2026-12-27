@@ -6,7 +6,6 @@ use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -45,13 +44,13 @@ test('plain values stored before encryption still read', function () {
     expect($user->fresh()->address_post_code)->toBe('LS1 1AA');
 });
 
-test('a value encrypted with another key fails loudly rather than showing ciphertext', function () {
+test('a value encrypted with another key reads as unreadable rather than showing ciphertext', function () {
     $user = make_user();
     $foreign = (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString('secret');
     DB::table('users')->where('id', $user->id)->update(['phone_number' => Encrypted::PREFIX.$foreign]);
 
-    $user->fresh()->phone_number;
-})->throws(DecryptException::class);
+    expect($user->fresh()->phone_number)->toBe('[unreadable]');
+});
 
 test('ciphertext typed into a field reads back as typed instead of being decrypted', function () {
     $secret = Crypt::encryptString('secret');

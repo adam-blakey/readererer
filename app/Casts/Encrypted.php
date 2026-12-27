@@ -2,6 +2,7 @@
 
 namespace App\Casts;
 
+use App\Support\UnreadableDate;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
@@ -34,11 +35,16 @@ class Encrypted implements CastsAttributes
             return null;
         }
 
+        if ($value instanceof UnreadableDate) {
+            return $value->stored;
+        }
+
         $plain = $this->type === 'date' ? Date::parse($value)->format('Y-m-d') : (string) $value;
         $current = $attributes[$key] ?? null;
 
         // Encrypting again gives new ciphertext, so keep the stored value to leave an unchanged attribute clean.
-        if ($current !== null && self::decrypt($current) === $plain && self::isEncrypted($current)) {
+        // A form posts back what it showed, so the unreadable text also leaves the value it stands for in place.
+        if ($current !== null && self::isEncrypted($current) && rescue(fn () => self::decrypt($current), __('[unreadable]'), false) === $plain) {
             return $current;
         }
 
