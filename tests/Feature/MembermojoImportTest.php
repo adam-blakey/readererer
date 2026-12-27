@@ -463,7 +463,7 @@ test('the scheduled download runs at the saved time', function () {
     GeneralSettings::applyToConfig();
     require base_path('routes/console.php');
 
-    $event = collect(app(Schedule::class)->events())->last(fn ($event) => str_contains($event->command, 'membermojo:sync'));
+    $event = collect(app(Schedule::class)->events())->last(fn ($event) => $event->description === 'membermojo:sync');
     expect(app(GeneralSettings::class)->refresh()->membermojo_time)->toBe('18:05')
         ->and($event->expression)->toBe('5 18 * * *');
 });
