@@ -16,6 +16,8 @@ use App\Services\EmailSenders\LogEmailSender;
 use App\Services\EmailSenders\SmtpEmailSender;
 use App\Settings\GeneralSettings;
 use App\Settings\TolerantSettingsRepository;
+use App\Support\MigrationCopy;
+use App\Support\MysqlBackupDumper;
 use App\Support\SqliteBackupDumper;
 use App\Translation\TerminologyLoader;
 use Barryvdh\Debugbar\Facades\Debugbar;
@@ -26,6 +28,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Translation\Loader;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Mail\SentMessage;
@@ -70,6 +73,9 @@ class AppServiceProvider extends ServiceProvider
     {
         GeneralSettings::applyToConfig();
         DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
+        DbDumperFactory::extend('mysql', fn () => new MysqlBackupDumper);
+        DbDumperFactory::extend('mariadb', fn () => new MysqlBackupDumper);
+        Event::listen(MigrationsStarted::class, MigrationCopy::class);
         Password::defaults(fn () => Password::min(12)->uncompromised());
         $this->optimizes(optimize: 'cloudflare:refresh-ips', key: 'cloudflare');
 

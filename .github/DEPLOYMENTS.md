@@ -459,19 +459,31 @@ commit, then stops because there is no `.env` yet.
      If the host stops long-running processes, the agent is down for up to a
      minute at a time and entries sent meanwhile are lost.
 7. **Backups.** Turn them on under **Settings → Backups**. Each backup is a
-   zip in `storage/app/readererer/` holding the database (as a SQLite file
-   under `db-dumps/`), the uploaded images (`public/`) and the sent emails'
+   zip in `storage/app/readererer/` holding the database (under `db-dumps/`, as
+   SQL for MySQL or as a SQLite file), the uploaded images (`public/`) and the sent emails'
    copies (`emails/`), encrypted with AES-256 using the backup password set
    there; keep a copy of it, as the zips cannot be opened without it. A backup on the
    same server does not survive losing the server: to copy them elsewhere,
    add a filesystem disk (for example S3, after `composer require
    league/flysystem-aws-s3-v3`) and list it in `BACKUP_DISKS`, separated by
-   commas. To restore, put the site in maintenance mode, replace
-   `database/database.sqlite` with the zip's database file and
+   commas. To restore, put the site in maintenance mode, put the
+   database back (for MySQL, drop every table in phpMyAdmin and import the zip's
+   `.sql` file, which stops with "already exists" rather than replacing a table
+   that is still there; for SQLite, replace `database/database.sqlite` with the zip's
+   file), replace
    `storage/app/public` and `storage/app/emails` with its `public/` and
    `emails/` folders, then bring it back up.
    `.env` is not in the backup; keep the site's `APP_KEY`, or the Google
    client secret, Membermojo password and backup password must be entered again.
+   Separately from these backups, and whether or not they are on, a deploy with
+   migrations to run first copies the database to
+   `storage/app/before-migrations/`, named by date and time (`.sql` for MySQL,
+   `.sqlite` for SQLite). The newest five are
+   kept, for 14 days at most. If the copy cannot be made, the deploy stops before
+   migrating. To undo a migration, put the site in maintenance mode, put the copy
+   back as above (for SQLite, also delete the old file's `-wal` and `-shm`
+   files), go back to the release before, then bring the site back up; anything
+   saved since is lost.
 
 ### Moving dev or qa to Deployer
 
