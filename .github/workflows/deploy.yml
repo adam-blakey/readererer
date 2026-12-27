@@ -76,6 +76,8 @@ jobs:
       - uses: ramsey/composer-install@v4
         with:
           composer-options: --no-scripts
+      - run: cp .env.example .env
+      - run: php artisan key:generate
       - run: composer analyse -- --no-progress
 
   deploy_dev:
