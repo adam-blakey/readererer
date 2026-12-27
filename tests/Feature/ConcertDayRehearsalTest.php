@@ -3,8 +3,9 @@
 use App\Enums\UserRole;
 use App\Models\Term;
 use App\Models\TermDate;
+use Illuminate\Testing\TestResponse;
 
-function save_concert_day_times(Term $term, int $dateId, array $times)
+function save_concert_day_times(Term $term, int $dateId, array $times): TestResponse
 {
     return test()->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), [
         'name' => $term->name,

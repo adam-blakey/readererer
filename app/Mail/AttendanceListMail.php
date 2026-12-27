@@ -23,7 +23,7 @@ class AttendanceListMail extends Mailable
     public function __construct(public TermDate $termDate, public Ensemble $ensemble, public ?User $recipient = null) {}
 
     /** Rendering for a preview, snapshot or log needs only the body, so it skips building the seating plan PDFs. */
-    public function render()
+    public function render(): string
     {
         $this->rendering = true;
 

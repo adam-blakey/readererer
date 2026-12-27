@@ -19,8 +19,8 @@ trait Searchable
             $query->where(function (Builder $query) use ($word, $columns) {
                 foreach ($columns ?? $this->searchable as $column) {
                     str_contains($column, '.')
-                        ? $query->orWhereRelation(Str::beforeLast($column, '.'), fn (Builder $query) => $query->whereLike(Str::afterLast($column, '.'), "%{$word}%"))
-                        : $query->orWhereLike($query->qualifyColumn($column), "%{$word}%");
+                        ? $query->orWhereRelation(Str::beforeLast($column, '.'), fn (Builder $query) => $query->whereLike(Str::afterLast($column, '.'), "%$word%"))
+                        : $query->orWhereLike($query->qualifyColumn($column), "%$word%");
                 }
             });
         }

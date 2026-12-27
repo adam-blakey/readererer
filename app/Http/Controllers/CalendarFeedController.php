@@ -74,7 +74,7 @@ class CalendarFeedController extends Controller
     private function events(TermDate $termDate, Ensemble $ensemble, Closure $summary): array
     {
         $title = $termDate->custom_name ?? ($termDate->is_concert ? $termDate->concert_label : $termDate->rehearsal_type_label);
-        $uid = "term-date-{$termDate->id}-ensemble-{$ensemble->id}";
+        $uid = "term-date-$termDate->id-ensemble-$ensemble->id";
         $location = $termDate->inferred_location;
         $details = [
             'description' => $this->description($termDate, $ensemble),

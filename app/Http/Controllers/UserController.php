@@ -45,7 +45,7 @@ class UserController extends Controller
         $this->authorizeResource(User::class);
     }
 
-    public function index()
+    public function index(): View
     {
         $query = User::withoutSharedLogins();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -281,7 +281,7 @@ class UserController extends Controller
         return to_route('users.show', $user)->with('status', __('Your email address is now :email.', ['email' => $user->email]));
     }
 
-    public function show(User $user)
+    public function show(User $user): View
     {
         abort_if($user->trashed() && ! request()->boolean('with_trashed'), 404);
 
@@ -301,7 +301,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function destroy(User $user, VanDriverRota $rota)
+    public function destroy(User $user, VanDriverRota $rota): RedirectResponse
     {
         $rota->notifyingChanges(fn () => $user->archive());
         Log::notice('User deleted', ['user_id' => $user->id]);
@@ -309,7 +309,7 @@ class UserController extends Controller
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(User $user, VanDriverRota $rota)
+    public function restore(User $user, VanDriverRota $rota): RedirectResponse
     {
         $rota->notifyingChanges(fn () => DB::transaction(fn () => $user->unarchive()));
         Log::notice('User restored', ['user_id' => $user->id]);

@@ -11,7 +11,7 @@ class SetupGroupSeeder extends Seeder
     {
         $colors = ['purple', 'yellow', 'azure', 'teal'];
         for ($i = 1; $i <= 4; $i++) {
-            $setupGroup = SetupGroup::factory()->create([
+            SetupGroup::factory()->create([
                 'name' => 'Setup group '.$i,
                 'week' => $i,
                 'color' => $colors[$i - 1],

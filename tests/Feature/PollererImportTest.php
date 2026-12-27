@@ -44,7 +44,7 @@ function pollererer_export(?callable $change = null): array
 
 function import_pollererer(?callable $change = null, ?User $admin = null): array
 {
-    return (new PollererImporter(pollererer_export($change), $admin ?? make_user(UserRole::Admin)))->import();
+    return new PollererImporter(pollererer_export($change), $admin ?? make_user(UserRole::Admin))->import();
 }
 
 function pollererer_upload(?callable $change = null): UploadedFile
@@ -417,10 +417,10 @@ test('a failed image download keeps the address and warns', function () {
 test('images on internal addresses are not requested', function (string $host, ?string $resolvesTo) {
     PollererImporter::$hostResolver = fn () => [$resolvesTo];
 
-    $report = import_pollererer(fn (&$export) => $export['tables']['ensembles'][0]['image'] = "http://{$host}/band.png");
+    $report = import_pollererer(fn (&$export) => $export['tables']['ensembles'][0]['image'] = "http://$host/band.png");
 
     Http::assertNothingSent();
-    expect($report['warnings'])->toContain("The image for Concert Band could not be downloaded from http://{$host}/band.png, so it links to that address instead.");
+    expect($report['warnings'])->toContain("The image for Concert Band could not be downloaded from http://$host/band.png, so it links to that address instead.");
 })->with([
     'loopback' => ['127.0.0.1', null],
     'metadata' => ['169.254.169.254', null],
@@ -567,13 +567,13 @@ test('a site with existing data is refused', function () {
 test('the daylight saving check warns when rehearsal times shift in summer', function () {
     config(['app.timezone' => 'UTC']);
 
-    $report = (new PollererImporter(pollererer_export(), make_user(UserRole::Admin)))->preview();
+    $report = new PollererImporter(pollererer_export(), make_user(UserRole::Admin))->preview();
 
     expect($report['timezone_warning'])->toBe('Rehearsals mostly start at 19:00 in winter but 18:00 in summer. The site\'s timezone (UTC) probably doesn\'t match Pollererer\'s (Europe/London). Check APP_TIMEZONE before importing.');
 });
 
 test('the daylight saving check stays quiet when the timezones match', function () {
-    $report = (new PollererImporter(pollererer_export(), make_user(UserRole::Admin)))->preview();
+    $report = new PollererImporter(pollererer_export(), make_user(UserRole::Admin))->preview();
 
     expect($report['timezone_warning'])->toBeNull();
 });

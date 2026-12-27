@@ -19,7 +19,7 @@ class UpdateUserRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, ValidationRule|array<mixed>|string> */
+    /** @return array<string, ValidationRule|array|string> */
     public function rules(): array
     {
         $rules = [

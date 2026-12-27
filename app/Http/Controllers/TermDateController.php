@@ -6,10 +6,11 @@ use App\Models\Attendance;
 use App\Models\Ensemble;
 use App\Models\TermDate;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
 class TermDateController extends Controller
 {
-    public function show(TermDate $termDate)
+    public function show(TermDate $termDate): View
     {
         $termDate->load(['term', 'concert_ensembles', 'excluded_ensembles', 'dress_code', 'setup_group.members', 'setup_group.van_drivers', 'email_logs.recipients']);
         $show_attendance = Gate::allows('viewAny', TermDate::class);

@@ -47,7 +47,7 @@ class EmailLog extends Model
         'status' => EmailStatus::class,
     ];
 
-    public const TYPE_LABELS = [
+    public const array TYPE_LABELS = [
         AttendanceListMail::class => 'Attendance list',
         AttendanceChangedMail::class => 'Attendance changed',
         SetupReminderMail::class => 'Setup-group reminder',

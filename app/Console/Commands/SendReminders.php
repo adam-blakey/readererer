@@ -24,13 +24,13 @@ use Throwable;
 
 class SendReminders extends Command
 {
-    public const TEST_REMINDER = 'test_reminder';
+    public const string TEST_REMINDER = 'test_reminder';
 
-    public const TEST_REMINDER_RESULT = 'test_reminder_result';
+    public const string TEST_REMINDER_RESULT = 'test_reminder_result';
 
-    private const MAX_ATTEMPTS = 3;
+    private const int MAX_ATTEMPTS = 3;
 
-    private const RETRY_MINUTES = 15;
+    private const int RETRY_MINUTES = 15;
 
     protected $signature = 'reminders:send';
 

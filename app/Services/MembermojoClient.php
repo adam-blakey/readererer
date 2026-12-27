@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Log;
  */
 class MembermojoClient
 {
-    public const BASE_URL = 'https://membermojo.co.uk';
+    public const string BASE_URL = 'https://membermojo.co.uk';
 
-    public function __construct(private GeneralSettings $settings) {}
+    public function __construct(private readonly GeneralSettings $settings) {}
 
     public static function configured(): bool
     {

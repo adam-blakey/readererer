@@ -14,7 +14,7 @@ class SetupGroupPolicy
         return config('app.readererer_setup_groups') ? null : false;
     }
 
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -23,7 +23,7 @@ class SetupGroupPolicy
         return Response::deny();
     }
 
-    public function view(User $user, SetupGroup $setupGroup)
+    public function view(User $user, SetupGroup $setupGroup): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -32,7 +32,7 @@ class SetupGroupPolicy
         return Response::deny();
     }
 
-    public function create(User $user)
+    public function create(User $user): Response
     {
         if ($user->can('manage.records')) {
             return Response::allow();
@@ -41,7 +41,7 @@ class SetupGroupPolicy
         return Response::deny();
     }
 
-    public function update(User $user, SetupGroup $setupGroup)
+    public function update(User $user, SetupGroup $setupGroup): Response
     {
         if ($user->can('manage.records')) {
             return Response::allow();
@@ -50,7 +50,7 @@ class SetupGroupPolicy
         return Response::deny();
     }
 
-    public function delete(User $user, SetupGroup $setupGroup)
+    public function delete(User $user, SetupGroup $setupGroup): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();
@@ -59,7 +59,7 @@ class SetupGroupPolicy
         return Response::deny();
     }
 
-    public function restore(User $user, SetupGroup $setupGroup)
+    public function restore(User $user, SetupGroup $setupGroup): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();

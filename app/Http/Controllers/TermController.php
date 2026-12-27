@@ -13,6 +13,7 @@ use App\Models\TermDate;
 use App\Models\User;
 use App\Services\RosterAlerts;
 use App\Services\VanDriverRota;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -27,7 +28,7 @@ class TermController extends Controller
         $this->authorizeResource(Term::class);
     }
 
-    public function index()
+    public function index(): View
     {
         $query = Term::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -96,7 +97,7 @@ class TermController extends Controller
         return redirect()->route('terms.show', $term)->with('status', __('Record created.'));
     }
 
-    public function show(Term $term)
+    public function show(Term $term): View
     {
         $term->load('location', 'term_dates.concert_ensembles', 'term_dates.excluded_ensembles', 'term_dates.location', 'term_dates.van_driver', 'term_dates.setup_group.van_drivers');
 
@@ -106,7 +107,7 @@ class TermController extends Controller
         ]);
     }
 
-    public function edit(Term $term)
+    public function edit(Term $term): View
     {
         $term->load('term_dates.concert_ensembles', 'term_dates.excluded_ensembles');
         // A hidden ensemble a date already plays in or leaves out stays selectable, so saving the form keeps it.
@@ -131,7 +132,7 @@ class TermController extends Controller
         ]);
     }
 
-    public function update(UpdateTermRequest $request, Term $term, VanDriverRota $rota, RosterAlerts $alerts)
+    public function update(UpdateTermRequest $request, Term $term, VanDriverRota $rota, RosterAlerts $alerts): RedirectResponse
     {
         $alerts->together(fn () => $rota->notifyingChanges(fn () => DB::transaction(function () use ($request, $term) {
             $this->syncTermDates($term, $request->validated('term_dates') ?? []);
@@ -141,14 +142,14 @@ class TermController extends Controller
         return redirect()->route('terms.show', $term)->with('status', __('Changes saved.'));
     }
 
-    public function destroy(Term $term, VanDriverRota $rota)
+    public function destroy(Term $term, VanDriverRota $rota): RedirectResponse
     {
         $rota->notifyingChanges(fn () => DB::transaction(fn () => $term->delete()));
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(Term $term, VanDriverRota $rota)
+    public function restore(Term $term, VanDriverRota $rota): RedirectResponse
     {
         $rota->notifyingChanges(fn () => DB::transaction(fn () => $term->restore()));
 
@@ -156,7 +157,7 @@ class TermController extends Controller
     }
 
     /** Every live location, plus any archived one a date still uses so saving the form keeps it. */
-    private function locationOptions(Term $term)
+    private function locationOptions(Term $term): Collection
     {
         return Location::withTrashed()
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $term->term_dates->pluck('location_id')->push($term->location_id)->filter()))
@@ -164,7 +165,7 @@ class TermController extends Controller
             ->get();
     }
 
-    private function dressCodeOptions(Term $term)
+    private function dressCodeOptions(Term $term): Collection
     {
         return DressCode::withTrashed()
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $term->term_dates->pluck('dress_code_id')->filter()))

@@ -3,14 +3,19 @@ description: Deploys with Deployer when the site has been moved to the release l
 
 inputs:
   domain:
+    description: The site's domain.
     required: true
   ssh-host:
+    description: The server's hostname.
     required: true
   ssh-port:
+    description: The server's SSH port.
     required: true
   ssh-user:
+    description: The SSH username.
     required: true
   ssh-private-key:
+    description: The private key to log in with.
     required: true
   git-key:
     description: Name of the key in the server's ~/.ssh that can fetch the repository. Only used by sites not yet moved to Deployer.

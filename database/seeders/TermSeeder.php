@@ -8,12 +8,13 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use Carbon\CarbonInterface;
 use Faker\Factory;
+use Faker\Generator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 class TermSeeder extends Seeder
 {
-    protected $faker;
+    protected Generator $faker;
 
     public function __construct()
     {

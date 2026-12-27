@@ -19,7 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY . .
+# Only the runtime stage has gd.
 RUN composer install \
+        --ignore-platform-req=ext-gd \
         --no-dev \
         --no-interaction \
         --prefer-dist \

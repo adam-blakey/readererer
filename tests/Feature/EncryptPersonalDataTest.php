@@ -46,7 +46,7 @@ test('plain values stored before encryption still read', function () {
 
 test('a value encrypted with another key reads as unreadable rather than showing ciphertext', function () {
     $user = make_user();
-    $foreign = (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString('secret');
+    $foreign = new Encrypter(random_bytes(32), 'AES-256-CBC')->encryptString('secret');
     DB::table('users')->where('id', $user->id)->update(['phone_number' => Encrypted::PREFIX.$foreign]);
 
     expect($user->fresh()->phone_number)->toBe('[unreadable]');
@@ -68,7 +68,7 @@ test('the command encrypts data stored as plain text and leaves encrypted data a
     DB::table('users')->where('id', $user->id)->update(['phone_number' => '07700 900123']);
     DB::table('attendances')->where('id', $attendance->id)->update(['dep_name' => 'Sam Dep']);
     $other = make_user();
-    $foreign = Encrypted::PREFIX.(new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString('secret');
+    $foreign = Encrypted::PREFIX.new Encrypter(random_bytes(32), 'AES-256-CBC')->encryptString('secret');
     DB::table('users')->where('id', $other->id)->update(['phone_number' => $foreign]);
 
     $this->artisan('data:encrypt')->expectsOutputToContain('Converted 2 rows')->assertSuccessful();

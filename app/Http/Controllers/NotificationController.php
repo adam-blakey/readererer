@@ -6,10 +6,11 @@ use App\Models\EmailLog;
 use App\Models\User;
 use App\Services\EmailDispatcher;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $logs = EmailLog::with(['recipients', 'termDate'])
             ->search(request('search'))

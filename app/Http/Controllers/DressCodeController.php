@@ -14,7 +14,7 @@ class DressCodeController extends Controller
         $this->authorizeResource(DressCode::class, 'dressCode');
     }
 
-    public function index()
+    public function index(): View
     {
         $query = DressCode::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -49,7 +49,7 @@ class DressCodeController extends Controller
         return to_route('dresscodes.show', $dress_code)->with('status', __('Record created.'));
     }
 
-    public function show(DressCode $dressCode)
+    public function show(DressCode $dressCode): View
     {
         return view('auto-entities.show', [
             'entity' => $dressCode,
@@ -79,14 +79,14 @@ class DressCodeController extends Controller
         return to_route('dresscodes.show', $dressCode)->with('status', __('Changes saved.'));
     }
 
-    public function destroy(DressCode $dressCode)
+    public function destroy(DressCode $dressCode): RedirectResponse
     {
         $dressCode->delete();
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(DressCode $dressCode)
+    public function restore(DressCode $dressCode): RedirectResponse
     {
         $dressCode->restore();
 

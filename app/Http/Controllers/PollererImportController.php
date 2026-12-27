@@ -3,15 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Services\PollererImporter;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Throwable;
 
 class PollererImportController extends Controller
 {
-    public function create(Request $request)
+    public function create(Request $request): View
     {
         return view('settings.import', [
             'page_name' => __('Import from Pollererer'),
@@ -21,7 +23,7 @@ class PollererImportController extends Controller
         ]);
     }
 
-    public function preview(Request $request)
+    public function preview(Request $request): RedirectResponse
     {
         $request->validate(['export' => ['required', 'file']]);
         $this->ensureSiteIsEmpty();
@@ -29,14 +31,14 @@ class PollererImportController extends Controller
         $export = PollererImporter::parse($request->file('export')->get());
 
         $this->forgetPendingImport($request);
-        $report = (new PollererImporter($export, $request->user()))->preview();
+        $report = new PollererImporter($export, $request->user())->preview();
         $path = $request->file('export')->store('imports', 'local');
         $request->session()->put('pollererer_import', ['path' => $path, 'report' => $report]);
 
         return redirect()->route('settings.import');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $pending = $request->session()->get('pollererer_import');
 
@@ -52,7 +54,7 @@ class PollererImportController extends Controller
 
         try {
             $export = PollererImporter::parse(Storage::disk('local')->get($pending['path']));
-            $summary = (new PollererImporter($export, $request->user(), $request->boolean('keep_clock_times')))->import();
+            $summary = new PollererImporter($export, $request->user(), $request->boolean('keep_clock_times'))->import();
             Log::info('Pollererer import finished', ['counts' => $summary['counts'], 'warnings' => count($summary['warnings'])]);
         } catch (Throwable $e) {
             Log::error('Pollererer import failed', ['exception' => $e::class]);

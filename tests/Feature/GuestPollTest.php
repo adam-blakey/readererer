@@ -46,7 +46,7 @@ test('guests still cannot open polls of ensembles they do not play in', function
 
     $this->actingAs($guest)->get($this->url)->assertForbidden();
     $this->actingAs($guest)
-        ->post($this->storeUrl, ["status-t{$this->termDate->id}m{$guest->id}" => AttendanceStatus::Attending->value])
+        ->post($this->storeUrl, ["status-t{$this->termDate->id}m$guest->id" => AttendanceStatus::Attending->value])
         ->assertForbidden();
 })->with([
     'not in the ensemble' => [false],

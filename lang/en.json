@@ -71,7 +71,7 @@
     "Allow sending a dep": "Allow sending a dep",
     "An acronym, for example": "An acronym, for example",
     "An ensemble with this name already exists.": "An ensemble with this name already exists.",
-    "An internal server error has occured. This is our fault, not yours.": "An internal server error has occured. This is our fault, not yours.",
+    "An internal server error has occurred. This is our fault, not yours.": "An internal server error has occurred. This is our fault, not yours.",
     "Analytics": "Analytics",
     "Analytics is on but no Nightwatch token is set, so no metrics are being sent.": "Analytics is on but no Nightwatch token is set, so no metrics are being sent.",
     "and": "and",

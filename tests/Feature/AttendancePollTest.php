@@ -44,7 +44,7 @@ test('the poll of a term with no dates opens', function () {
 
     $this->actingAs($member)->get(route('dashboard'))->assertOk()->assertSee($url);
     $this->get($url)->assertOk()->assertSee($member->name);
-    $this->get("{$url}?member={$member->id}")->assertOk();
+    $this->get("$url?member=$member->id")->assertOk();
 });
 
 test('submitting the poll records attendance for each member and term date', function () {
@@ -63,7 +63,7 @@ test('submitting the poll records attendance for each member and term date', fun
 
     $response = $this->actingAs($admin)->post(
         route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]),
-        ["status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Attending->value]
+        ["status-t{$termDate->id}m$member->id" => AttendanceStatus::Attending->value]
     );
 
     $response->assertRedirect(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]));
@@ -95,8 +95,8 @@ test('a poll submission can update several members at once', function () {
     $this->actingAs(make_user(UserRole::Admin))->post(
         route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]),
         [
-            "status-t{$termDate->id}m{$memberOne->id}" => AttendanceStatus::Attending->value,
-            "status-t{$termDate->id}m{$memberTwo->id}" => AttendanceStatus::NotAttending->value,
+            "status-t{$termDate->id}m$memberOne->id" => AttendanceStatus::Attending->value,
+            "status-t{$termDate->id}m$memberTwo->id" => AttendanceStatus::NotAttending->value,
         ]
     );
 
@@ -145,8 +145,8 @@ test('repeated poll submissions append new attendance records rather than replac
     $url = route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]);
     $admin = make_user(UserRole::Admin);
 
-    $this->actingAs($admin)->post($url, ["status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Attending->value]);
-    $this->actingAs($admin)->post($url, ["status-t{$termDate->id}m{$member->id}" => AttendanceStatus::NotAttending->value]);
+    $this->actingAs($admin)->post($url, ["status-t{$termDate->id}m$member->id" => AttendanceStatus::Attending->value]);
+    $this->actingAs($admin)->post($url, ["status-t{$termDate->id}m$member->id" => AttendanceStatus::NotAttending->value]);
 
     // Attendance history is append-only; the latest record wins when totals are computed.
     expect(Attendance::where('user_id', $member->id)->count())->toBe(2);
@@ -181,10 +181,10 @@ test('a poll submission ignores members, dates and statuses that do not belong t
     $this->actingAs(make_user(UserRole::Admin))->post(
         route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]),
         [
-            "status-t{$rehearsal->id}m{$outsider->id}" => AttendanceStatus::Attending->value,
-            "status-t{$otherTermDate->id}m{$member->id}" => AttendanceStatus::Attending->value,
-            "status-t{$otherConcert->id}m{$member->id}" => AttendanceStatus::Attending->value,
-            "status-t{$rehearsal->id}m{$member->id}" => 7,
+            "status-t{$rehearsal->id}m$outsider->id" => AttendanceStatus::Attending->value,
+            "status-t{$otherTermDate->id}m$member->id" => AttendanceStatus::Attending->value,
+            "status-t{$otherConcert->id}m$member->id" => AttendanceStatus::Attending->value,
+            "status-t{$rehearsal->id}m$member->id" => 7,
             'unexpected' => 'value',
         ]
     )->assertRedirect();
@@ -321,7 +321,7 @@ test('a member can switch the poll to show only their own dates, and it stays sw
 
     $this->actingAs($member)->get($url)
         ->assertSee(__('Only show me'))
-        ->assertSee("status-t{$termDate->id}m{$other->id}", false);
+        ->assertSee("status-t{$termDate->id}m$other->id", false);
 
     $this->actingAs($member)->from($url)
         ->put(route('attendance.poll.view'), ['own' => '1'])
@@ -330,8 +330,8 @@ test('a member can switch the poll to show only their own dates, and it stays sw
     expect($member->fresh()->setting('poll_own_view'))->toBeTrue();
 
     $this->actingAs($member->fresh())->get($url)
-        ->assertSee("status-t{$termDate->id}m{$member->id}", false)
-        ->assertDontSee("status-t{$termDate->id}m{$other->id}", false);
+        ->assertSee("status-t{$termDate->id}m$member->id", false)
+        ->assertDontSee("status-t{$termDate->id}m$other->id", false);
 
     $this->actingAs($member)->from($url)->put(route('attendance.poll.view'), ['own' => '0']);
 
@@ -437,8 +437,8 @@ test('with depping on, a member can send a dep and name them', function () {
     join_ensemble($member, $ensemble);
 
     $this->actingAs($member)->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), [
-        "status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Depping->value,
-        "dep-t{$termDate->id}m{$member->id}" => 'Jane Dep',
+        "status-t{$termDate->id}m$member->id" => AttendanceStatus::Depping->value,
+        "dep-t{$termDate->id}m$member->id" => 'Jane Dep',
     ])->assertRedirect();
 
     expect(Attendance::sole())
@@ -452,8 +452,8 @@ test('with depping on, a member can send a dep and name them', function () {
         ->assertSee('value="Jane Dep"', false);
 
     $this->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), [
-        "status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Attending->value,
-        "dep-t{$termDate->id}m{$member->id}" => 'Jane Dep',
+        "status-t{$termDate->id}m$member->id" => AttendanceStatus::Attending->value,
+        "dep-t{$termDate->id}m$member->id" => 'Jane Dep',
     ]);
 
     expect(Attendance::latest('id')->first()->dep_name)->toBeNull();
@@ -473,7 +473,7 @@ test('with depping off, a dep reply is ignored and earlier deps show as attendin
     join_ensemble($member, $ensemble);
 
     $this->actingAs($member)->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), [
-        "status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Depping->value,
+        "status-t{$termDate->id}m$member->id" => AttendanceStatus::Depping->value,
     ])->assertRedirect();
 
     expect(Attendance::count())->toBe(0);
@@ -502,8 +502,8 @@ test('a dep reply can leave out the dep\'s name', function (?string $name) {
     join_ensemble($member, $ensemble);
 
     $this->actingAs($member)->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), array_filter([
-        "status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Depping->value,
-        "dep-t{$termDate->id}m{$member->id}" => $name,
+        "status-t{$termDate->id}m$member->id" => AttendanceStatus::Depping->value,
+        "dep-t{$termDate->id}m$member->id" => $name,
     ], fn ($value) => $value !== null))
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -579,8 +579,8 @@ test('replies to dates that have started are closed to members', function () {
     join_ensemble($member, $ensemble);
     $store = route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]);
     $replies = [
-        "status-t{$past->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
-        "status-t{$future->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
+        "status-t{$past->id}m$member->id" => AttendanceStatus::NotAttending->value,
+        "status-t{$future->id}m$member->id" => AttendanceStatus::NotAttending->value,
     ];
 
     $this->actingAs($member)->post($store, $replies);
@@ -597,8 +597,8 @@ test('admins can no longer change replies to dates that have started', function 
     join_ensemble($member, $ensemble);
 
     $this->actingAs(make_user(UserRole::Admin))->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]), [
-        "status-t{$past->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
-        "status-t{$future->id}m{$member->id}" => AttendanceStatus::NotAttending->value,
+        "status-t{$past->id}m$member->id" => AttendanceStatus::NotAttending->value,
+        "status-t{$future->id}m$member->id" => AttendanceStatus::NotAttending->value,
     ]);
 
     expect(Attendance::where('term_date_id', $past->id)->exists())->toBeFalse()
@@ -671,16 +671,16 @@ test('clicking a member\'s name shows only their dates, and an unknown member fa
 
     $this->actingAs($login)->get($url(['member' => $second->id]))
         ->assertSee(__('Showing only :name.', ['name' => $second->name]))
-        ->assertSee("data-poll-member=\"{$second->id}\"", false)
-        ->assertSee("status-t{$termDate->id}m{$second->id}", false)
-        ->assertDontSee("status-t{$termDate->id}m{$first->id}", false);
+        ->assertSee("data-poll-member=\"$second->id\"", false)
+        ->assertSee("status-t{$termDate->id}m$second->id", false)
+        ->assertDontSee("status-t{$termDate->id}m$first->id", false);
 
     $second->delete();
 
     $this->actingAs($login)->get($url(['member' => $second->id]))
         ->assertDontSee(__('Showing only :name.', ['name' => $second->name]))
         ->assertSee('data-poll-member=""', false)
-        ->assertSee("status-t{$termDate->id}m{$first->id}", false);
+        ->assertSee("status-t{$termDate->id}m$first->id", false);
 });
 
 test('a date links to its poll and term form by its anchor, which the poll marks', function () {
@@ -695,14 +695,14 @@ test('a date links to its poll and term form by its anchor, which the poll marks
     $admin = make_user(UserRole::Admin);
 
     $this->actingAs($admin)->get(route('term-dates.show', $termDate))
-        ->assertSee(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term])."#date-{$termDate->id}", false)
-        ->assertSee(route('terms.edit', $term)."#date-{$termDate->id}", false);
+        ->assertSee(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term])."#date-$termDate->id", false)
+        ->assertSee(route('terms.edit', $term)."#date-$termDate->id", false);
 
     $this->actingAs($admin)->get(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]))
-        ->assertSee("data-term-date=\"{$termDate->id}\"", false);
+        ->assertSee("data-term-date=\"$termDate->id\"", false);
 
     $this->actingAs($admin)->get(route('terms.edit', $term))
-        ->assertSee("id=\"date-{$termDate->id}\"", false);
+        ->assertSee("id=\"date-$termDate->id\"", false);
 });
 
 test('a reply back to unknown is ignored when changing to unknown is not allowed', function () {
@@ -717,7 +717,7 @@ test('a reply back to unknown is ignored when changing to unknown is not allowed
     join_ensemble($member, $ensemble);
     $admin = make_user(UserRole::Admin);
     $url = route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]);
-    $key = "status-t{$termDate->id}m{$member->id}";
+    $key = "status-t{$termDate->id}m$member->id";
 
     config(['app.readererer_allow_change_to_unknown' => false]);
     $this->actingAs($admin)->post($url, [$key => AttendanceStatus::Attending->value]);

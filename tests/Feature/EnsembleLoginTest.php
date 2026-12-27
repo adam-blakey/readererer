@@ -101,7 +101,7 @@ test('creating an ensemble creates its shared login', function () {
 
 test('a Pollererer import does not add shared logins beside the imported ones', function () {
     $export = json_decode(file_get_contents(base_path('tests/Fixtures/pollererer-export.json')), true);
-    (new PollererImporter($export, make_user(UserRole::Admin)))->import();
+    new PollererImporter($export, make_user(UserRole::Admin))->import();
 
     expect(User::where('role', UserRole::Ensemble)->count())->toBe(1)
         ->and(Ensemble::where('slug', 'concert-band')->firstOrFail()->sharedLogins->pluck('username')->all())->toBe(['concertband'])

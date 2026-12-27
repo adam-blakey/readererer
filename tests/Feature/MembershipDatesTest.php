@@ -162,7 +162,7 @@ test('a date\'s pages and email list who was a member that day', function () {
     $this->post(route('attendance.register.store', [$this->ensemble, $date]), ['status' => [$this->user->id => RegisterStatus::Present->value]]);
     expect(RegisterEntry::sole()->user_id)->toBe($this->user->id);
 
-    (new AttendanceListMail($date, $this->ensemble))->assertSeeInHtml('Clarinda')->assertDontSeeInHtml('Newt');
+    new AttendanceListMail($date, $this->ensemble)->assertSeeInHtml('Clarinda')->assertDontSeeInHtml('Newt');
     expect($this->ensemble->membersOn($date)->pluck('users.id')->all())->toBe([$this->user->id]);
 });
 
@@ -172,7 +172,7 @@ test('a future member\'s dashboard and calendar start with their membership', fu
     $first = rehearsal_on(Term::factory()->create(['name' => 'Autumn']), '2026-07-02');
 
     $feed = $this->get(calendar_feed_url($this->user))->assertOk()->getContent();
-    expect($feed)->toContain("term-date-{$first->id}-")->and(substr_count($feed, 'BEGIN:VEVENT'))->toBe(1);
+    expect($feed)->toContain("term-date-$first->id-")->and(substr_count($feed, 'BEGIN:VEVENT'))->toBe(1);
 
     $response = $this->actingAs($this->user)->get(route('dashboard'))->assertOk();
     expect($response->viewData('nextRehearsal')->id)->toBe($first->id);
@@ -245,7 +245,7 @@ test('archiving Membermojo leavers ends their memberships', function () {
     $membership = ($this->period)('2020-01-01', null);
     $this->user->forceFill(['membermojo_id' => 7])->save();
 
-    (new MembermojoImporter([], archiveLeavers: true))->import();
+    new MembermojoImporter([], archiveLeavers: true)->import();
 
     expect($this->user->fresh()->trashed())->toBeTrue()
         ->and($membership->fresh()->ends_on->toDateString())->toBe('2026-06-15');

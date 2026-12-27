@@ -8,11 +8,11 @@ use Throwable;
 
 class NightwatchFailure
 {
-    public const CACHE_KEY = 'nightwatch.last_failure';
+    public const string CACHE_KEY = 'nightwatch.last_failure';
 
-    public const THROTTLE_MINUTES = 5;
+    public const int THROTTLE_MINUTES = 5;
 
-    public const SHOW_MINUTES = 15;
+    public const int SHOW_MINUTES = 15;
 
     public static function note(Throwable $e): void
     {

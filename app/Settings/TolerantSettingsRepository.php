@@ -48,7 +48,7 @@ class TolerantSettingsRepository extends DatabaseSettingsRepository
             }
 
             // Assigning it applies the property's type, as loading the settings will.
-            (new ReflectionClass(GeneralSettings::class))->newInstanceWithoutConstructor()->{$name} = $value;
+            new ReflectionClass(GeneralSettings::class)->newInstanceWithoutConstructor()->{$name} = $value;
 
             return true;
         } catch (Throwable) {

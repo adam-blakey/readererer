@@ -15,7 +15,6 @@ test('every named GET page has a breadcrumb trail', function () {
         'password.request',
         'password.reset',
         'password.confirm',
-        'verification.notice',
         'verification.verify',
         'users.email.confirm',
         'ensembles.seating-plan.download',

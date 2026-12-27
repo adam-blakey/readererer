@@ -15,7 +15,7 @@ class LocationController extends Controller
         $this->authorizeResource(Location::class);
     }
 
-    public function index()
+    public function index(): View
     {
         $query = Location::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -59,7 +59,7 @@ class LocationController extends Controller
         return to_route('locations.show', $location)->with('status', __('Record created.'));
     }
 
-    public function show(Location $location)
+    public function show(Location $location): View
     {
         return view('auto-entities.show', [
             'entity' => $location,
@@ -99,14 +99,14 @@ class LocationController extends Controller
         return to_route('locations.show', $location)->with('status', __('Changes saved.'));
     }
 
-    public function destroy(Location $location)
+    public function destroy(Location $location): RedirectResponse
     {
         $location->delete();
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(Location $location)
+    public function restore(Location $location): RedirectResponse
     {
         $location->restore();
 

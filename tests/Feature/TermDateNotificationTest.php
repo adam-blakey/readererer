@@ -230,7 +230,7 @@ test('the attendance list email renders', function () {
 
     $termDate = make_notification_term_date([], $ensemble);
 
-    $html = (new AttendanceListMail($termDate, $ensemble))->render();
+    $html = new AttendanceListMail($termDate, $ensemble)->render();
 
     expect($html)->toContain('Attendance list');
     expect($html)->toContain($member->name);
@@ -243,7 +243,7 @@ test('the attendance list leaves out members with no instrument family, as the p
     join_ensemble($member, $ensemble);
     $settingUp->ensembles()->attach($ensemble->id);
 
-    $html = (new AttendanceListMail(make_notification_term_date([], $ensemble), $ensemble))->render();
+    $html = new AttendanceListMail(make_notification_term_date([], $ensemble), $ensemble)->render();
 
     expect($html)->toContain($member->name)->not->toContain($settingUp->name);
 });
@@ -252,7 +252,7 @@ test('the setup reminder email renders', function () {
     $setupGroup = SetupGroup::factory()->create(['name' => 'Group A']);
     $termDate = make_notification_term_date(['setup_group_id' => $setupGroup->id]);
 
-    $html = (new SetupReminderMail($termDate, $setupGroup))->render();
+    $html = new SetupReminderMail($termDate, $setupGroup)->render();
 
     expect($html)->toContain('Setup reminder');
     expect($html)->toContain('Group A');
@@ -536,7 +536,7 @@ test('the van driver reminder email renders', function () {
     $driver = make_user(UserRole::Member);
     $termDate = make_notification_term_date(['van_driver_id' => $driver->id]);
 
-    $html = (new VanDriverReminderMail($termDate, $driver))->render();
+    $html = new VanDriverReminderMail($termDate, $driver)->render();
 
     expect($html)->toContain('Van driver reminder');
     expect($html)->toContain($driver->first_name);
@@ -591,16 +591,16 @@ test('the roster changed email lists every date', function () {
         'changes' => ["Change $week."],
     ]);
 
-    $html = (new RosterChangedMail($dates))->render();
+    $html = new RosterChangedMail($dates)->render();
 
     expect($html)->toContain($dates[0]['termDate']->full_name, $dates[1]['termDate']->full_name, 'Change 1.', 'Change 2.', 'the following dates')
-        ->and((new RosterChangedMail($dates->take(1)))->render())->toContain('the following date have changed')->not->toContain('Change 2.');
+        ->and(new RosterChangedMail($dates->take(1))->render())->toContain('the following date have changed')->not->toContain('Change 2.');
 });
 
 test('the roster changed email renders', function () {
     $termDate = make_notification_term_date();
 
-    $html = (new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['The setup group is now Group B (was Group A).']]])))->render();
+    $html = new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['The setup group is now Group B (was Group A).']]]))->render();
 
     expect($html)->toContain('changed');
     expect($html)->toContain('Group B');
@@ -840,6 +840,6 @@ test('changing the setup group of a date does not alert its assigned driver', fu
 test('the van driver dates changed email renders', function () {
     $termDate = make_notification_term_date();
 
-    expect((new VanDriverDatesChangedMail(make_user(), collect([$termDate])))->render())->toContain($termDate->name);
-    expect((new VanDriverDatesChangedMail(make_user(), collect()))->render())->toContain('no upcoming dates');
+    expect(new VanDriverDatesChangedMail(make_user(), collect([$termDate]))->render())->toContain($termDate->name);
+    expect(new VanDriverDatesChangedMail(make_user(), collect())->render())->toContain('no upcoming dates');
 });

@@ -26,7 +26,7 @@ trait AddsMembers
     private function addMembership(int $user_id, Ensemble $ensemble, array $validated): RedirectResponse
     {
         // Without the lock, two requests at once, such as a double click, both find no membership and both add one.
-        return Cache::lock("add-membership|{$user_id}|{$ensemble->id}", 10)->block(5, function () use ($user_id, $ensemble, $validated) {
+        return Cache::lock("add-membership|$user_id|$ensemble->id", 10)->block(5, function () use ($user_id, $ensemble, $validated) {
             if ($ensemble->users()->where('users.id', $user_id)->exists()) {
                 return redirect()->back()->with('warning', __('User is already a member of that ensemble.'));
             }

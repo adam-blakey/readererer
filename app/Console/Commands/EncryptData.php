@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 
 class EncryptData extends Command
 {
-    public const MODELS = [User::class, RegisterEntry::class, Attendance::class, EmailRecipient::class];
+    public const array MODELS = [User::class, RegisterEntry::class, Attendance::class, EmailRecipient::class];
 
     protected $signature = 'data:encrypt';
 
@@ -44,7 +44,7 @@ class EncryptData extends Command
                     $converted++;
 
                     foreach (array_keys($changes) as $column) {
-                        $found["{$table}.{$column}"] = ($found["{$table}.{$column}"] ?? 0) + 1;
+                        $found["$table.$column"] = ($found["$table.$column"] ?? 0) + 1;
                     }
                 }
             });
@@ -57,7 +57,7 @@ class EncryptData extends Command
 
         Cache::forever(SystemChecks::ENCRYPTION_SCAN, now()->toIso8601String());
 
-        $this->info("Converted {$converted} rows.");
+        $this->info("Converted $converted rows.");
 
         return self::SUCCESS;
     }

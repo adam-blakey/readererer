@@ -55,8 +55,8 @@ test('poll replies to dates that have started are counted and logged as ignored'
     $started->forceFill(['start_datetime' => now()->subHour()])->save();
 
     $this->actingAs($member)->post(route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $open->term->slug]), [
-        "status-t{$open->id}m{$member->id}" => AttendanceStatus::Attending->value,
-        "status-t{$started->id}m{$member->id}" => AttendanceStatus::Attending->value,
+        "status-t{$open->id}m$member->id" => AttendanceStatus::Attending->value,
+        "status-t{$started->id}m$member->id" => AttendanceStatus::Attending->value,
     ]);
 
     $context = ['ensemble_id' => $ensemble->id, 'term_id' => $open->term->id, 'replies' => 1];
@@ -69,11 +69,11 @@ test('a failed email is logged by user id, not address', function () {
     $driver = make_user();
     app()->bind(EmailSender::class, fn () => new class($driver->email) implements EmailSender
     {
-        public function __construct(private string $address) {}
+        public function __construct(private readonly string $address) {}
 
         public function send(User $recipient, Mailable $mailable): void
         {
-            throw new RuntimeException("Connection refused for {$this->address}");
+            throw new RuntimeException("Connection refused for $this->address");
         }
     });
     $termDate = make_term_date();

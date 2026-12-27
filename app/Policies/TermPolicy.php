@@ -9,7 +9,7 @@ use Illuminate\Auth\Access\Response;
 
 class TermPolicy
 {
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -18,7 +18,7 @@ class TermPolicy
         return Response::deny();
     }
 
-    public function view(User $user, Term $term)
+    public function view(User $user, Term $term): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -27,7 +27,7 @@ class TermPolicy
         return Response::deny();
     }
 
-    public function create(User $user)
+    public function create(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -36,7 +36,7 @@ class TermPolicy
         return Response::deny();
     }
 
-    public function update(User $user, Term $term)
+    public function update(User $user, Term $term): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -45,7 +45,7 @@ class TermPolicy
         return Response::deny();
     }
 
-    public function delete(User $user, Term $term)
+    public function delete(User $user, Term $term): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();
@@ -54,7 +54,7 @@ class TermPolicy
         return Response::deny();
     }
 
-    public function restore(User $user, Term $term)
+    public function restore(User $user, Term $term): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();

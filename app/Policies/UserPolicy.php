@@ -8,7 +8,7 @@ use Illuminate\Auth\Access\Response;
 
 class UserPolicy
 {
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -17,7 +17,7 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function view(User $user, User $user_)
+    public function view(User $user, User $user_): Response
     {
         if ($user_->role === UserRole::Ensemble) {
             return Response::denyAsNotFound();
@@ -30,7 +30,7 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function create(User $user)
+    public function create(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -39,7 +39,7 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function update(User $user, User $user_)
+    public function update(User $user, User $user_): Response
     {
         if ($user_->role === UserRole::Ensemble) {
             return Response::denyAsNotFound();
@@ -52,7 +52,7 @@ class UserPolicy
         return $this->manage($user, $user_);
     }
 
-    public function manage(User $user, User $user_)
+    public function manage(User $user, User $user_): Response
     {
         if ($user_->role === UserRole::Ensemble) {
             return Response::denyAsNotFound();
@@ -65,7 +65,7 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function delete(User $user, User $user_)
+    public function delete(User $user, User $user_): Response
     {
         if ($user_->role === UserRole::Ensemble) {
             return Response::denyAsNotFound();
@@ -83,7 +83,7 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function restore(User $user, User $user_)
+    public function restore(User $user, User $user_): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();
@@ -92,7 +92,7 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function erase(User $user, User $user_)
+    public function erase(User $user, User $user_): Response
     {
         if ($user->role->value >= UserRole::Admin->value && $user->isNot($user_)) {
             return Response::allow();
@@ -101,17 +101,17 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function useTwoFactor(User $user)
+    public function useTwoFactor(User $user): Response
     {
         return $user->role === UserRole::Ensemble ? Response::deny() : Response::allow();
     }
 
-    public function changePassword(User $user)
+    public function changePassword(User $user): Response
     {
         return $user->role === UserRole::Ensemble ? Response::deny() : Response::allow();
     }
 
-    public function resetPassword(User $user, User $user_)
+    public function resetPassword(User $user, User $user_): Response
     {
         if ($user->role->value >= UserRole::Admin->value && $user->isNot($user_)) {
             return Response::allow();
@@ -121,7 +121,7 @@ class UserPolicy
     }
 
     /** A shared login's link is its ensemble's, which everyone using that login would lose, so only those who may edit the ensemble replace it. */
-    public function replaceCalendarLink(User $user, User $user_)
+    public function replaceCalendarLink(User $user, User $user_): Response
     {
         if ($user_->role === UserRole::Ensemble) {
             $ensemble = $user_->ensembles->first();
@@ -132,7 +132,7 @@ class UserPolicy
         return $user->is($user_) ? Response::allow() : Response::deny();
     }
 
-    public function claim(User $user, User $user_)
+    public function claim(User $user, User $user_): Response
     {
         if ($user->role !== UserRole::Ensemble
             || $user_->role === UserRole::Ensemble
@@ -152,12 +152,12 @@ class UserPolicy
     }
 
     /** The fields in User::OPTIONAL_FIELDS, for someone who may already view the user. */
-    public function viewDetails(User $user, User $user_)
+    public function viewDetails(User $user, User $user_): Response
     {
         return $user->is($user_) && $user_->awaitsDetailsApproval() ? Response::deny() : Response::allow();
     }
 
-    public function approveDetails(User $user, User $user_)
+    public function approveDetails(User $user, User $user_): Response
     {
         if ($user->role->value >= UserRole::Admin->value && $user->isNot($user_) && $user_->awaitsDetailsApproval()) {
             return Response::allow();

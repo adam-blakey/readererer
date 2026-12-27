@@ -84,7 +84,7 @@ test('deleting an instrument family soft deletes it and admins can restore it', 
 });
 
 test('the instrument family index can include archived records', function () {
-    $active = InstrumentFamily::create(['name' => 'Bassoons']);
+    InstrumentFamily::create(['name' => 'Bassoons']);
     $trashed = InstrumentFamily::create(['name' => 'Ophicleides']);
     $trashed->delete();
 

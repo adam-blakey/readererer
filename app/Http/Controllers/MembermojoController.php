@@ -10,20 +10,22 @@ use App\Services\MembermojoClient;
 use App\Services\MembermojoException;
 use App\Services\MembermojoImporter;
 use App\Settings\GeneralSettings;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Laravel\Pennant\Feature;
 use Throwable;
 
 class MembermojoController extends Controller
 {
-    private const HISTORY = 30;
+    private const int HISTORY = 30;
 
-    public function create(Request $request, GeneralSettings $settings)
+    public function create(Request $request, GeneralSettings $settings): View
     {
         $runs = Feature::active(MembermojoHistory::class) ? MembermojoRun::with('user')->latest('id')->limit(self::HISTORY)->get() : collect();
         $reports = $runs->pluck('report')->filter();
@@ -43,7 +45,7 @@ class MembermojoController extends Controller
         ]);
     }
 
-    public function preview(Request $request)
+    public function preview(Request $request): RedirectResponse
     {
         $request->validate(['export' => ['required', 'file', 'max:5120']]);
 
@@ -51,7 +53,7 @@ class MembermojoController extends Controller
         $options = ['overwrite' => $request->boolean('overwrite'), 'archive_leavers' => $request->boolean('archive_leavers')];
 
         $this->forgetPendingImport($request);
-        $report = (new MembermojoImporter($rows, $options['overwrite'], $options['archive_leavers']))->preview();
+        $report = new MembermojoImporter($rows, $options['overwrite'], $options['archive_leavers'])->preview();
         Log::info('Membermojo import previewed', ['options' => $report['options'], 'counts' => $report['counts']]);
         $path = $request->file('export')->store('imports', 'local');
         $request->session()->put('membermojo_import', ['path' => $path, 'report' => $report] + $options);
@@ -59,7 +61,7 @@ class MembermojoController extends Controller
         return redirect()->route('settings.membermojo');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $pending = $request->session()->get('membermojo_import');
 
@@ -69,7 +71,7 @@ class MembermojoController extends Controller
 
         try {
             $rows = MembermojoImporter::parse(Storage::disk('local')->get($pending['path']));
-            $summary = (new MembermojoImporter($rows, $pending['overwrite'], $pending['archive_leavers']))->import();
+            $summary = new MembermojoImporter($rows, $pending['overwrite'], $pending['archive_leavers'])->import();
             MembermojoRun::finished(MembermojoRun::UPLOAD, $summary);
         } catch (Throwable $e) {
             MembermojoRun::failed(MembermojoRun::UPLOAD, __('Something went wrong during the import. The application log has the details.'), $e);
@@ -82,7 +84,7 @@ class MembermojoController extends Controller
         return redirect()->route('settings.membermojo')->with('membermojo_import_summary', $summary);
     }
 
-    public function update(Request $request, GeneralSettings $settings)
+    public function update(Request $request, GeneralSettings $settings): RedirectResponse
     {
         $request->merge(['membermojo_time' => normalise_time($request->input('membermojo_time'))]);
 
@@ -118,14 +120,14 @@ class MembermojoController extends Controller
         return redirect()->route('settings.membermojo')->with('status', __('The scheduled download was saved.'));
     }
 
-    public function sync()
+    public function sync(): RedirectResponse
     {
         Artisan::call('membermojo:sync');
 
         return redirect()->route('settings.membermojo');
     }
 
-    public function verify(Request $request, MembermojoClient $client)
+    public function verify(Request $request, MembermojoClient $client): RedirectResponse
     {
         $request->validate(
             ['verification_link' => ['required', 'url', 'starts_with:'.MembermojoClient::BASE_URL.'/']],
@@ -141,7 +143,7 @@ class MembermojoController extends Controller
         return $this->sync();
     }
 
-    public function link(Request $request, GeneralSettings $settings)
+    public function link(Request $request, GeneralSettings $settings): RedirectResponse
     {
         $link = $this->links($request, $settings)->firstWhere('id', (int) $request->input('membermojo_id'));
 
@@ -156,7 +158,7 @@ class MembermojoController extends Controller
 
         if ($pending && Storage::disk('local')->exists($pending['path'])) {
             $rows = MembermojoImporter::parse(Storage::disk('local')->get($pending['path']));
-            $request->session()->put('membermojo_import.report', (new MembermojoImporter($rows, $pending['overwrite'], $pending['archive_leavers']))->preview());
+            $request->session()->put('membermojo_import.report', new MembermojoImporter($rows, $pending['overwrite'], $pending['archive_leavers'])->preview());
         }
 
         return redirect()->route('settings.membermojo')->with('status', __(':name was linked to Membermojo. The next import will update their details.', ['name' => $link['user']->name]));

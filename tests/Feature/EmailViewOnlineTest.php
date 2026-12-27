@@ -34,7 +34,7 @@ function capture_sent_html(): ArrayObject
 
         public function send(User $recipient, Mailable $mailable): void
         {
-            $this->sent[$recipient->id] = (string) $mailable->render();
+            $this->sent[$recipient->id] = $mailable->render();
         }
     });
 
@@ -205,7 +205,7 @@ test('erasing a user deletes their copies and every copy that names them', funct
 test('password reset and login link emails have no view online link and are not kept', function (EmailLinkType $type) {
     $user = make_user();
 
-    $html = (string) (new EmailLink($type, 'token'))->toMail($user)->render();
+    $html = (string) new EmailLink($type, 'token')->toMail($user)->render();
 
     expect($html)->not->toContain(__('View online'))
         ->and(Storage::disk('local')->allFiles())->toBe([])

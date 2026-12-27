@@ -15,7 +15,7 @@ class InstrumentFamilyController extends Controller
         $this->authorizeResource(InstrumentFamily::class, 'instrumentFamily');
     }
 
-    public function index()
+    public function index(): View
     {
         $query = InstrumentFamily::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -53,7 +53,7 @@ class InstrumentFamilyController extends Controller
         return to_route('instrumentfamilys.show', $instrumentFamily)->with('status', __('Record created.'));
     }
 
-    public function show(InstrumentFamily $instrumentFamily)
+    public function show(InstrumentFamily $instrumentFamily): View
     {
         return view('auto-entities.show', [
             'entity' => $instrumentFamily,
@@ -85,14 +85,14 @@ class InstrumentFamilyController extends Controller
         return to_route('instrumentfamilys.show', $instrumentFamily)->with('status', __('Changes saved.'));
     }
 
-    public function destroy(InstrumentFamily $instrumentFamily)
+    public function destroy(InstrumentFamily $instrumentFamily): RedirectResponse
     {
         $instrumentFamily->delete();
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(InstrumentFamily $instrumentFamily)
+    public function restore(InstrumentFamily $instrumentFamily): RedirectResponse
     {
         $instrumentFamily->restore();
 

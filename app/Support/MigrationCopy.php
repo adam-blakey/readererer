@@ -12,11 +12,11 @@ use Spatie\Backup\Tasks\Backup\DbDumperFactory;
  */
 class MigrationCopy
 {
-    public const FOLDER = 'before-migrations';
+    public const string FOLDER = 'before-migrations';
 
-    public const KEEP = 5;
+    public const int KEEP = 5;
 
-    public const KEEP_DAYS = 14;
+    public const int KEEP_DAYS = 14;
 
     public function __invoke(MigrationsStarted $event): void
     {

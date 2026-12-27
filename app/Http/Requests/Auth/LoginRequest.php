@@ -20,7 +20,7 @@ class LoginRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, ValidationRule|array<mixed>|string> */
+    /** @return array<string, ValidationRule|array|string> */
     public function rules(): array
     {
         return [
@@ -35,13 +35,13 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         if (! Auth::attempt($this->credentials(), $this->boolean('remember_me'))) {
-            RateLimiter::hit($this->throttleKey());
-            RateLimiter::hit($this->ipThrottleKey());
+            RateLimiter::increment($this->throttleKey());
+            RateLimiter::increment($this->ipThrottleKey());
 
             if ($key = $this->accountThrottleKey()) {
                 $this->ensureIsNotRateLimited([$key => 50]);
 
-                if (RateLimiter::hit($key, 3600) === 50) {
+                if (RateLimiter::increment($key, 3600) === 50) {
                     Log::warning('Login failures reached the account limit', ['user_id' => $this->accountId()]);
                 }
             }

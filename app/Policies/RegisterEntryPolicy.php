@@ -8,7 +8,7 @@ use Illuminate\Auth\Access\Response;
 
 class RegisterEntryPolicy
 {
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -17,7 +17,7 @@ class RegisterEntryPolicy
         return Response::deny();
     }
 
-    public function create(User $user)
+    public function create(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
