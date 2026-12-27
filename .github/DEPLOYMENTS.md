@@ -468,7 +468,8 @@ commit, then stops because there is no `.env` yet.
    league/flysystem-aws-s3-v3`) and list it in `BACKUP_DISKS`, separated by
    commas. To restore, put the site in maintenance mode, put the
    database back (for MySQL, drop every table in phpMyAdmin and import the zip's
-   `.sql` file; for SQLite, replace `database/database.sqlite` with the zip's
+   `.sql` file, which stops with "already exists" rather than replacing a table
+   that is still there; for SQLite, replace `database/database.sqlite` with the zip's
    file), replace
    `storage/app/public` and `storage/app/emails` with its `public/` and
    `emails/` folders, then bring it back up.

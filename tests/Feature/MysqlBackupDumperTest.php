@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\MigrationCopy;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -70,7 +71,10 @@ test('the copy made before a migration puts a MySQL database back as it was', fu
 
     $copies = Storage::disk('local')->files(MigrationCopy::FOLDER);
     expect($copies)->toHaveCount(1)->and($copies[0])->toEndWith('.sql');
-    $site->unprepared(Storage::disk('local')->get($copies[0]));
+    $copy = Storage::disk('local')->get($copies[0]);
+    expect(fn () => $site->unprepared($copy))->toThrow(QueryException::class, 'already exists');
+    $schema->dropAllTables();
+    $site->unprepared($copy);
     DB::purge('site');
 
     expect($rows())->toEqual($before)

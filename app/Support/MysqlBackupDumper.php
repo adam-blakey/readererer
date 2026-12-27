@@ -11,6 +11,7 @@ use Spatie\DbDumper\Databases\MySql as MysqldumpCommand;
 /**
  * Writes the tables as SQL with Laravel's query builder, which quotes the names and values, rather than with the mysqldump
  * command, which the host's disabled proc_open cannot run. Views, triggers and routines are left out, as the app has none.
+ * The file never drops a table, so importing it into a database that still has its tables stops instead of replacing them.
  */
 class MysqlBackupDumper extends MysqldumpCommand
 {
@@ -51,14 +52,15 @@ class MysqlBackupDumper extends MysqldumpCommand
         foreach ($database->getSchemaBuilder()->getTableListing($this->dbName, schemaQualified: false) as $table) {
             $query = $database->table($table);
             $grammar = $query->getGrammar();
-            $name = $grammar->wrapTable($table);
-            $create = $database->selectOne("SHOW CREATE TABLE $name")->{'Create Table'};
-            fwrite($file, "\nDROP TABLE IF EXISTS $name;\n$create;\n");
+            $create = $database->selectOne('SHOW CREATE TABLE '.$grammar->wrapTable($table))->{'Create Table'};
+            fwrite($file, "\n$create;\n");
 
             // The server works out generated columns itself and refuses a value for them.
-            $columns = collect($database->select("SHOW COLUMNS FROM $name"))
-                ->reject(fn (object $column) => str_contains($column->Extra, ' GENERATED'))
-                ->pluck('Field')
+            $columns = $database->table('information_schema.columns')
+                ->where(['table_schema' => $this->dbName, 'table_name' => $table])
+                ->where('extra', 'not like', '% GENERATED%')
+                ->orderBy('ordinal_position')
+                ->pluck('column_name as name')
                 ->all();
 
             foreach ($query->select($columns)->cursor()->chunk(100) as $rows) {
