@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\ToleratesCorruption;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 /** One period a user spends in an ensemble; leaving ends it and coming back starts another. */
 class UserEnsemble extends Pivot
 {
+    use ToleratesCorruption;
+
     public $incrementing = true;
 
     protected function casts(): array

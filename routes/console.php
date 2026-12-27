@@ -20,6 +20,9 @@ Schedule::call(fn () => EmailRecipient::deleteSnapshots(EmailRecipient::where('c
 Schedule::call(fn () => ConfirmPasswordForSensitiveChanges::deleteExpiredFiles())
     ->name('delete-expired-password-confirm-files')
     ->everyTenMinutes();
+Schedule::call(fn () => delete_old_files('imports', 3600))
+    ->name('delete-abandoned-imports')
+    ->everyTenMinutes();
 Schedule::call(fn () => Cache::forever(SystemChecks::SCHEDULER_HEARTBEAT, now()->toIso8601String()))
     ->name('scheduler-heartbeat')
     ->everyMinute();

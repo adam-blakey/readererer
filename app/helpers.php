@@ -13,7 +13,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -529,8 +532,23 @@ function display_time(?string $time): ?string
     return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $time) ? Carbon\Carbon::createFromFormat('H:i', $time)->format(time_format()) : $time;
 }
 
+/** Logs a stored value that cannot be read, once an hour each, by where it is and never what it holds. */
+function log_unreadable_value(string $column, mixed $id = null): void
+{
+    if (Cache::add("unreadable:{$column}:{$id}", true, now()->addHour())) {
+        Log::error('A stored value is corrupted and cannot be read', ['column' => $column, 'id' => $id]);
+    }
+}
+
 /** The attribute that makes a submit button show a spinner and the given text while its form is sent. */
 function loading_text(string $text): HtmlString
 {
     return new HtmlString('data-loading-text="'.e($text).'"');
+}
+
+/** Deletes the files in a folder on the `local` disk that were last changed more than the given number of seconds ago. */
+function delete_old_files(string $folder, int $seconds): void
+{
+    $disk = Storage::disk('local');
+    $disk->delete(array_filter($disk->files($folder), fn (string $path) => $disk->lastModified($path) < now()->getTimestamp() - $seconds));
 }

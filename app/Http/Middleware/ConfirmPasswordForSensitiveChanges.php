@@ -131,8 +131,7 @@ class ConfirmPasswordForSensitiveChanges
 
     public static function deleteExpiredFiles(): void
     {
-        $disk = Storage::disk('local');
-        $disk->delete(array_filter($disk->files(self::FILES_FOLDER), fn (string $path) => $disk->lastModified($path) < now()->getTimestamp() - self::PENDING_SECONDS));
+        delete_old_files(self::FILES_FOLDER, self::PENDING_SECONDS);
     }
 
     public static function forgetPending(Request $request): void

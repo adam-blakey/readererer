@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
@@ -13,6 +14,8 @@ use Throwable;
  */
 class MembermojoRun extends Model
 {
+    use ToleratesCorruption;
+
     public const UPLOAD = 'upload';
 
     public const DOWNLOAD = 'download';
