@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\EmailStatus;
 use App\Mail\AttendanceChangedMail;
+use App\Models\EmailLog;
 use App\Models\Ensemble;
 use App\Models\TermDate;
 use App\Models\User;
@@ -30,10 +32,28 @@ class AttendanceFollowUps
         ]));
     }
 
-    /** Sends the collected changes unless an email about this date went to the ensemble's admins in the last 15 minutes. */
+    /**
+     * Sends the collected changes unless an email about this date went to the ensemble's admins in the last 15 minutes or is still queued.
+     * The changes in an email that then reaches no one are collected again.
+     */
     public function send(TermDate $termDate, Ensemble $ensemble): void
     {
         $changes = Cache::lock($this->key('lock', $termDate, $ensemble), 10)->block(5, function () use ($termDate, $ensemble) {
+            if ($unconfirmed = Cache::get($this->key('unconfirmed', $termDate, $ensemble))) {
+                $log = EmailLog::find($unconfirmed['email_log_id']);
+
+                if ($log?->status === EmailStatus::Pending) {
+                    return [];
+                }
+
+                Cache::forget($this->key('unconfirmed', $termDate, $ensemble));
+
+                if ($log?->status === EmailStatus::Failed && ! $log->wasDelivered()) {
+                    $key = $this->key('pending', $termDate, $ensemble);
+                    Cache::put($key, $this->merge($unconfirmed['changes'], Cache::get($key, [])), $termDate->start_datetime);
+                }
+            }
+
             if (! Cache::get($this->key('pending', $termDate, $ensemble)) || Cache::has($this->key('sent', $termDate, $ensemble))) {
                 return [];
             }
@@ -49,7 +69,7 @@ class AttendanceFollowUps
             $log = $this->dispatcher->send($termDate, $recipients, fn () => new AttendanceChangedMail($termDate, $ensemble, array_values($changes)));
 
             if ($log && ! $log->wasDelivered()) {
-                $this->updatePending($termDate, $ensemble, fn (array $pending) => $this->merge($changes, $pending));
+                Cache::put($this->key('unconfirmed', $termDate, $ensemble), ['email_log_id' => $log->id, 'changes' => $changes], $termDate->start_datetime);
             }
         }
     }

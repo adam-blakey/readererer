@@ -5,6 +5,7 @@ use App\Features\TermDateFormHelp;
 use App\Models\Ensemble;
 use App\Models\SetupGroup;
 use App\Models\Term;
+use App\Models\TermDate;
 
 test('repeating dates are added to the term form and a removed date is deleted on save', function () {
 
@@ -99,4 +100,32 @@ test('a date that overlaps another date for the same ensemble is flagged', funct
         ->click('label:has([name="term_dates[0][ensemble_ids][]"][value="'.$brass->id.'"])')
         ->assertMissing('#term-dates-list .term-date-overlap')
         ->assertNoJavaScriptErrors();
+});
+
+test('a term with more fields than PHP accepts keeps every date when it is saved or refused', function () {
+    Ensemble::factory()->count(3)->create();
+    $term = Term::factory()->create();
+    foreach (range(1, 50) as $day) {
+        TermDate::factory()->create(['term_id' => $term->id, 'start_datetime' => now()->addDays($day)->setTime(19, 30), 'end_datetime' => now()->addDays($day)->setTime(21, 30), 'description' => 'Bring stands']);
+    }
+    $this->actingAs(make_user(UserRole::Admin));
+
+    visit(route('terms.edit', $term, absolute: false))
+        ->click('#term-dates-list .term-date-row:last-child .term-date-toggle')
+        ->fill('[name="term_dates[49][name]"]', 'Last concert')
+        ->fill('[name="term_dates[49][end_datetime][time]"]', '18:00')
+        ->click('button[form="term-edit-form"]')
+        ->assertSee('A date must end on or after its start.')
+        ->assertCount('#term-dates-list .term-date-row', 50)
+        ->assertValue('[name="term_dates[49][name]"]', 'Last concert')
+        ->fill('[name="term_dates[49][end_datetime][time]"]', '22:00')
+        ->click('button[form="term-edit-form"]')
+        ->assertPathIs(route('terms.show', $term, absolute: false))
+        ->assertNoJavaScriptErrors();
+
+    $dates = $term->term_dates()->orderBy('start_datetime')->get();
+    expect($dates)->toHaveCount(50)
+        ->and($dates->last()->name)->toBe('Last concert')
+        ->and($dates->last()->end_datetime->format('H:i'))->toBe('22:00')
+        ->and($dates->where('description', 'Bring stands'))->toHaveCount(50);
 });

@@ -35,6 +35,6 @@ class NotificationController extends Controller
             return back()->with('warning', __('This notification cannot be resent.'));
         }
 
-        return $this->emailSent($log, trans_choice('Notification resent to :count recipient.|Notification resent to :count recipients.', $recipients->count()));
+        return $this->emailSent(trans_choice('Notification resent to :count recipient.|Notification resent to :count recipients.', $recipients->count()), $log);
     }
 }

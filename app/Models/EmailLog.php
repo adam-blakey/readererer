@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Log;
 use SDamian\Larasort\AutoSortable;
 
 class EmailLog extends Model
@@ -90,14 +91,26 @@ class EmailLog extends Model
         return $this->recipients->contains('status', EmailStatus::Sent);
     }
 
-    /** Recipients whose copy failed and whom no later send of this email for the date has reached, who a resend should reach. */
+    /** Settles the status once no copy is waiting to be sent. */
+    public function finishSending(): void
+    {
+        if ($this->recipients()->where('status', EmailStatus::Pending)->exists()) {
+            return;
+        }
+
+        $this->update(['status' => $this->recipients()->where('status', EmailStatus::Failed)->exists() ? EmailStatus::Failed : EmailStatus::Sent]);
+
+        Log::info('Finished sending notification email.', ['email_log_id' => $this->id, 'status' => $this->status->name]);
+    }
+
+    /** Recipients whose copy failed and whom no later send of this email for the date has reached or is about to, who a resend should reach. */
     public function failedRecipients(): HasMany
     {
         return $this->recipients()
             ->where('status', EmailStatus::Failed)
             ->whereNotIn('user_id', EmailRecipient::select('user_id')
                 ->whereNotNull('user_id')
-                ->where('status', EmailStatus::Sent)
+                ->whereIn('status', [EmailStatus::Sent, EmailStatus::Pending])
                 ->whereHas('emailLog', fn (Builder $query) => $query
                     ->where('id', '>', $this->id)
                     ->where('mailable_class', $this->mailable_class)
