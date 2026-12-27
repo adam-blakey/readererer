@@ -248,7 +248,7 @@ class MembermojoImporter
 
         $attributes = array_filter($this->attributes($row) + ['email' => $email], fn ($value) => $value !== null);
 
-        $setupGroupIds = $this->hasColumn($row, 'Setup group') && config('app.readererer_setup_groups')
+        $setupGroupIds = filled($row['Setup group'] ?? null) && config('app.readererer_setup_groups')
             ? $this->setupGroup($row['Setup group'], $id)
             : null;
 
@@ -292,11 +292,6 @@ class MembermojoImporter
         }
     }
 
-    private function hasColumn(array $row, string $heading): bool
-    {
-        return array_key_exists($heading, $row);
-    }
-
     /** The user attributes a row carries; a column missing from the download is left out, and so is an empty value, so neither wipes what Readererer holds. */
     private function attributes(array $row): array
     {
@@ -314,11 +309,11 @@ class MembermojoImporter
         $attributes['phone_number'] = $this->phone($row['Mobile number'] ?? '') ?? $this->phone($row['Home Telephone Number'] ?? '');
         $attributes['emergency_contact_number'] = $this->phone($row['Emergency Contact Telephone Number'] ?? '');
 
-        if ($this->hasColumn($row, 'Gift Aid')) {
+        if (filled($row['Gift Aid'] ?? null)) {
             $attributes['is_gift_aiding_subs'] = strtolower($row['Gift Aid']) === 'yes';
         }
 
-        if ($this->hasColumn($row, 'Photographs')) {
+        if (filled($row['Photographs'] ?? null)) {
             $attributes['has_photo_permission'] = str_starts_with(strtolower($row['Photographs']), 'i have no objection');
         }
 
@@ -344,7 +339,7 @@ class MembermojoImporter
     /** @return ?array<int, int> the groups to give the user, or null to leave theirs alone */
     private function setupGroup(string $value, int $membermojoId): ?array
     {
-        if ($value === '' || strtolower($value) === 'none') {
+        if (strtolower($value) === 'none') {
             return [];
         }
 

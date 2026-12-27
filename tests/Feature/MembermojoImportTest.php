@@ -176,11 +176,36 @@ test('the Membermojo setup group replaces a user\'s setup groups only when overw
 });
 
 test('an empty Membermojo value does not wipe what Readererer holds', function () {
-    $existing = make_user(UserRole::Member, ['email' => 'another@example.com', 'emergency_contact_address_line1' => '1 Kept Road']);
+    $group = SetupGroup::factory()->create();
+    $existing = make_user(UserRole::Member, [
+        'email' => 'email@example.com',
+        'emergency_contact_address_line1' => '1 Kept Road',
+        'is_gift_aiding_subs' => true,
+        'has_photo_permission' => true,
+        'setup_groups' => [$group->id],
+    ]);
 
-    import_membermojo();
+    import_membermojo(csv: str_replace(['Group 3', ',yes,', 'I have no objection to my photograph being used'], ['', ',,', ''], membermojo_csv()));
 
-    expect($existing->refresh()->emergency_contact_address_line1)->toBe('1 Kept Road');
+    expect($existing->refresh()->emergency_contact_address_line1)->toBe('1 Kept Road')
+        ->and($existing->is_gift_aiding_subs)->toBeTrue()
+        ->and($existing->has_photo_permission)->toBeTrue()
+        ->and($existing->setup_groups()->pluck('setup_groups.id')->all())->toBe([$group->id]);
+});
+
+test('a "no" or "none" in Membermojo does replace what Readererer holds', function () {
+    $existing = make_user(UserRole::Member, [
+        'email' => 'email@example.com',
+        'is_gift_aiding_subs' => true,
+        'has_photo_permission' => true,
+        'setup_groups' => [SetupGroup::factory()->create()->id],
+    ]);
+
+    import_membermojo(csv: str_replace(['Group 3', ',yes,', 'I have no objection to my photograph being used'], ['None', ',no,', 'Please do not use my photograph'], membermojo_csv()));
+
+    expect($existing->refresh()->is_gift_aiding_subs)->toBeFalse()
+        ->and($existing->has_photo_permission)->toBeFalse()
+        ->and($existing->setup_groups()->exists())->toBeFalse();
 });
 
 test('members who have left are listed, and archived only when asked, never admins or unlinked users', function () {
