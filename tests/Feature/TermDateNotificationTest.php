@@ -549,7 +549,7 @@ test('changing several dates at once sends each person one email listing only th
     $oldMember = make_user(UserRole::Member, ['setup_groups' => [$old->id]]);
     $newMember = make_user(UserRole::Member, ['setup_groups' => [$new->id]]);
     $driver = make_user(UserRole::Member, ['setup_groups' => []]);
-    $term = Term::factory()->create();
+    $term = Term::factory()->create(['name' => 'Several dates']);
     $dates = collect(range(1, 3))->map(fn (int $week) => make_notification_term_date([
         'term_id' => $term->id,
         'setup_group_id' => $old->id,
