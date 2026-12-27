@@ -15,7 +15,7 @@ use Spatie\DbDumper\Databases\MySql as MysqldumpCommand;
  */
 class MysqlBackupDumper extends MysqldumpCommand
 {
-    private const SESSION = "SET time_zone = '+00:00', sql_mode = 'NO_AUTO_VALUE_ON_ZERO'";
+    private const string SESSION = "SET time_zone = '+00:00', sql_mode = 'NO_AUTO_VALUE_ON_ZERO'";
 
     public function dumpToFile(string $dumpFile): void
     {

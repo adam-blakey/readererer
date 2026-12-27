@@ -31,7 +31,7 @@
                         <td>
                             <x-term-date-link :term_date="$td">
                                 @if ($td->start_datetime->isPast())
-                                    <strike>{{ $td->date_label }}</strike>
+                                    <s>{{ $td->date_label }}</s>
                                 @else
                                     {{ $td->date_label }}
                                 @endif

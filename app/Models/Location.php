@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Http;
 use SDamian\Larasort\AutoSortable;
+use Throwable;
 
 #[Icon('map-pin', for: 'name')]
 #[Icon('home', for: 'address')]
@@ -113,7 +114,7 @@ class Location extends Model
                 ->timeout(5)
                 ->get('https://nominatim.openstreetmap.org/search', ['q' => $this->address, 'format' => 'jsonv2', 'limit' => 1])
                 ->json(0);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return;
         }
 

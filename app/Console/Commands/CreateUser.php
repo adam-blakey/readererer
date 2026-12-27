@@ -57,8 +57,8 @@ class CreateUser extends Command
             'username' => User::generateUniqueUsername($input['first_name'], $input['last_name']),
         ]), when: fn (Throwable $exception) => $exception instanceof UniqueConstraintViolationException);
 
-        $this->info("Created {$user->role->name} {$user->name}.");
-        $this->line("Username: {$user->username}");
+        $this->info("Created {$user->role->name} $user->name.");
+        $this->line("Username: $user->username");
         $this->line('Temporary password: '.OutputFormatter::escape($password));
 
         return self::SUCCESS;

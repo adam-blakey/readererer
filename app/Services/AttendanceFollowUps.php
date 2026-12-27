@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Cache;
 /** Collects changed poll replies after the reminder time and emails each ensemble's admins about a date at most once every 15 minutes. */
 class AttendanceFollowUps
 {
-    public const DEBOUNCE_MINUTES = 15;
+    public const int DEBOUNCE_MINUTES = 15;
 
-    public function __construct(private EmailDispatcher $dispatcher) {}
+    public function __construct(private readonly EmailDispatcher $dispatcher) {}
 
     public static function applies(TermDate $termDate): bool
     {
@@ -95,6 +95,6 @@ class AttendanceFollowUps
 
     private function key(string $kind, TermDate $termDate, Ensemble $ensemble): string
     {
-        return "attendance-follow-up-{$kind}:{$ensemble->id}:{$termDate->id}";
+        return "attendance-follow-up-$kind:$ensemble->id:$termDate->id";
     }
 }

@@ -10,7 +10,7 @@ use Laravel\Pennant\Feature;
 /** Keeps what the roster was before the first change nobody has been emailed about, until it has not changed for the wait set on the settings page. */
 class HeldRosterChanges
 {
-    private const KEY = 'held-roster-changes';
+    private const string KEY = 'held-roster-changes';
 
     /**
      * What is already held is older, so it is kept over what is passed.

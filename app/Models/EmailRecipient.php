@@ -24,7 +24,7 @@ class EmailRecipient extends Model
         'view_uuid',
     ];
 
-    public const SNAPSHOT_DAYS = 90;
+    public const int SNAPSHOT_DAYS = 90;
 
     protected $casts = [
         'status' => EmailStatus::class,

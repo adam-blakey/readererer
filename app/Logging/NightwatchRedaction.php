@@ -58,7 +58,7 @@ class NightwatchRedaction
     public function __invoke(Logger $logger): void
     {
         $logger->setHandlers(array_map(
-            fn (HandlerInterface $handler) => (new GroupHandler([$handler]))->pushProcessor(self::logRecord(...)),
+            fn (HandlerInterface $handler) => new GroupHandler([$handler])->pushProcessor(self::logRecord(...)),
             $logger->getHandlers(),
         ));
     }

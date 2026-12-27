@@ -21,17 +21,17 @@ use Throwable;
  */
 class MembermojoImporter
 {
-    public const ID = 'membermojo ID';
+    public const string ID = 'membermojo ID';
 
-    private const REQUIRED = [self::ID, 'First name', 'Last name', 'Email'];
+    private const array REQUIRED = [self::ID, 'First name', 'Last name', 'Email'];
 
     /** Custom form questions whose wording can change, by the text their heading starts with. */
-    private const HEADING_PREFIXES = [
+    private const array HEADING_PREFIXES = [
         'Please treat my membership subscriptions as Gift Aid' => 'Gift Aid',
         'Emergency Contact Address' => 'Emergency Contact Address',
     ];
 
-    private const TEXT_COLUMNS = [
+    private const array TEXT_COLUMNS = [
         'first_name' => 'First name',
         'last_name' => 'Last name',
         'address_line1' => 'House name/number and street',
@@ -42,7 +42,7 @@ class MembermojoImporter
         'emergency_contact_address_line1' => 'Emergency Contact Address',
     ];
 
-    private const DATE_COLUMNS = [
+    private const array DATE_COLUMNS = [
         'member_since' => 'Member since',
         'membership_expires_on' => 'Expires on',
     ];
@@ -73,7 +73,7 @@ class MembermojoImporter
     /**
      * @param  array<int, array<string, string>>  $rows
      */
-    public function __construct(private array $rows, private bool $overwrite = true, private bool $archiveLeavers = false) {}
+    public function __construct(private readonly array $rows, private readonly bool $overwrite = true, private readonly bool $archiveLeavers = false) {}
 
     /**
      * Reads the CSV into rows keyed by heading, throwing a validation error on the "export" field when it is not a members download or has a row that cannot be read, as that member would look like a leaver.

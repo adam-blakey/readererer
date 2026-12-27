@@ -16,9 +16,9 @@ class MembermojoRun extends Model
 {
     use ToleratesCorruption;
 
-    public const UPLOAD = 'upload';
+    public const string UPLOAD = 'upload';
 
-    public const DOWNLOAD = 'download';
+    public const string DOWNLOAD = 'download';
 
     protected $fillable = ['source', 'user_id', 'error', 'report'];
 

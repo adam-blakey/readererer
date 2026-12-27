@@ -41,7 +41,7 @@ trait ToleratesCorruption
         };
     }
 
-    public function originalIsEquivalent($key)
+    public function originalIsEquivalent($key): bool
     {
         try {
             return parent::originalIsEquivalent($key);
@@ -50,7 +50,7 @@ trait ToleratesCorruption
         }
     }
 
-    public function fromDateTime($value)
+    public function fromDateTime($value): ?string
     {
         return $value instanceof UnreadableDate ? $value->stored : parent::fromDateTime($value);
     }

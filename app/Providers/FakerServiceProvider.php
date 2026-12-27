@@ -9,12 +9,12 @@ use Illuminate\Support\ServiceProvider;
 
 class FakerServiceProvider extends ServiceProvider
 {
-    public function register()
+    public function register(): void
     {
         $this->app->singleton(FakerGenerator::class, function () {
             $faker = FakerFactory::create();
 
-            $faker->addProvider(new PlaceHoldImageFakerProvider($faker));
+            $faker->addProvider(new PlaceHoldImageFakerProvider);
 
             return $faker;
         });

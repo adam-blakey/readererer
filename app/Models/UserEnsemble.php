@@ -6,6 +6,7 @@ use App\Traits\ToleratesCorruption;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /** One period a user spends in an ensemble; leaving ends it and coming back starts another. */
@@ -74,22 +75,22 @@ class UserEnsemble extends Pivot
         };
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();
     }
 
-    public function ensemble()
+    public function ensemble(): BelongsTo
     {
         return $this->belongsTo(Ensemble::class)->withTrashed();
     }
 
-    public function instrumentFamily()
+    public function instrumentFamily(): BelongsTo
     {
         return $this->belongsTo(InstrumentFamily::class);
     }
 
-    public function getSeatAttribute()
+    public function getSeatAttribute(): string
     {
         return $this->seat_row.$this->seat_column;
     }

@@ -10,11 +10,11 @@ use Spatie\Backup\Enums\Encryption;
 
 class SystemChecks
 {
-    public const SCHEDULER_HEARTBEAT = 'scheduler_heartbeat';
+    public const string SCHEDULER_HEARTBEAT = 'scheduler_heartbeat';
 
-    public const ENCRYPTION_SCAN = 'encryption_scan';
+    public const string ENCRYPTION_SCAN = 'encryption_scan';
 
-    public const ENCRYPTION_SCAN_FOUND = 'encryption_scan_found';
+    public const string ENCRYPTION_SCAN_FOUND = 'encryption_scan_found';
 
     public static function all(): array
     {

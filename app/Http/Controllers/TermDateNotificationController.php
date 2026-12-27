@@ -15,13 +15,13 @@ use Illuminate\Http\Response;
 
 class TermDateNotificationController extends Controller
 {
-    public const PREVIEWS = [
+    public const array PREVIEWS = [
         'attendance-list' => AttendanceListMail::class,
         'setup-reminder' => SetupReminderMail::class,
         'van-driver-reminder' => VanDriverReminderMail::class,
     ];
 
-    public function __construct(private EmailDispatcher $dispatcher) {}
+    public function __construct(private readonly EmailDispatcher $dispatcher) {}
 
     /** The rendered email a send button's modal shows, fetched when the modal opens rather than with the page. */
     public function preview(Request $request, TermDate $termDate, string $mailable): Response
@@ -39,7 +39,7 @@ class TermDateNotificationController extends Controller
             abort_unless($termDate->notifiedEnsembles()->contains('id', $args['ensemble_id']), 404);
         }
 
-        $preview = (new EmailLog(['mailable_class' => $class, 'mailable_args' => $args]))->setRelation('termDate', $termDate)->resendableMailable();
+        $preview = new EmailLog(['mailable_class' => $class, 'mailable_args' => $args])->setRelation('termDate', $termDate)->resendableMailable();
 
         abort_if($preview === null, 404);
 

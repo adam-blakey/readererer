@@ -9,7 +9,7 @@ use Illuminate\Auth\Access\Response;
 
 class EnsemblePolicy
 {
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -18,7 +18,7 @@ class EnsemblePolicy
         return Response::deny();
     }
 
-    public function view(User $user, Ensemble $ensemble)
+    public function view(User $user, Ensemble $ensemble): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -30,7 +30,7 @@ class EnsemblePolicy
         return Response::deny();
     }
 
-    public function viewPoll(User $user, Ensemble $ensemble)
+    public function viewPoll(User $user, Ensemble $ensemble): Response
     {
         if ($user->role === UserRole::Guest
             && $user->ensembles->firstWhere('id', $ensemble->id)?->pivot->instrument_family_id !== null) {
@@ -40,7 +40,7 @@ class EnsemblePolicy
         return $this->view($user, $ensemble);
     }
 
-    public function create(User $user)
+    public function create(User $user): Response
     {
         if (config('app.readererer_single_ensemble') && Ensemble::exists()) {
             return Response::deny(__('This site is set up for a single ensemble.'));
@@ -53,7 +53,7 @@ class EnsemblePolicy
         return Response::deny();
     }
 
-    public function update(User $user, Ensemble $ensemble)
+    public function update(User $user, Ensemble $ensemble): Response
     {
         if ($user->can('manage.records')) {
             return Response::allow();
@@ -62,7 +62,7 @@ class EnsemblePolicy
         return Response::deny();
     }
 
-    public function delete(User $user, Ensemble $ensemble)
+    public function delete(User $user, Ensemble $ensemble): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();
@@ -71,7 +71,7 @@ class EnsemblePolicy
         return Response::deny();
     }
 
-    public function restore(User $user, Ensemble $ensemble)
+    public function restore(User $user, Ensemble $ensemble): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();

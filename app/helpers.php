@@ -114,25 +114,23 @@ function apply_terminology(string $line, array $terminology): string
     }, $line);
 }
 
-function get_route_name_from_model($model, $route = 'show')
+function get_route_name_from_model($model, $route = 'show'): string
 {
     $class_name = get_class_name_from_model($model);
-    $route_name = $class_name.'s.'.$route;
 
-    return $route_name;
+    return $class_name.'s.'.$route;
 }
 
-function get_class_name_from_model($model)
+function get_class_name_from_model($model): string
 {
     $class_path = get_class($model);
     $class_split = explode('\\', $class_path);
-    $class_name = strtolower(end($class_split));
 
-    return $class_name;
+    return strtolower(end($class_split));
 }
 
 /** Turn a column name into a translated label ("setup_group" -> "Setup group"). */
-function clean_attribute_name($dirty_attribute)
+function clean_attribute_name($dirty_attribute): string
 {
     $clean_attribute = str_replace('_', ' ', $dirty_attribute);
     $clean_attribute = ucfirst($clean_attribute);
@@ -141,7 +139,7 @@ function clean_attribute_name($dirty_attribute)
 }
 
 /** Table-header label for an attribute: the model's public `$column_labels` entry, else clean_attribute_name(). */
-function column_label($model, $attribute)
+function column_label($model, $attribute): string
 {
     if (property_exists($model, 'column_labels') && array_key_exists($attribute, $model->column_labels)) {
         return __($model->column_labels[$attribute]);
@@ -379,7 +377,7 @@ function get_enum_default(string $enum_class, mixed $default): string|int|null
         return null;
     }
 
-    // Database defaults come back as strings, and sqlite quotes the string ones.
+    // Database defaults come back as strings, and SQLite quotes the string ones.
     $default = trim((string) $default, "'\"");
 
     foreach ($enum_class::cases() as $case) {
@@ -416,7 +414,7 @@ function map_database_type_to_html(string $name, string $db_type, array $casts):
         return 'text';
     }
 
-    $html_type = match (strtolower($db_type)) {
+    return match (strtolower($db_type)) {
         'text', 'longtext', 'mediumtext' => 'textarea',
         'integer', 'bigint', 'smallint', 'decimal', 'float' => 'number',
         'boolean', 'tinyint' => 'boolean',
@@ -424,8 +422,6 @@ function map_database_type_to_html(string $name, string $db_type, array $casts):
         'datetime', 'timestamp' => 'datetime',
         default => 'text'
     };
-
-    return $html_type;
 }
 
 function color_name_to_hex(mixed $name): ?string
@@ -436,7 +432,7 @@ function color_name_to_hex(mixed $name): ?string
 
     $enum = Color::tryFrom(strtolower((string) $name));
 
-    return $enum ? $enum->hex() : null;
+    return $enum?->hex();
 }
 
 function color_name_to_css_class(mixed $name): ?string
@@ -447,7 +443,7 @@ function color_name_to_css_class(mixed $name): ?string
 
     $enum = Color::tryFrom(strtolower((string) $name));
 
-    return $enum ? $enum->cssClass() : null;
+    return $enum?->cssClass();
 }
 
 function login_url(Request $request): string
@@ -535,7 +531,7 @@ function display_time(?string $time): ?string
 /** Logs a stored value that cannot be read, once an hour each, by where it is and never what it holds. */
 function log_unreadable_value(string $column, mixed $id = null): void
 {
-    if (Cache::add("unreadable:{$column}:{$id}", true, now()->addHour())) {
+    if (Cache::add("unreadable:$column:$id", true, now()->addHour())) {
         Log::error('A stored value is corrupted and cannot be read', ['column' => $column, 'id' => $id]);
     }
 }

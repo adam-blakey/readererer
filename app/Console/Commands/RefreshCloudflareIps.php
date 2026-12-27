@@ -65,7 +65,7 @@ class RefreshCloudflareIps extends Command
     private function keepCurrent(string $reason): int
     {
         Log::warning('Cloudflare IP ranges not refreshed', ['reason' => $reason]);
-        $this->warn("Cloudflare IP ranges not refreshed ({$reason}); keeping the current list.");
+        $this->warn("Cloudflare IP ranges not refreshed ($reason); keeping the current list.");
 
         return self::SUCCESS;
     }

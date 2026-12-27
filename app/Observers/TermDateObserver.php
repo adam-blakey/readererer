@@ -9,9 +9,9 @@ use Illuminate\Support\Arr;
 
 class TermDateObserver implements ShouldHandleEventsAfterCommit
 {
-    private const ROSTER = ['setup_group_id', 'van_driver_id'];
+    private const array ROSTER = ['setup_group_id', 'van_driver_id'];
 
-    public function __construct(private RosterAlerts $alerts) {}
+    public function __construct(private readonly RosterAlerts $alerts) {}
 
     public function updated(TermDate $termDate): void
     {

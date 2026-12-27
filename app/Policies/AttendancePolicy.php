@@ -9,7 +9,7 @@ use Illuminate\Auth\Access\Response;
 
 class AttendancePolicy
 {
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -18,7 +18,7 @@ class AttendancePolicy
         return Response::deny();
     }
 
-    public function create(User $user, ?Ensemble $ensemble = null)
+    public function create(User $user, ?Ensemble $ensemble = null): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();

@@ -8,7 +8,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 class UniqueEmail implements ValidationRule
 {
-    public function __construct(private ?User $ignore = null) {}
+    public function __construct(private readonly ?User $ignore = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

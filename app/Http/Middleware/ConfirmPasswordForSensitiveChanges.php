@@ -21,15 +21,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ConfirmPasswordForSensitiveChanges
 {
-    private const PENDING_SECONDS = 600;
+    private const int PENDING_SECONDS = 600;
 
-    private const NOT_SECRET = ['_token', 'must_change_password'];
+    private const array NOT_SECRET = ['_token', 'must_change_password'];
 
-    private const FILES_FOLDER = 'password-confirm';
+    private const string FILES_FOLDER = 'password-confirm';
 
-    private const ROUTINE = ['users.store', 'users.update', 'users.destroy', 'settings.membermojo.preview', 'settings.membermojo.sync', 'settings.membermojo.verify'];
+    private const array ROUTINE = ['users.store', 'users.update', 'users.destroy', 'settings.membermojo.preview', 'settings.membermojo.sync', 'settings.membermojo.verify'];
 
-    public function __construct(private RequirePassword $requirePassword, private ThrottleRequests $throttle) {}
+    public function __construct(private readonly RequirePassword $requirePassword, private readonly ThrottleRequests $throttle) {}
 
     public function handle(Request $request, Closure $next, ?string $ability = null): Response
     {

@@ -31,7 +31,6 @@ body { margin: 0; font: 400 var(--body)/1.5 Inter, sans-serif; color: var(--text
 .cover { page: cover; width: 210mm; height: 297mm; background: var(--accent); color: #fff; position: relative; padding: 24mm 22mm; break-after: page; }
 .cover .logo { width: 130mm; }
 .cover .title { position: absolute; left: 22mm; right: 22mm; bottom: 46mm; }
-.cover .kicker { font: 700 var(--h3)/1.2 Inter, sans-serif; letter-spacing: .02em; text-transform: uppercase; margin: 0 0 4mm; }
 .cover h1 { font: 800 var(--h1)/1.05 Inter, sans-serif; margin: 0 0 6mm; color: #fff; }
 .cover .sub { font: 300 var(--h3)/1.35 Inter, sans-serif; margin: 0; max-width: 140mm; }
 .cover .meta { position: absolute; left: 22mm; bottom: 20mm; font: 400 var(--body) Inter, sans-serif; }

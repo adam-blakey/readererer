@@ -9,6 +9,6 @@ class AttendanceSeeder extends Seeder
 {
     public function run(): void
     {
-        $attendance = Attendance::factory(250)->create();
+        Attendance::factory(250)->create();
     }
 }

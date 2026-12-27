@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -29,6 +30,7 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
+use WeakMap;
 
 class User extends Authenticatable
 {
@@ -39,7 +41,7 @@ class User extends Authenticatable
     public array $searchable = ['first_name', 'last_name', 'username', 'email'];
 
     /** The fields an admin can choose to show on the settings page, each with the attributes it covers. */
-    public const OPTIONAL_FIELDS = [
+    public const array OPTIONAL_FIELDS = [
         'phone_number' => ['phone_number'],
         'address' => ['address_line1', 'address_line2', 'address_city', 'address_post_code'],
         'emergency_contact' => [
@@ -108,7 +110,7 @@ class User extends Authenticatable
         return array_values(array_diff($visible, $hidden));
     }
 
-    public function attendances()
+    public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
     }
@@ -127,7 +129,7 @@ class User extends Authenticatable
     /** The latest of the loaded attendances by date and ensemble, built once per collection because a poll asks for every cell. */
     private static function latestAttendances(EloquentCollection $attendances): array
     {
-        static $cache = new \WeakMap;
+        static $cache = new WeakMap;
 
         if (($cache[$attendances]['count'] ?? null) !== $attendances->count()) {
             $latest = ['dates' => [], 'ensembles' => []];
@@ -146,7 +148,7 @@ class User extends Authenticatable
     }
 
     /** The ensembles the user is in or is due to join; ended memberships are only in memberships(). */
-    public function ensembles()
+    public function ensembles(): BelongsToMany
     {
         return $this->belongsToMany(Ensemble::class, 'user_ensemble')
             ->using(UserEnsemble::class)
@@ -220,7 +222,7 @@ class User extends Authenticatable
         return $this->memberships->contains(fn (UserEnsemble $membership) => $membership->ensemble_id === $ensemble->id && $membership->covers($day));
     }
 
-    public function van_driver_groups()
+    public function van_driver_groups(): BelongsToMany
     {
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');
     }
@@ -231,7 +233,7 @@ class User extends Authenticatable
         $query->where('role', '!=', UserRole::Ensemble);
     }
 
-    public function setup_groups()
+    public function setup_groups(): BelongsToMany
     {
         return $this->belongsToMany(SetupGroup::class)->withTimestamps()->orderBy('week')->orderBy('name');
     }
@@ -343,7 +345,7 @@ class User extends Authenticatable
             $timestep = rescue(fn () => app(Google2FA::class)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_timestep ?? 0), false);
 
             if ($timestep === false) {
-                RateLimiter::hit($key, 3600);
+                RateLimiter::increment($key, 3600);
 
                 return false;
             }
@@ -357,7 +359,7 @@ class User extends Authenticatable
         $index = array_search(Str::lower($code), $recovery_codes, true);
 
         if ($index === false) {
-            RateLimiter::hit($key, 3600);
+            RateLimiter::increment($key, 3600);
 
             return false;
         }

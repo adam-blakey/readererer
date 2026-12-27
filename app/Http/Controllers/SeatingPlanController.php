@@ -6,17 +6,20 @@ use App\Features\SeatingChecks;
 use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\TermDate;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 use Laravel\Pennant\Feature;
 
 class SeatingPlanController extends Controller
 {
-    public function show(Ensemble $ensemble)
+    public function show(Ensemble $ensemble): View
     {
         $ensemble->load('users');
 
@@ -75,7 +78,7 @@ class SeatingPlanController extends Controller
         ]);
     }
 
-    public function update(Request $request, Ensemble $ensemble)
+    public function update(Request $request, Ensemble $ensemble): RedirectResponse
     {
         $request->validate(['seating_plan' => ['required', 'json']]);
         $validated = Validator::make([
@@ -137,7 +140,7 @@ class SeatingPlanController extends Controller
         return to_route('ensembles.seating-plan.show', $ensemble)->with('status', __('Seating plan saved.'));
     }
 
-    public function download(Ensemble $ensemble, ?TermDate $termDate = null)
+    public function download(Ensemble $ensemble, ?TermDate $termDate = null): Response
     {
         abort_if($termDate && ! $termDate->appliesToEnsemble($ensemble), 404);
 
