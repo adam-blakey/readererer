@@ -17,6 +17,7 @@ use App\Services\EmailSenders\SmtpEmailSender;
 use App\Settings\GeneralSettings;
 use App\Settings\TolerantSettingsRepository;
 use App\Support\MigrationCopy;
+use App\Support\MysqlBackupDumper;
 use App\Support\SqliteBackupDumper;
 use App\Translation\TerminologyLoader;
 use Barryvdh\Debugbar\Facades\Debugbar;
@@ -72,6 +73,8 @@ class AppServiceProvider extends ServiceProvider
     {
         GeneralSettings::applyToConfig();
         DbDumperFactory::extend('sqlite', fn () => new SqliteBackupDumper);
+        DbDumperFactory::extend('mysql', fn () => new MysqlBackupDumper);
+        DbDumperFactory::extend('mariadb', fn () => new MysqlBackupDumper);
         Event::listen(MigrationsStarted::class, MigrationCopy::class);
         Password::defaults(fn () => Password::min(12)->uncompromised());
         $this->optimizes(optimize: 'cloudflare:refresh-ips', key: 'cloudflare');
