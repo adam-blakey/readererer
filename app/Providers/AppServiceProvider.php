@@ -15,6 +15,7 @@ use App\Notifications\EmailLink;
 use App\Services\EmailSenders\LogEmailSender;
 use App\Services\EmailSenders\SmtpEmailSender;
 use App\Settings\GeneralSettings;
+use App\Settings\TolerantSettingsRepository;
 use App\Support\SqliteBackupDumper;
 use App\Translation\TerminologyLoader;
 use Barryvdh\Debugbar\Facades\Debugbar;
@@ -43,6 +44,7 @@ use Laravel\Nightwatch\Facades\Nightwatch as NightwatchFacade;
 use Laravel\Pennant\Feature;
 use Laravel\Pulse\Facades\Pulse;
 use Spatie\Backup\Tasks\Backup\DbDumperFactory;
+use Spatie\LaravelSettings\SettingsRepositories\DatabaseSettingsRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -53,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->register(FakerServiceProvider::class);
 
+        $this->app->bind(DatabaseSettingsRepository::class, TolerantSettingsRepository::class);
         $this->app->bind(EmailSender::class, fn () => config('app.readererer_log_emails') ? new LogEmailSender : new SmtpEmailSender);
         // Laravel waits 30 seconds for Pwned Passwords before accepting the password; a hanging API should not stall a save that long.
         $this->app->extend(UncompromisedVerifier::class, fn ($verifier, $app) => new NotPwnedVerifier($app[HttpFactory::class], 5));
@@ -91,12 +94,13 @@ class AppServiceProvider extends ServiceProvider
         $nightwatch->redactExceptions(NightwatchRedaction::exception(...));
 
         Event::listen(Login::class, function (Login $event) {
-            User::withoutTimestamps(fn () => $event->user->forceFill(['last_login_at' => now()])->save());
-            Log::info('User logged in', ['user_id' => $event->user->getAuthIdentifier(), 'remember' => $event->remember]);
-
+            // First, because the user is already signed in: an exception before this would skip their two-factor check.
             if ($event->user->hasTwoFactor()) {
                 session()->put('two_factor.pending', true);
             }
+
+            User::withoutTimestamps(fn () => $event->user->forceFill(['last_login_at' => now()])->save());
+            Log::info('User logged in', ['user_id' => $event->user->getAuthIdentifier(), 'remember' => $event->remember]);
         });
         Event::listen(Failed::class, fn (Failed $event) => Log::warning('Login failed', [
             'user_id' => $event->user?->getAuthIdentifier(),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,7 @@ class Composer extends Model
     use HasFactory;
     use Searchable;
     use SoftDeletes;
+    use ToleratesCorruption;
 
     public array $searchable = ['first_name', 'last_name'];
 
