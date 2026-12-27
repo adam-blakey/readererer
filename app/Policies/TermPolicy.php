@@ -62,13 +62,4 @@ class TermPolicy
 
         return Response::deny();
     }
-
-    public function forceDelete(User $user, Term $term)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
 }

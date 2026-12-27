@@ -92,15 +92,6 @@ class UserPolicy
         return Response::deny();
     }
 
-    public function forceDelete(User $user, User $user_)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
-
     public function erase(User $user, User $user_)
     {
         if ($user->role->value >= UserRole::Admin->value && $user->isNot($user_)) {

@@ -44,52 +44,7 @@ class TermDatePolicy
                 && $user->setup_groups->concat($user->van_driver_groups)->contains('id', $termDate->setup_group_id));
     }
 
-    public function create(User $user)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
-
-    public function update(User $user, TermDate $termDate)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
-
     public function sendNotifications(User $user, TermDate $termDate)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
-
-    public function delete(User $user, TermDate $termDate)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
-
-    public function restore(User $user, TermDate $termDate)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
-
-    public function forceDelete(User $user, TermDate $termDate)
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();
