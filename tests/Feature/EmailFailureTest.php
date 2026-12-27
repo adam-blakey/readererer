@@ -3,6 +3,7 @@
 use App\Enums\EmailStatus;
 use App\Enums\UserRole;
 use App\Models\EmailLog;
+use App\Models\Ensemble;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\TermDate;
@@ -12,6 +13,7 @@ use Database\Seeders\InstrumentFamilySeeder;
 use Database\Seeders\SetupGroupSeeder;
 use Database\Seeders\TermSeeder;
 use Database\Seeders\UserSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
@@ -69,6 +71,67 @@ test('a transport failure is recorded on the log and every recipient', function 
     $recipient = $log->recipients->first();
     expect($recipient->status)->toBe(EmailStatus::Failed);
     expect($recipient->error_message)->toContain('Connection could not be established');
+});
+
+test('an admin\'s changes to a member are all saved when the old address cannot be told', function () {
+    use_failing_mail_transport();
+    $group = SetupGroup::factory()->create();
+    $member = make_user(UserRole::Member, ['email' => 'old@example.com', 'setup_groups' => []]);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->patch(route('users.update', $member), ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'new@example.com', 'role' => UserRole::Member->value, 'setup_groups' => [$group->id]])
+        ->assertRedirect(route('users.show', $member))
+        ->assertSessionHas('warning', 'The changes were saved, but we could not email old@example.com to say so.');
+
+    expect($member->refresh()->email)->toBe('new@example.com')
+        ->and($member->setup_groups()->pluck('setup_groups.id')->all())->toBe([$group->id]);
+});
+
+test('a member keeps their address, and their other changes, when the new one refuses the link', function () {
+    use_failing_mail_transport();
+    $member = make_user(UserRole::Member, ['email' => 'old@example.com']);
+
+    $this->actingAs($member)
+        ->patch(route('users.update', $member), ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'new@example.com'])
+        ->assertRedirect(route('users.show', $member))
+        ->assertSessionMissing('status')
+        ->assertSessionHas('warning', 'We could not send an email to new@example.com, so your email address has not changed.');
+
+    expect($member->refresh()->email)->toBe('old@example.com')
+        ->and($member->name)->toBe('Ada Lovelace');
+});
+
+test('a reset or login link that cannot be sent looks the same as one for an unknown address, and can be asked for again', function (string $route) {
+    use_failing_mail_transport();
+    make_user(UserRole::Member, ['email' => 'known@example.com']);
+    $page = fn (string $email) => str_replace($email, 'EMAIL', $this->from('/login')->post(route($route), ['email' => $email])->assertRedirect('/login')->assertSessionHasNoErrors()->getSession()->get('status'));
+
+    expect($page('known@example.com'))->toBe($page('unknown@example.com'))
+        ->and(DB::table('password_reset_tokens')->count())->toBe(0);
+})->with(['password.email', 'login-link.email']);
+
+test('an admin is told when a password reset email cannot be sent', function () {
+    use_failing_mail_transport();
+    $member = make_user(UserRole::Member);
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('users.password-reset-link', $member))
+        ->assertSessionHasErrors(['reset_link' => 'The email could not be sent. Please try again later.']);
+});
+
+test('an address typed to claim an account is dropped when the link cannot be sent to it', function () {
+    use_failing_mail_transport();
+    $ensemble = Ensemble::factory()->create();
+    [$login, $typed, $stored] = [make_user(UserRole::Ensemble), make_user(UserRole::Member, ['email' => null]), make_user(UserRole::Member, ['email' => 'stored@example.com'])];
+    foreach ([$login, $typed, $stored] as $user) {
+        join_ensemble_without_instrument($user, $ensemble);
+    }
+
+    $this->actingAs($login)->post(route('claim-account.store', $typed), ['email' => 'typo@example.com'])->assertSessionHasErrors('claim');
+    $this->actingAs($login)->post(route('claim-account.store', $stored))->assertSessionHasErrors('claim');
+
+    expect($typed->refresh())->email->toBeNull()->details_locked->toBeFalse()
+        ->and($stored->refresh()->email)->toBe('stored@example.com');
 });
 
 test('a malformed recipient address fails without stopping the rest of the batch', function () {

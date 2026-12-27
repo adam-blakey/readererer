@@ -54,13 +54,13 @@ test('latest date is the start of the last term date', function () {
     expect($term->latest_date->format('Y-m-d'))->toBe('2026-03-20');
 });
 
-test('formatted term date range describes multi-month terms', function () {
+test('formatted term date range shows the first and last dates', function () {
     $term = Term::factory()->create();
 
     add_term_date($term, '2026-01-05 19:00:00', '2026-01-05 21:00:00');
     add_term_date($term, '2026-03-20 19:30:00', '2026-03-20 22:00:00');
 
-    expect($term->formatted_term_date_range)->toBe('about 2 months, 2026-01-05 to 2026-03-20');
+    expect($term->formatted_term_date_range)->toBe('2026-01-05 – 2026-03-20');
 });
 
 test('latest date equals the only date for a single-date term', function () {

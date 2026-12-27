@@ -40,6 +40,42 @@ test('an admin can mark a member as attending on the poll and save it', function
         ->and($attendance->status)->toBe(AttendanceStatus::Attending);
 });
 
+test('saving the poll sends dep names only for the cells that changed', function () {
+    config(['app.readererer_assume_attending' => false, 'app.readererer_depping' => true]);
+
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $termDate = make_term_date($term);
+
+    [$member] = collect(range(1, 3))->map(fn () => tap(make_user(UserRole::Member), fn ($member) => join_ensemble($member, $ensemble)));
+    $cell = "t{$termDate->id}m{$member->id}";
+
+    $this->actingAs(make_user(UserRole::Admin));
+
+    $page = visit(route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term], absolute: false))
+        ->assertButtonDisabled('Save')
+        ->click("[data-input-id=status-$cell]")
+        ->click("[data-input-id=status-$cell]")
+        ->click("[data-input-id=status-$cell]")
+        ->type("#dep-$cell", 'Jane Dep')
+        ->assertButtonEnabled('Save');
+
+    $page->assertScript("(() => {
+        const form = document.querySelector('form[data-dirty-check]');
+        form.addEventListener('submit', (event) => event.preventDefault(), { once: true });
+        form.requestSubmit();
+
+        return [...new FormData(form).keys()].filter((name) => name.startsWith('dep-')).join();
+    })()", "dep-$cell");
+
+    $page->press('Save')->assertSee('Replies saved.');
+
+    expect(Attendance::sole())
+        ->user_id->toBe($member->id)
+        ->status->toBe(AttendanceStatus::Depping)
+        ->dep_name->toBe('Jane Dep');
+});
+
 test('a moderator can mark everyone present on the register and save it', function () {
     $ensemble = Ensemble::factory()->create();
     $termDate = make_term_date();

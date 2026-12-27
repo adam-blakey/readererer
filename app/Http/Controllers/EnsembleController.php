@@ -9,7 +9,6 @@ use App\Http\Requests\UpdateEnsembleLoginRequest;
 use App\Http\Requests\UpdateEnsembleRequest;
 use App\Models\Ensemble;
 use App\Models\User;
-use App\Models\UserEnsemble;
 use App\Services\MembermojoClient;
 use App\Traits\AddsMembers;
 use App\Traits\ShowEnsemble;
@@ -182,13 +181,6 @@ class EnsembleController extends Controller
 
     public function removeMember(Ensemble $ensemble, User $user)
     {
-        $pivot = UserEnsemble::where('user_id', $user->id)
-            ->where('ensemble_id', $ensemble->id)
-            ->where(UserEnsemble::heldBetween(today()))
-            ->firstOrFail();
-
-        $pivot->delete();
-
-        return redirect()->back()->with('status', __('User removed from ensemble.'));
+        return $this->removeMembership($user, $ensemble);
     }
 }

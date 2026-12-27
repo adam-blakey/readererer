@@ -89,6 +89,6 @@ describe('Cloudflare ranges', function () {
     });
 
     test('are refreshed daily', function () {
-        expect(collect(app(Schedule::class)->events())->pluck('command')->implode(' '))->toContain('cloudflare:refresh-ips');
+        expect(collect(app(Schedule::class)->events())->pluck('description'))->toContain('cloudflare:refresh-ips');
     });
 });

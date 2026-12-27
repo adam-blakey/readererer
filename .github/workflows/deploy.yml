@@ -39,7 +39,11 @@ jobs:
       # No --with-deps: the runner image already has Chromium's libraries, and apt only added fonts.
       - run: npx playwright install chromium
       - run: npm run build
+      # Installed on the runner image but not started. Production uses MySQL, so its backup is tested against a server.
+      - run: sudo systemctl start mysql
       - run: php artisan test --parallel --testsuite=Unit,Feature --log-junit ./junit.xml
+        env:
+          TEST_MYSQL_URL: mysql://root:root@127.0.0.1
       - run: php artisan test --testsuite=Browser --log-junit ./junit-browser.xml
       - run: composer install --no-interaction --no-progress --prefer-dist --no-dev --optimize-autoloader
       # Production build smoke test. Must run after the tests: a cached config ignores APP_ENV=testing and CSRF would be enforced.

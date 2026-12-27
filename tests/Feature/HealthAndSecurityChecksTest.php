@@ -60,7 +60,7 @@ test('the encryption scan check shows its last run, reports a find for seven day
 
     Cache::forget(SystemChecks::ENCRYPTION_SCAN);
     Cache::forget(SystemChecks::ENCRYPTION_SCAN_FOUND);
-    expect($scan())->sequence('The scan for unencrypted personal data has not run yet', false, fn ($fix) => $fix->toContain('proc_open'));
+    expect($scan())->sequence('The scan for unencrypted personal data has not run yet', false, fn ($fix) => $fix->toContain('application log'));
 
     $this->travelTo(Carbon::parse('2026-12-07 14:00', config('app.timezone')));
     $this->artisan('data:encrypt');

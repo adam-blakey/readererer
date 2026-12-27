@@ -66,7 +66,7 @@ test('reminders go out once for dates within the reminder time', function () {
 });
 
 test('a killed run holds back the next reminders for ten minutes at most', function () {
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'reminders:send'));
+    $event = collect(app(Schedule::class)->events())->firstWhere('description', 'reminders:send');
 
     expect($event->withoutOverlapping)->toBeTrue()->and($event->expiresAt)->toBe(10);
 });

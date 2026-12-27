@@ -36,9 +36,4 @@ class DressCodePolicy
     {
         return $user->can('edit.settings');
     }
-
-    public function forceDelete(User $user, DressCode $dressCode): bool
-    {
-        return $user->can('edit.settings');
-    }
 }

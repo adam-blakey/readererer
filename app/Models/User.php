@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
+use App\Features\ApproveClaimedDetails;
 use App\Features\MembershipDates;
 use App\Features\SeatingChecks;
 use App\Support\UnreadableDate;
@@ -296,6 +297,7 @@ class User extends Authenticatable
             'updated_at' => 'datetime',
             'is_over_18' => 'boolean',
             'must_change_password' => 'boolean',
+            'details_locked' => 'boolean',
             'last_login_at' => 'datetime',
             'has_photo_permission' => 'boolean',
             'is_gift_aiding_subs' => 'boolean',
@@ -305,6 +307,12 @@ class User extends Authenticatable
             'two_factor_last_timestep' => 'integer',
             'two_factor_enabled' => 'boolean',
         ];
+    }
+
+    /** Whether the account was claimed with a typed email address that no admin has checked, so whoever holds it may not be the member. */
+    public function awaitsDetailsApproval(): bool
+    {
+        return $this->details_locked && Feature::for($this)->active(ApproveClaimedDetails::class);
     }
 
     public function hasTwoFactor(): bool
@@ -373,10 +381,6 @@ class User extends Authenticatable
         $this->forceFill(['settings' => $settings])->save();
     }
 
-    /**
-     * A unique dotted-slug username: "john.smith", then "john.smith.2", ...
-     * Soft-deleted users count too, as their rows still hold the unique value.
-     */
     public function endSessions(?string $except = null): void
     {
         $this->forceFill(['remember_token' => Str::random(60)])->save();
@@ -390,6 +394,10 @@ class User extends Authenticatable
         }
     }
 
+    /**
+     * A unique dotted-slug username: "john.smith", then "john.smith.2", ...
+     * Soft-deleted users count too, as their rows still hold the unique value.
+     */
     public static function generateUniqueUsername(string $firstName, string $lastName): string
     {
         $base = Str::slug($firstName.' '.$lastName, '.') ?: 'member';
@@ -416,25 +424,12 @@ class User extends Authenticatable
 
     public function getFullAddressAttribute(): string
     {
-        $address = [];
-
-        if ($this->address_line1) {
-            $address[] = $this->address_line1;
-        }
-
-        if ($this->address_line2) {
-            $address[] = $this->address_line2;
-        }
-
-        if ($this->address_city) {
-            $address[] = $this->address_city;
-        }
-
-        if ($this->address_post_code) {
-            $address[] = $this->address_post_code;
-        }
-
-        return implode(', ', $address);
+        return implode(', ', array_filter([
+            $this->address_line1,
+            $this->address_line2,
+            $this->address_city,
+            $this->address_post_code,
+        ]));
     }
 
     public function getIsOver18Attribute(): bool
@@ -448,37 +443,15 @@ class User extends Authenticatable
 
     public function getEmergencyContactDetailsAttribute(): string
     {
-        $contact_details = [];
-
-        if ($this->emergency_contact_name) {
-            $contact_details[] = $this->emergency_contact_name;
-        }
-
-        if ($this->emergency_contact_number) {
-            $contact_details[] = $this->emergency_contact_number;
-        }
-
-        if ($this->emergency_contact_relationship) {
-            $contact_details[] = $this->emergency_contact_relationship;
-        }
-
-        if ($this->emergency_contact_address_line1) {
-            $contact_details[] = $this->emergency_contact_address_line1;
-        }
-
-        if ($this->emergency_contact_address_line2) {
-            $contact_details[] = $this->emergency_contact_address_line2;
-        }
-
-        if ($this->emergency_contact_address_city) {
-            $contact_details[] = $this->emergency_contact_address_city;
-        }
-
-        if ($this->emergency_contact_address_post_code) {
-            $contact_details[] = $this->emergency_contact_address_post_code;
-        }
-
-        return implode(', ', $contact_details);
+        return implode(', ', array_filter([
+            $this->emergency_contact_name,
+            $this->emergency_contact_number,
+            $this->emergency_contact_relationship,
+            $this->emergency_contact_address_line1,
+            $this->emergency_contact_address_line2,
+            $this->emergency_contact_address_city,
+            $this->emergency_contact_address_post_code,
+        ]));
     }
 
     public function getNameAttribute(): string

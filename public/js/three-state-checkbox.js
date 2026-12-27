@@ -90,6 +90,14 @@ function initializeAllThreeStateCheckboxes() {
         });
     }
 
+    // PHP drops every field after max_input_vars (1,000 by default), so only changed cells send their dep's name.
+    document.addEventListener('submit', (event) => {
+        for (const depName of event.target.querySelectorAll('.dep-name')) {
+            var button = depName.closest('.dep-cell').querySelector('.three-state-checkbox');
+            depName.name = document.getElementById(button.dataset.inputId) ? depName.id : '';
+        }
+    });
+
     document.addEventListener('click', (event) => {
         for (const cell of document.querySelectorAll('.dep-cell.open')) {
             if (!cell.contains(event.target)) {

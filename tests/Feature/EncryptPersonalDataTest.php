@@ -113,7 +113,7 @@ test('the scan covers every model with an encrypted column', function () {
 });
 
 test('the scan is scheduled once a day', function () {
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'data:encrypt'));
+    $event = collect(app(Schedule::class)->events())->firstWhere('description', 'data:encrypt');
 
     expect($event?->expression)->toBe('41 4 * * *')
         ->and($event->expiresAt)->toBe(60);

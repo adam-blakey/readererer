@@ -1,6 +1,6 @@
 @props(['user', 'instrument_families'])
 
-@php($shown = config('app.readererer_shown_user_fields'))
+@php($shown = Gate::allows('viewDetails', $user) ? config('app.readererer_shown_user_fields') : [])
 
 <x-layout>
     <div class="container">
@@ -68,6 +68,7 @@
         @if ($user->trashed())
             <div class="mt-3 alert alert-warning" role="alert">{{ __('This user is archived. Unarchive them to let them log in again, or erase their personal data permanently.') }}</div>
         @endif
+        <x-details-locked :$user />
         @error('reset_link')
             <div class="mt-3 alert alert-danger" role="alert">{{ $message }}</div>
         @enderror
