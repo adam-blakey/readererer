@@ -148,6 +148,21 @@ class UserPolicy
         return Response::allow();
     }
 
+    /** The fields in User::OPTIONAL_FIELDS, for someone who may already view the user. */
+    public function viewDetails(User $user, User $user_)
+    {
+        return $user->is($user_) && $user_->awaitsDetailsApproval() ? Response::deny() : Response::allow();
+    }
+
+    public function approveDetails(User $user, User $user_)
+    {
+        if ($user->role->value >= UserRole::Admin->value && $user->isNot($user_) && $user_->awaitsDetailsApproval()) {
+            return Response::allow();
+        }
+
+        return Response::deny();
+    }
+
     private function isOwnMemberAccount(User $user, User $user_): bool
     {
         return $user->is($user_) && $user->role->value >= UserRole::Member->value;

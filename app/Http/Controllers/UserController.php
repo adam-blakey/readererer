@@ -340,6 +340,7 @@ class UserController extends Controller
                 'last_login_at' => null,
                 'email_verified_at' => null,
                 'must_change_password' => false,
+                'details_locked' => false,
                 'image' => null,
                 'phone_number' => null,
                 'address_line1' => null,
@@ -408,6 +409,14 @@ class UserController extends Controller
         return $incomplete
             ? to_route('users.index')->with('warning', __('Personal data erased, but some stored copies of emails could not be checked or deleted and may still contain this person\'s name. See the logs.'))
             : to_route('users.index')->with('status', __('Personal data erased.'));
+    }
+
+    public function approveDetails(User $user): RedirectResponse
+    {
+        $user->forceFill(['details_locked' => false])->save();
+        Log::notice('User personal details approved', ['user_id' => $user->id]);
+
+        return back()->with('status', __(':name can now see and change their personal details.', ['name' => $user->name]));
     }
 
     public function sendPasswordResetLink(User $user): RedirectResponse

@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\ApproveClaimedDetails;
 use App\Models\Ensemble;
 use App\Models\User;
 use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Notification;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->ensemble = Ensemble::factory()->create();
@@ -112,7 +114,7 @@ test('members with no email address claim by entering one', function () {
     Notification::assertNothingSent();
 
     $this->actingAs($this->login)->post(route('claim-account.store', $member), ['email' => 'mine@example.com'])->assertSessionHas('status');
-    expect($member->fresh()->email)->toBe('mine@example.com');
+    expect($member->fresh())->email->toBe('mine@example.com')->details_locked->toBeTrue();
     Notification::assertSentTo($member, EmailLink::class);
 
     $this->actingAs($this->login)->get('/claim-account')
@@ -121,8 +123,67 @@ test('members with no email address claim by entering one', function () {
         ->assertSee('We will email a login link to the address we already have.')
         ->assertDontSee('stored@example.com');
     $this->actingAs($this->login)->post(route('claim-account.store', $other), ['email' => 'hijack@example.com'])->assertSessionHas('status');
-    expect($other->fresh()->email)->toBe('stored@example.com');
+    expect($other->fresh())->email->toBe('stored@example.com')->details_locked->toBeFalse();
     Notification::assertSentTo($other, EmailLink::class);
+});
+
+function turn_on_claim_approval(): void
+{
+    config(['app.readererer_feature_flags.'.ApproveClaimedDetails::class => ['enabled' => true]]);
+    Feature::flushCache();
+}
+
+function claimed_details(): array
+{
+    return ['phone_number' => '07700 900987', 'address_line1' => '1 Stored Street', 'emergency_contact_name' => 'Stored Contact', 'date_of_birth' => '1987-06-05', 'has_photo_permission' => true];
+}
+
+test('a member who claimed with a typed address can neither see nor change the personal details until an admin approves', function () {
+    turn_on_claim_approval();
+    $member = claimable_member($this->ensemble, ['email' => 'typed@example.com', 'details_locked' => true, 'first_name' => 'Ada', 'last_name' => 'Lovelace'] + claimed_details());
+    $admin = make_user(UserRole::Admin);
+    $payload = ['first_name' => 'Ada', 'last_name' => 'King', 'email' => 'typed@example.com'];
+
+    foreach (['users.show', 'users.edit'] as $route) {
+        $this->actingAs($member)->get(route($route, $member))->assertOk()
+            ->assertSee('An admin needs to check that this account is yours')
+            ->assertDontSee(['07700 900987', '1 Stored Street', 'Stored Contact', '1987', 'has_photo_permission', route('users.details.approve', $member)]);
+    }
+    $this->patch(route('users.update', $member), $payload + ['phone_number' => 'changed', 'date_of_birth' => '', 'has_photo_permission' => '0'])->assertSessionHasNoErrors();
+    expect($member->refresh())->last_name->toBe('King')->phone_number->toBe('07700 900987')->has_photo_permission->toBeTrue()
+        ->and($member->date_of_birth->format('Y-m-d'))->toBe('1987-06-05');
+    $this->patch(route('users.details.approve', $member))->assertForbidden();
+    $this->get(route('dashboard'))->assertDontSee('Check who claimed these accounts');
+
+    $this->actingAs($admin)->get(route('dashboard'))->assertSee('Check who claimed these accounts')->assertSee('Ada King');
+    $this->get(route('users.show', $member))->assertSee('Is typed@example.com really Ada King?')->assertSee('1 Stored Street');
+    $this->patch(route('users.details.approve', $member))->assertRedirect()->assertSessionHas('status', 'Ada King can now see and change their personal details.');
+    $this->get(route('dashboard'))->assertDontSee('Check who claimed these accounts');
+
+    $this->actingAs($member->refresh())->get(route('users.show', $member))->assertSee('1 Stored Street')->assertDontSee('An admin needs to check');
+    $this->patch(route('users.update', $member), $payload + ['phone_number' => 'changed']);
+    expect($member->refresh()->phone_number)->toBe('changed');
+});
+
+test('only an admin other than the member can approve them, and only while they wait', function () {
+    turn_on_claim_approval();
+    $locked = claimable_member($this->ensemble, ['details_locked' => true]);
+    $promoted = make_user(UserRole::Admin, ['details_locked' => true]);
+
+    $this->actingAs(make_user(UserRole::Moderator))->patch(route('users.details.approve', $locked))->assertForbidden();
+    $this->actingAs($promoted)->patch(route('users.details.approve', $promoted))->assertForbidden();
+    $this->actingAs($promoted)->patch(route('users.details.approve', make_user()))->assertForbidden();
+    expect($locked->refresh()->details_locked)->toBeTrue();
+
+    $this->actingAs($promoted)->patch(route('users.details.approve', $locked))->assertRedirect();
+    expect($locked->refresh()->details_locked)->toBeFalse();
+});
+
+test('with approval turned off, a claimed account shows its details straight away', function () {
+    $member = claimable_member($this->ensemble, ['details_locked' => true] + claimed_details());
+
+    $this->actingAs($member)->get(route('users.show', $member))->assertSee('1 Stored Street');
+    $this->actingAs(make_user(UserRole::Admin))->get(route('dashboard'))->assertDontSee('Check who claimed these accounts');
 });
 
 test('logging in records the time', function () {

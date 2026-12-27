@@ -130,7 +130,7 @@ test('an address typed to claim an account is dropped when the link cannot be se
     $this->actingAs($login)->post(route('claim-account.store', $typed), ['email' => 'typo@example.com'])->assertSessionHasErrors('claim');
     $this->actingAs($login)->post(route('claim-account.store', $stored))->assertSessionHasErrors('claim');
 
-    expect($typed->refresh()->email)->toBeNull()
+    expect($typed->refresh())->email->toBeNull()->details_locked->toBeFalse()
         ->and($stored->refresh()->email)->toBe('stored@example.com');
 });
 

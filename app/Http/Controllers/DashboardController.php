@@ -51,6 +51,9 @@ class DashboardController extends Controller
         $seatingToCheck = Feature::active(SeatingChecks::class) && $user->can('manage.records')
             ? Ensemble::shown()->where('seating_plan_enabled', true)->with('users')->orderBy('name')->get()->filter(fn (Ensemble $ensemble) => $ensemble->hasSeatProblems())
             : collect();
+        $detailsToApprove = $user->role === UserRole::Admin
+            ? User::where('details_locked', true)->with('ensembles')->orderBy('first_name')->orderBy('last_name')->get()->filter(fn (User $member) => $user->can('approveDetails', $member))
+            : collect();
         $upcomingVanDrivers = config('app.readererer_van_drivers') && $user->role === UserRole::Admin && Feature::active(RosterOverview::class)
             ? TermDate::with(['van_driver', 'setup_group.van_drivers'])
                 ->inShownTerm()
@@ -64,7 +67,7 @@ class DashboardController extends Controller
             ->partition(fn (string $notice) => in_array($notice, $user->setting('dismissed_notices', []), true));
 
         if ($ensembles->isEmpty()) {
-            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue', 'seatingToCheck', 'upcomingVanDrivers', 'notices', 'dismissedNotices'));
+            return view('dashboard.index', compact('page_name', 'ensembles', 'instrumentFamilies', 'attendanceUpdates', 'notifications', 'managementCards', 'registersDue', 'seatingToCheck', 'detailsToApprove', 'upcomingVanDrivers', 'notices', 'dismissedNotices'));
         }
 
         $setupGroups = config('app.readererer_setup_groups') ? $user->setup_groups : collect();
@@ -133,6 +136,7 @@ class DashboardController extends Controller
             'managementCards',
             'registersDue',
             'seatingToCheck',
+            'detailsToApprove',
             'upcomingVanDrivers',
             'notices',
             'dismissedNotices',

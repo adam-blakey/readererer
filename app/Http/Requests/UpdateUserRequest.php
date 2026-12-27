@@ -4,9 +4,11 @@ namespace App\Http\Requests;
 
 use App\Enums\UserRole;
 use App\Features\EditableUsernames;
+use App\Models\User;
 use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Laravel\Pennant\Feature;
 
@@ -55,6 +57,6 @@ class UpdateUserRequest extends FormRequest
             $rules['setup_groups.*'] = ['exists:setup_groups,id'];
         }
 
-        return $rules;
+        return $this->user()->can('viewDetails', $this->route('user')) ? $rules : Arr::except($rules, Arr::flatten(User::OPTIONAL_FIELDS));
     }
 }
