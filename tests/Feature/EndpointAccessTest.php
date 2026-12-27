@@ -47,12 +47,12 @@ test('moderators can view but not create or edit the records listed on the setti
     $moderator = make_user(UserRole::Moderator);
     $record = $class::factory()->create();
 
-    $this->actingAs($moderator)->get(route("{$prefix}.show", $record))->assertOk();
-    $this->actingAs($moderator)->get(route("{$prefix}.create"))->assertForbidden();
-    $this->actingAs($moderator)->get(route("{$prefix}.edit", $record))->assertForbidden();
-    $this->actingAs($moderator)->post(route("{$prefix}.store"), ['name' => 'New'])->assertForbidden();
-    $this->actingAs($moderator)->put(route("{$prefix}.update", $record), ['name' => 'Changed'])->assertForbidden();
-    $this->actingAs($moderator)->delete(route("{$prefix}.destroy", $record))->assertForbidden();
+    $this->actingAs($moderator)->get(route("$prefix.show", $record))->assertOk();
+    $this->actingAs($moderator)->get(route("$prefix.create"))->assertForbidden();
+    $this->actingAs($moderator)->get(route("$prefix.edit", $record))->assertForbidden();
+    $this->actingAs($moderator)->post(route("$prefix.store"), ['name' => 'New'])->assertForbidden();
+    $this->actingAs($moderator)->put(route("$prefix.update", $record), ['name' => 'Changed'])->assertForbidden();
+    $this->actingAs($moderator)->delete(route("$prefix.destroy", $record))->assertForbidden();
 
     expect($record->fresh()->name)->not->toBe('Changed')
         ->and($record->fresh()->trashed())->toBeFalse();

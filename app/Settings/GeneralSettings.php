@@ -16,9 +16,9 @@ use Spatie\LaravelSettings\Settings;
  */
 class GeneralSettings extends Settings
 {
-    public const IMAGES = ['logo', 'logo_dark', 'favicon'];
+    public const array IMAGES = ['logo', 'logo_dark', 'favicon'];
 
-    public const CONFIG_KEYS = [
+    public const array CONFIG_KEYS = [
         'name' => ['app.name', 'mail.from.name'],
         'logo' => ['app.readererer_logo'],
         'logo_dark' => ['app.readererer_logo_dark'],
@@ -68,20 +68,20 @@ class GeneralSettings extends Settings
         'backup_password' => ['backup.backup.password'],
     ];
 
-    public const AFTER_REMINDERS = ['nothing', 'follow_up', 'lock'];
+    public const array AFTER_REMINDERS = ['nothing', 'follow_up', 'lock'];
 
-    public const CONCERT_REMINDERS = ['same', 'off', 'custom'];
+    public const array CONCERT_REMINDERS = ['same', 'off', 'custom'];
 
-    public const TWO_FACTOR = ['off', 'encourage', 'enforce'];
+    public const array TWO_FACTOR = ['off', 'encourage', 'enforce'];
 
-    public const SOCIAL_NETWORKS = [
+    public const array SOCIAL_NETWORKS = [
         'facebook' => ['Facebook', 'facebook-square'],
         'instagram' => ['Instagram', 'instagram'],
         'youtube' => ['YouTube', 'youtube'],
         'x' => ['X', 'twitter'],
     ];
 
-    public const TERMS = [
+    public const array TERMS = [
         'rehearsal' => 'rehearsals',
         'concert' => 'concerts',
         'ensemble' => 'ensembles',

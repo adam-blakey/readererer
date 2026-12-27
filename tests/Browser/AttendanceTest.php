@@ -48,7 +48,7 @@ test('saving the poll sends dep names only for the cells that changed', function
     $termDate = make_term_date($term);
 
     [$member] = collect(range(1, 3))->map(fn () => tap(make_user(UserRole::Member), fn ($member) => join_ensemble($member, $ensemble)));
-    $cell = "t{$termDate->id}m{$member->id}";
+    $cell = "t{$termDate->id}m$member->id";
 
     $this->actingAs(make_user(UserRole::Admin));
 

@@ -14,7 +14,7 @@ class UpdateEnsembleLoginRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, ValidationRule|array<mixed>|string> */
+    /** @return array<string, ValidationRule|array|string> */
     public function rules(): array
     {
         $login = $this->route('ensemble')->sharedLogins()->first();

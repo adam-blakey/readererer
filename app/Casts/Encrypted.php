@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Date;
  */
 class Encrypted implements CastsAttributes
 {
-    public const PREFIX = 'encrypted:';
+    public const string PREFIX = 'encrypted:';
 
-    public function __construct(private ?string $type = null) {}
+    public function __construct(private readonly ?string $type = null) {}
 
     public function get(Model $model, string $key, mixed $value, array $attributes): mixed
     {

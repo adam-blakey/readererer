@@ -5,10 +5,11 @@ namespace App\Traits;
 use App\Models\Ensemble;
 use App\Models\Term;
 use Illuminate\Support\Carbon;
+use Illuminate\View\View;
 
 trait ShowEnsemble
 {
-    public function show(Ensemble $ensemble)
+    public function show(Ensemble $ensemble): View
     {
         $upcoming_terms = Term::current()->visibleTo(auth()->user())
             ->with('term_dates.concert_ensembles', 'term_dates.excluded_ensembles')

@@ -12,13 +12,15 @@ use App\Models\TermDate;
 use App\Models\User;
 use App\Services\AttendanceFollowUps;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $attendances = Attendance::latestUpdates()->search(request('search'))->paginate(per_page())->withQueryString();
 
@@ -28,7 +30,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function poll(Ensemble $ensemble, Term $term, Request $request)
+    public function poll(Ensemble $ensemble, Term $term, Request $request): View
     {
         $this->abortIfHidden($term);
 
@@ -110,14 +112,14 @@ class AttendanceController extends Controller
         abort_if($term->hidden && Auth::user()->cannot('viewAny', Term::class), 404);
     }
 
-    public function poll_view(Request $request)
+    public function poll_view(Request $request): RedirectResponse
     {
         $request->user()->putSetting('poll_own_view', $request->boolean('own'));
 
         return redirect()->back();
     }
 
-    public function history(Ensemble $ensemble, Term $term, User $user)
+    public function history(Ensemble $ensemble, Term $term, User $user): View
     {
         $this->abortIfHidden($term);
         abort_if(Auth::user()->cannot('viewAny', Attendance::class) && ! $user->ensembles->contains($ensemble), 404);
@@ -136,7 +138,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function poll_store(Ensemble $ensemble, Term $term, Request $request, AttendanceFollowUps $followUps)
+    public function poll_store(Ensemble $ensemble, Term $term, Request $request, AttendanceFollowUps $followUps): RedirectResponse
     {
         $this->abortIfHidden($term);
 
@@ -175,7 +177,7 @@ class AttendanceController extends Controller
 
             $term_date = $term_dates[(int) $ids[1]];
             $member = $members[(int) $ids[2]];
-            $dep_name = $status === AttendanceStatus::Depping ? $request->input("dep-t{$ids[1]}m{$ids[2]}") : null;
+            $dep_name = $status === AttendanceStatus::Depping ? $request->input("dep-t{$ids[1]}m$ids[2]") : null;
 
             $latest = Attendance::where([
                 'user_id' => $member->id,

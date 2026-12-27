@@ -83,7 +83,7 @@ test('the seating plan page offers downloads for upcoming rehearsals and own con
         'start_datetime' => now()->addWeeks(2),
         'end_datetime' => now()->addWeeks(2)->addHours(2),
     ]), fn (TermDate $termDate) => $termDate->concert_ensembles()->attach($ensemble));
-    $otherConcert = tap(TermDate::forceCreate([
+    tap(TermDate::forceCreate([
         'term_id' => $term->id,
         'start_datetime' => now()->addWeeks(3),
         'end_datetime' => now()->addWeeks(3)->addHours(2),

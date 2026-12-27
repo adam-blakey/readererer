@@ -262,7 +262,7 @@ function dashboard_sort_fixtures(): User
         $member = make_user(UserRole::Member, ['first_name' => 'Member', 'last_name' => $name]);
         Attendance::create(['user_id' => $member->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => AttendanceStatus::Attending, 'edit_user_id' => $admin->id, 'edit_ip' => '127.0.0.1'])
             ->forceFill(['created_at' => now()->subDays($daysAgo), 'updated_at' => now()->subDays($daysAgo)])->saveQuietly();
-        EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => AttendanceListMail::class, 'subject' => "Subject {$name}", 'status' => EmailStatus::Sent])
+        EmailLog::create(['term_date_id' => $termDate->id, 'mailable_class' => AttendanceListMail::class, 'subject' => "Subject $name", 'status' => EmailStatus::Sent])
             ->forceFill(['created_at' => now()->subDays($daysAgo)])->saveQuietly();
     }
 
@@ -289,7 +289,7 @@ test('the dashboard tables sort by their own query parameters without disturbing
         ->assertSeeInOrder(['Subject Bravo', 'Subject Alpha']);
 });
 
-function register_prompt_date(string $start, string $end, bool $concertFor = false, ?Ensemble $ensemble = null): TermDate
+function register_prompt_date(string $start, string $end, ?Ensemble $ensemble = null): TermDate
 {
     $termDate = TermDate::forceCreate([
         'term_id' => Term::factory()->create()->id,

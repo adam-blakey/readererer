@@ -30,7 +30,7 @@ class EnsembleController extends Controller
         $this->authorizeResource(Ensemble::class);
     }
 
-    public function index()
+    public function index(): View
     {
         $query = Ensemble::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -80,7 +80,7 @@ class EnsembleController extends Controller
 
     use ShowEnsemble;
 
-    public function edit(Ensemble $ensemble)
+    public function edit(Ensemble $ensemble): View
     {
         return view('ensembles.edit', [
             'ensemble' => $ensemble->loadMembers(),
@@ -107,14 +107,14 @@ class EnsembleController extends Controller
         return to_route('ensembles.show', $ensemble)->with('status', __('Changes saved.'));
     }
 
-    public function destroy(Ensemble $ensemble)
+    public function destroy(Ensemble $ensemble): RedirectResponse
     {
         $ensemble->delete();
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(Ensemble $ensemble)
+    public function restore(Ensemble $ensemble): RedirectResponse
     {
         $ensemble->restore();
 
@@ -169,7 +169,7 @@ class EnsembleController extends Controller
         ]);
     }
 
-    public function addMember(Ensemble $ensemble)
+    public function addMember(Ensemble $ensemble): RedirectResponse
     {
         $validated = request()->validate([
             'user_id' => ['required', Rule::exists('users', 'id')->whereNot('role', UserRole::Ensemble->value)->whereNull('deleted_at')],
@@ -179,7 +179,7 @@ class EnsembleController extends Controller
         return $this->addMembership($validated['user_id'], $ensemble, $validated);
     }
 
-    public function removeMember(Ensemble $ensemble, User $user)
+    public function removeMember(Ensemble $ensemble, User $user): RedirectResponse
     {
         return $this->removeMembership($user, $ensemble);
     }

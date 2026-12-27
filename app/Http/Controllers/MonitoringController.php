@@ -10,17 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\View\View;
 use Laravel\Pulse\Facades\Pulse;
 
 class MonitoringController extends Controller
 {
-    public const PERIODS = ['1_hour' => 1, '6_hours' => 6, '24_hours' => 24, '7_days' => 168];
+    public const array PERIODS = ['1_hour' => 1, '6_hours' => 6, '24_hours' => 24, '7_days' => 168];
 
-    public const CHECK_MINUTES = 5;
+    public const int CHECK_MINUTES = 5;
 
-    public const LOG_LEVELS = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
+    public const array LOG_LEVELS = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
 
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $period = array_key_exists((string) $request->query('period'), self::PERIODS) ? $request->query('period') : '24_hours';
         $interval = CarbonInterval::hours(self::PERIODS[$period]);
@@ -77,7 +78,7 @@ class MonitoringController extends Controller
         ]);
     }
 
-    public function logs(Request $request)
+    public function logs(Request $request): View
     {
         $level = in_array($request->query('level'), self::LOG_LEVELS, true) ? $request->query('level') : null;
         $file = collect(File::glob(storage_path('logs/laravel*.log')))

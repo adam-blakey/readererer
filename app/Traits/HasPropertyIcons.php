@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Attributes\Icon;
 use ReflectionClass;
+use ReflectionException;
 use ReflectionMethod;
 use ReflectionProperty;
 
@@ -41,22 +42,22 @@ trait HasPropertyIcons
     {
         try {
             $reflection = new ReflectionProperty($this, $propertyName);
-        } catch (\ReflectionException $e) {
+        } catch (ReflectionException) {
             return null;
         }
 
-        return $this->getIconName($reflection?->getAttributes(Icon::class));
+        return $this->getIconName($reflection->getAttributes(Icon::class));
     }
 
     private function getIconForMethod(string $methodName): ?string
     {
         try {
             $reflection = new ReflectionMethod($this, $methodName);
-        } catch (\ReflectionException $e) {
+        } catch (ReflectionException) {
             return null;
         }
 
-        return $this->getIconName($reflection?->getAttributes(Icon::class));
+        return $this->getIconName($reflection->getAttributes(Icon::class));
     }
 
     private function getIconName(array $attributes): ?string

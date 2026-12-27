@@ -58,7 +58,7 @@ class AddSecurityHeaders
         if (! $response->headers->has('Content-Security-Policy') && ! Vite::isRunningHot() && ! (config('app.debug') && ($response->exception ?? null))) {
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}'",
+                "script-src 'self' 'nonce-$nonce'",
                 "style-src 'self' 'unsafe-inline' https://rsms.me",
                 "font-src 'self' data: https://rsms.me",
                 implode(' ', ["img-src 'self' data:", ...array_diff(array_unique(self::$imageOrigins), [$request->getSchemeAndHttpHost()])]),

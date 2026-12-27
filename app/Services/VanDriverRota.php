@@ -11,7 +11,7 @@ use Laravel\Pennant\Feature;
 
 class VanDriverRota
 {
-    public function __construct(private EmailDispatcher $dispatcher, private HeldRosterChanges $held) {}
+    public function __construct(private readonly EmailDispatcher $dispatcher, private readonly HeldRosterChanges $held) {}
 
     /**
      * Run a change, then send one email to each driver whose rota-inferred dates it moved, listing their next three dates.

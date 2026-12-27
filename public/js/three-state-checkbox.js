@@ -3,7 +3,7 @@ const DEPPING = 3;
 
 // Insert the hidden input field holding the status if it doesn't exist yet, so only changed statuses are submitted.
 function statusInputField(buttonField, inputFieldId) {
-    var inputField = document.getElementById(inputFieldId);
+    let inputField = document.getElementById(inputFieldId);
     if (inputField == null) {
         inputField = document.createElement("input");
         inputField.type = 'hidden';
@@ -22,7 +22,7 @@ function depNameField(buttonField) {
 }
 
 function openDepName(buttonField) {
-    var depName = depNameField(buttonField);
+    const depName = depNameField(buttonField);
     if (depName != null) {
         buttonField.parentNode.classList.add('open');
         depName.focus();
@@ -37,23 +37,23 @@ function switchThreeStateCheckbox(buttonField, inputFieldId) {
     }
 
     // Without hover, the first tap on a dep shows their name rather than moving on.
-    var cell = buttonField.parentNode;
+    const cell = buttonField.parentNode;
     if (cell.classList.contains('depping') && !cell.classList.contains('open') && window.matchMedia('(hover: none)').matches) {
         openDepName(buttonField);
         return;
     }
 
-    var inputField = statusInputField(buttonField, inputFieldId);
+    const inputField = statusInputField(buttonField, inputFieldId);
 
     // Set the value of the input field.
-    var depping = buttonField.getAttribute('data-depping');
-    var value = Number(inputField.value);
+    const depping = buttonField.getAttribute('data-depping');
+    let value = Number(inputField.value);
     value = (value + 1) % (depping ? 4 : 3);
 
     // If we assume attending or we don't allow changing to unknown, then we advance from unknown to attending.
-    var assumeAttending = buttonField.getAttribute('data-assume-attending');
-    var allowChangeToUnknown = buttonField.getAttribute('data-allow-change-to-unknown');
-    if ((assumeAttending || !allowChangeToUnknown) && value == 0) {
+    const assumeAttending = buttonField.getAttribute('data-assume-attending');
+    const allowChangeToUnknown = buttonField.getAttribute('data-allow-change-to-unknown');
+    if ((assumeAttending || !allowChangeToUnknown) && value === 0) {
         value += 1;
     }
 
@@ -62,9 +62,9 @@ function switchThreeStateCheckbox(buttonField, inputFieldId) {
     buttonField.classList.remove(...threeStateCheckboxClasses);
     buttonField.classList.add(threeStateCheckboxClasses[value]);
 
-    cell.classList.toggle('depping', value == DEPPING);
+    cell.classList.toggle('depping', value === DEPPING);
     cell.classList.remove('open');
-    if (value == DEPPING) {
+    if (value === DEPPING) {
         openDepName(buttonField);
     }
 }
@@ -74,10 +74,10 @@ function initializeThreeStateCheckbox(buttonField, originalValue) {
 }
 
 function initializeAllThreeStateCheckboxes() {
-    var buttons = document.getElementsByClassName('three-state-checkbox')
+    const buttons = document.getElementsByClassName('three-state-checkbox')
     for(let i=0; i<buttons.length; i++) {
-        var button = buttons[i];
-        var originalValue = button.getAttribute('data-original-value');
+        const button = buttons[i];
+        const originalValue = button.getAttribute('data-original-value');
         initializeThreeStateCheckbox(button, originalValue);
         button.addEventListener('click', (event) => switchThreeStateCheckbox(event.currentTarget, event.currentTarget.dataset.inputId));
     }
@@ -85,7 +85,7 @@ function initializeAllThreeStateCheckboxes() {
     // Changing only the dep's name still has to submit the status it belongs to.
     for (const depName of document.querySelectorAll('.dep-name')) {
         depName.addEventListener('input', () => {
-            var button = depName.closest('.dep-cell').querySelector('.three-state-checkbox');
+            const button = depName.closest('.dep-cell').querySelector('.three-state-checkbox');
             statusInputField(button, button.dataset.inputId);
         });
     }
@@ -93,7 +93,7 @@ function initializeAllThreeStateCheckboxes() {
     // PHP drops every field after max_input_vars (1,000 by default), so only changed cells send their dep's name.
     document.addEventListener('submit', (event) => {
         for (const depName of event.target.querySelectorAll('.dep-name')) {
-            var button = depName.closest('.dep-cell').querySelector('.three-state-checkbox');
+            const button = depName.closest('.dep-cell').querySelector('.three-state-checkbox');
             depName.name = document.getElementById(button.dataset.inputId) ? depName.id : '';
         }
     });
@@ -115,6 +115,6 @@ function initializeAllThreeStateCheckboxes() {
     });
 }
 
-window.addEventListener('DOMContentLoaded', (event) => {
+window.addEventListener('DOMContentLoaded', () => {
     initializeAllThreeStateCheckboxes();
 });

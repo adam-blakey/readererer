@@ -90,7 +90,7 @@ test('global search finds a member\'s own date among many of other ensembles', f
     $other = Ensemble::factory()->create();
     $term = Term::factory()->create();
     foreach (range(1, 60) as $i) {
-        make_term_date($term, $other)->update(['name' => "Gala {$i}", 'setup_group_id' => null]);
+        make_term_date($term, $other)->update(['name' => "Gala $i", 'setup_group_id' => null]);
     }
     make_term_date($term, $own)->update(['name' => 'Gala of ours', 'setup_group_id' => null]);
 

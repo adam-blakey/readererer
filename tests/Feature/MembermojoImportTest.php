@@ -38,7 +38,7 @@ function membermojo_csv(): string
 
 function import_membermojo(bool $overwrite = true, bool $archiveLeavers = false, ?string $csv = null): array
 {
-    return (new MembermojoImporter(MembermojoImporter::parse($csv ?? membermojo_csv()), $overwrite, $archiveLeavers))->import();
+    return new MembermojoImporter(MembermojoImporter::parse($csv ?? membermojo_csv()), $overwrite, $archiveLeavers)->import();
 }
 
 function membermojo_user(int $id): User
@@ -128,7 +128,7 @@ test('a member is matched by email first and by Membermojo ID afterwards, keepin
 test('an admin linked by Membermojo ID keeps their email address while their other details update', function () {
     $admin = make_user(UserRole::Admin, ['email' => 'staff@example.com', 'membermojo_id' => 1173588, 'phone_number' => '111']);
 
-    $report = (new MembermojoImporter(MembermojoImporter::parse(membermojo_csv())))->preview();
+    $report = new MembermojoImporter(MembermojoImporter::parse(membermojo_csv()))->preview();
 
     expect($report['warnings'])->not->toContain('The email address of Helper Admin was changed to the one Membermojo holds.');
 
@@ -277,7 +277,7 @@ test('the preview saves nothing', function () {
     Ensemble::factory()->create(['name' => 'Orchestra']);
     make_user(UserRole::Member, ['membermojo_id' => 999]);
 
-    $report = (new MembermojoImporter(MembermojoImporter::parse(membermojo_csv()), true, true))->preview();
+    $report = new MembermojoImporter(MembermojoImporter::parse(membermojo_csv()), true, true)->preview();
 
     expect($report['counts'])->toMatchArray(['Users created' => 3, 'Users archived' => 1])
         ->and(User::withTrashed()->count())->toBe(1)

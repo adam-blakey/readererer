@@ -6,7 +6,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
+        "ext-gd": "*",
+        "ext-mbstring": "*",
         "ext-pdo": "*",
+        "ext-zip": "*",
         "bacon/bacon-qr-code": "^3.1",
         "barryvdh/laravel-dompdf": "^3.1",
         "diglactic/laravel-breadcrumbs": "^10.1",
@@ -24,6 +27,7 @@
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.0",
+        "ext-dom": "*",
         "laravel/boost": "^2.10",
         "laravel/pint": "^1.13",
         "mockery/mockery": "^1.6",

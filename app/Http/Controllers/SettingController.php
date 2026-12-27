@@ -6,22 +6,24 @@ use App\Console\Commands\SendReminders;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Settings\GeneralSettings;
 use App\Support\SystemChecks;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 use Spatie\Backup\BackupDestination\BackupDestination;
 
 class SettingController extends Controller
 {
-    private const SWITCHES = ['assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'log_emails', 'analytics', 'abbreviate_surnames', 'email_previews', 'twenty_four_hour_clock', 'google_login', 'backups'];
+    private const array SWITCHES = ['assume_attending', 'allow_change_to_unknown', 'repeating_headings', 'hide_past_dates', 'depping', 'setup_groups', 'van_drivers', 'single_ensemble', 'log_emails', 'analytics', 'abbreviate_surnames', 'email_previews', 'twenty_four_hour_clock', 'google_login', 'backups'];
 
     // The Google secret is left out, so it is only removed through the form, which refuses that while Google login is on.
-    public const RESETTABLE = [...self::SWITCHES, 'name', 'logo', 'favicon', 'primary_color', 'image_max_kilobytes', 'reminder_minutes', 'concert_reminders', 'concert_reminder_minutes', 'roster_reminder_time', 'roster_email_wait_minutes', 'after_reminders', 'two_factor', 'terminology', 'shown_user_fields', 'social_links', 'google_client_id', 'google_register_domain', 'google_register_role', 'backup_time', 'backup_keep_days', 'backup_email', 'backup_password'];
+    public const array RESETTABLE = [...self::SWITCHES, 'name', 'logo', 'favicon', 'primary_color', 'image_max_kilobytes', 'reminder_minutes', 'concert_reminders', 'concert_reminder_minutes', 'roster_reminder_time', 'roster_email_wait_minutes', 'after_reminders', 'two_factor', 'terminology', 'shown_user_fields', 'social_links', 'google_client_id', 'google_register_domain', 'google_register_role', 'backup_time', 'backup_keep_days', 'backup_email', 'backup_password'];
 
-    public function edit(GeneralSettings $settings)
+    public function edit(GeneralSettings $settings): View
     {
         return view('settings.edit', [
             'page_name' => __('Settings'),
@@ -71,7 +73,7 @@ class SettingController extends Controller
         ];
     }
 
-    public function update(UpdateSettingsRequest $request, GeneralSettings $settings)
+    public function update(UpdateSettingsRequest $request, GeneralSettings $settings): RedirectResponse
     {
         $before = $settings->toArray();
         $concert_custom = $request->validated('concert_reminders') === 'custom';
@@ -151,7 +153,7 @@ class SettingController extends Controller
         return redirect()->route('settings.edit')->with('status', __('Settings saved.'));
     }
 
-    public function reset(string $key, GeneralSettings $settings)
+    public function reset(string $key, GeneralSettings $settings): RedirectResponse
     {
         if (in_array($key, GeneralSettings::IMAGES, true) && $settings->{$key}) {
             Storage::disk('public')->delete($settings->{$key});
@@ -178,7 +180,7 @@ class SettingController extends Controller
         return $value === null || $value === '' || $value === false ? null : (string) $value;
     }
 
-    public function testReminder()
+    public function testReminder(): View
     {
         return view('settings.test-reminder', [
             'page_name' => __('Test reminder'),
@@ -187,7 +189,7 @@ class SettingController extends Controller
         ]);
     }
 
-    public function scheduleTestReminder(Request $request)
+    public function scheduleTestReminder(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'test_reminder_at' => ['required', 'date'],

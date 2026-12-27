@@ -32,7 +32,7 @@ class TermDate extends Model
     public array $searchable = ['name', 'term.name'];
 
     /** The "H:i" times of the day before the date itself, such as a rehearsal before a concert. */
-    public const DAY_TIMES = ['arrival_time', 'rehearsal_start_time', 'rehearsal_end_time'];
+    public const array DAY_TIMES = ['arrival_time', 'rehearsal_start_time', 'rehearsal_end_time'];
 
     protected $fillable = [
         'name',

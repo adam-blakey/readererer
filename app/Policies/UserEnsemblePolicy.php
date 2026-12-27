@@ -10,7 +10,7 @@ use Illuminate\Auth\Access\Response;
 class UserEnsemblePolicy
 {
     /** Whoever can add the member, from the user's page or the ensemble's, can change or delete the membership. */
-    public function update(User $user, UserEnsemble $userEnsemble)
+    public function update(User $user, UserEnsemble $userEnsemble): Response
     {
         if ($userEnsemble->user->role === UserRole::Ensemble) {
             return Response::denyAsNotFound();
@@ -23,7 +23,7 @@ class UserEnsemblePolicy
         return Response::deny();
     }
 
-    public function delete(User $user, UserEnsemble $userEnsemble)
+    public function delete(User $user, UserEnsemble $userEnsemble): Response
     {
         return $this->update($user, $userEnsemble);
     }

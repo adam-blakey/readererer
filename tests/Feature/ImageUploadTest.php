@@ -168,7 +168,7 @@ test('an oversized image is rejected', function () {
 });
 
 test('a model without an image shows its own placeholder image', function () {
-    Vite::shouldReceive('asset')->andReturnUsing(fn (string $path) => "/build/{$path}");
+    Vite::shouldReceive('asset')->andReturnUsing(fn (string $path) => "/build/$path");
 
     expect(Ensemble::factory()->create(['image' => null])->image_url)->toBe('/build/resources/images/placeholders/ensembles.svg')
         ->and(User::factory()->create(['image' => null])->image_url)->toBe('/build/resources/images/placeholders/users.svg');

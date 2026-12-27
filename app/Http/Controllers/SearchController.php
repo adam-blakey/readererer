@@ -20,7 +20,7 @@ use Illuminate\View\View;
 
 class SearchController extends Controller
 {
-    private const RESULTS_PER_TYPE = 10;
+    private const int RESULTS_PER_TYPE = 10;
 
     public function __invoke(Request $request): View
     {

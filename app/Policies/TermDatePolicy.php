@@ -10,7 +10,7 @@ use Illuminate\Auth\Access\Response;
 
 class TermDatePolicy
 {
-    public function viewAny(User $user)
+    public function viewAny(User $user): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -19,7 +19,7 @@ class TermDatePolicy
         return Response::deny();
     }
 
-    public function view(User $user, TermDate $termDate)
+    public function view(User $user, TermDate $termDate): Response
     {
         if ($user->role->value >= UserRole::Moderator->value) {
             return Response::allow();
@@ -44,7 +44,7 @@ class TermDatePolicy
                 && $user->setup_groups->concat($user->van_driver_groups)->contains('id', $termDate->setup_group_id));
     }
 
-    public function sendNotifications(User $user, TermDate $termDate)
+    public function sendNotifications(User $user, TermDate $termDate): Response
     {
         if ($user->role->value >= UserRole::Admin->value) {
             return Response::allow();

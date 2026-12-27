@@ -18,7 +18,7 @@ class SetupGroupController extends Controller
         $this->authorizeResource(SetupGroup::class, 'setupGroup');
     }
 
-    public function index()
+    public function index(): View
     {
         $query = SetupGroup::query();
         $query->when(request('with_trashed'), fn ($query) => $query->withTrashed())->search(request('search'));
@@ -107,7 +107,7 @@ class SetupGroupController extends Controller
         return to_route('setupgroups.show', $setupGroup)->with('status', __('Changes saved.'));
     }
 
-    public function show(SetupGroup $setupGroup)
+    public function show(SetupGroup $setupGroup): View
     {
         return view('auto-entities.show', [
             'entity' => $setupGroup,
@@ -119,14 +119,14 @@ class SetupGroupController extends Controller
         ]);
     }
 
-    public function destroy(SetupGroup $setupGroup, VanDriverRota $rota)
+    public function destroy(SetupGroup $setupGroup, VanDriverRota $rota): RedirectResponse
     {
         $rota->notifyingChanges(fn () => $setupGroup->delete());
 
         return redirect()->back()->with('status', __('Record deleted.'));
     }
 
-    public function restore(SetupGroup $setupGroup, VanDriverRota $rota)
+    public function restore(SetupGroup $setupGroup, VanDriverRota $rota): RedirectResponse
     {
         $rota->notifyingChanges(fn () => $setupGroup->restore());
 

@@ -41,7 +41,7 @@ beforeEach(function () {
 test('the attendance list splits members into sections with totals, deps and the time it was sent', function () {
     $this->travelTo(now()->setDateTime(2026, 11, 10, 18, 5));
 
-    $html = (string) attendance_list_with_replies([
+    $html = attendance_list_with_replies([
         'Ann Attending' => [AttendanceStatus::Attending, null],
         'Dan Depper' => [AttendanceStatus::Depping, 'Sub Stitute'],
         'Nora Nope' => [AttendanceStatus::NotAttending, null],
@@ -61,7 +61,7 @@ test('the attendance list splits members into sections with totals, deps and the
 test('the attendance list has no unknown section or total when attending is assumed', function () {
     config(['app.readererer_assume_attending' => true]);
 
-    $html = (string) attendance_list_with_replies(['Sam Silent' => [null, null]])->render();
+    $html = attendance_list_with_replies(['Sam Silent' => [null, null]])->render();
 
     expect($html)->not->toContain('Not yet responded')
         ->and(section_of($html, 'Attending'))->toContain('Sam Silent');
@@ -70,7 +70,7 @@ test('the attendance list has no unknown section or total when attending is assu
 test('the attendance list shows an earlier dep as attending while depping is off', function () {
     config(['app.readererer_depping' => false]);
 
-    $html = (string) attendance_list_with_replies(['Dan Depper' => [AttendanceStatus::Depping, 'Sub Stitute']])->render();
+    $html = attendance_list_with_replies(['Dan Depper' => [AttendanceStatus::Depping, 'Sub Stitute']])->render();
 
     expect($html)->not->toContain('sending a dep')
         ->not->toContain('Sub Stitute')
@@ -89,7 +89,7 @@ test('the attendance list groups each section by instrument family in name order
         Attendance::factory()->create(['user_id' => $member->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => $status, 'dep_name' => $status === AttendanceStatus::Depping ? 'Sub Stitute' : null]);
     }
 
-    $html = (string) (new AttendanceListMail($termDate, $ensemble))->render();
+    $html = new AttendanceListMail($termDate, $ensemble)->render();
 
     expect(section_of($html, 'Attending'))->toMatch('/>Cello<.*Cal Cello.*Dee Depper.*Sub Stitute.*>Violin<.*Vic Violin/s')->not->toContain('Oboe')
         ->and(section_of($html, 'Not attending'))->toMatch('/>Violin<.*Nat Nope/s')->not->toContain('>Cello<')

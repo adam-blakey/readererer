@@ -27,7 +27,7 @@ class TwoFactorController extends Controller
             $secret = $request->session()->get('two_factor.setup_secret') ?? $google2fa->generateSecretKey(32);
             $request->session()->put('two_factor.setup_secret', $secret);
             $url = $google2fa->getQRCodeUrl(config('app.name'), $user->email ?: $user->username, $secret);
-            $qr_code = (new Writer(new ImageRenderer(new RendererStyle(192, 1), new SvgImageBackEnd)))->writeString($url);
+            $qr_code = new Writer(new ImageRenderer(new RendererStyle(192, 1), new SvgImageBackEnd))->writeString($url);
         }
 
         return view('auth.two-factor', [

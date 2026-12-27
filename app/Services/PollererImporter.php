@@ -35,7 +35,7 @@ class PollererImporter
     /** @var (Closure(string): list<string>)|null Replaces DNS lookups of image hosts (tests). */
     public static ?Closure $hostResolver = null;
 
-    public const COLUMNS = [
+    public const array COLUMNS = [
         'ensembles' => ['ID', 'safe_name', 'name', 'admin_email', 'image', 'hidden'],
         'members' => ['ID', 'first_name', 'last_name', 'instrument', 'row', 'seat', 'user_level', 'setup_group', 'deleted'],
         'members-ensembles' => ['ID', 'member_ID', 'ensemble_ID'],
@@ -45,13 +45,13 @@ class PollererImporter
         'attendance' => ['ID', 'member_ID', 'edit_datetime', 'edit_member_ID', 'term_dates_ID', 'ensemble_ID', 'IP', 'status'],
     ];
 
-    private const REQUIRED_INTEGERS = ['ID', 'member_ID', 'ensemble_ID', 'term_ID', 'term_dates_ID', 'datetime', 'datetime_end', 'edit_datetime'];
+    private const array REQUIRED_INTEGERS = ['ID', 'member_ID', 'ensemble_ID', 'term_ID', 'term_dates_ID', 'datetime', 'datetime_end', 'edit_datetime'];
 
-    private const INTEGERS = ['edit_member_ID', 'is_featured', 'hidden', 'deleted', 'user_level', 'status', 'row', 'seat'];
+    private const array INTEGERS = ['edit_member_ID', 'is_featured', 'hidden', 'deleted', 'user_level', 'status', 'row', 'seat'];
 
-    private const SETUP_GROUP_COLORS = [1 => Color::Azure, 2 => Color::Teal, 3 => Color::Orange, 4 => Color::Purple];
+    private const array SETUP_GROUP_COLORS = [1 => Color::Azure, 2 => Color::Teal, 3 => Color::Orange, 4 => Color::Purple];
 
-    private const TAXONOMY = [
+    private const array TAXONOMY = [
         'taxonomy_rehearsal' => 'rehearsal',
         'taxonomy_rehearsals' => 'rehearsals',
         'taxonomy_concert' => 'concert',
@@ -59,9 +59,9 @@ class PollererImporter
         'taxonomy_ensembles' => 'ensembles',
     ];
 
-    private const BOOLEAN_SETTINGS = ['assume_attending' => 'assume_attending', 'repeat_headings' => 'repeating_headings', 'hide_past_dates' => 'hide_past_dates'];
+    private const array BOOLEAN_SETTINGS = ['assume_attending' => 'assume_attending', 'repeat_headings' => 'repeating_headings', 'hide_past_dates' => 'hide_past_dates'];
 
-    private const IMAGE_EXTENSIONS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    private const array IMAGE_EXTENSIONS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
     private array $counts;
 
@@ -84,7 +84,7 @@ class PollererImporter
 
     private array $instrumentFamilies;
 
-    public function __construct(private array $export, private User $admin, private bool $keepClockTimes = false)
+    public function __construct(private readonly array $export, private readonly User $admin, private readonly bool $keepClockTimes = false)
     {
         $this->counts = array_fill_keys([
             'Ensembles', 'Ensemble admins', 'Users created', 'Existing users linked', 'Memberships',
@@ -827,7 +827,7 @@ class PollererImporter
             return null;
         }
 
-        $type = strtolower(trim(Str::before((string) $response->header('Content-Type'), ';')));
+        $type = strtolower(trim(Str::before($response->header('Content-Type'), ';')));
 
         if (! isset(self::IMAGE_EXTENSIONS[$type])
             || strlen($body) > $max

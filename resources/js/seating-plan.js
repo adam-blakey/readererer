@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let positionsUpdated = false;
     let rowNamesUpdated = false;
 
-    window.onbeforeunload = function (e) {
+    window.onbeforeunload = function () {
         return positionsUpdated || rowNamesUpdated ? 1 : null;
     }
 
@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const originalColumn = userEl.dataset.originalColumn;
                 const changed = unassigned
                     ? originalRow !== ''
-                    : (originalRow !== row || originalColumn != (index + 1));
+                    : (originalRow !== row || originalColumn !== String(index + 1));
 
                 const changedIndicator = userEl.querySelector('.seating-position-changed');
                 if (changedIndicator) {

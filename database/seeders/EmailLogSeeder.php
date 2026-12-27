@@ -64,7 +64,7 @@ class EmailLogSeeder extends Seeder
     /**
      * @param  Collection<int, array{0: User, 1: EmailStatus, 2: ?string}>  $recipients
      */
-    private function seedLog(TermDate $termDate, string $mailable, string $subject, Carbon $sentAt, $recipients): void
+    private function seedLog(TermDate $termDate, string $mailable, string $subject, Carbon $sentAt, Collection $recipients): void
     {
         $anyFailed = $recipients->contains(fn ($recipient) => $recipient[1] === EmailStatus::Failed);
 

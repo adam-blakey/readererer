@@ -31,7 +31,7 @@ test('the ensemble login is invited to set up an account on the home page and da
 test('the page lists the ensemble members with claim buttons or the reason they cannot be claimed, never their usernames', function () {
     $new = claimable_member($this->ensemble, ['first_name' => 'Newbie']);
     $set_up = claimable_member($this->ensemble, ['first_name' => 'Settled', 'username' => 'settled.user', 'last_login_at' => now()]);
-    $outsider = make_user(UserRole::Member, ['first_name' => 'Outsider']);
+    make_user(UserRole::Member, ['first_name' => 'Outsider']);
 
     $this->actingAs($this->login)->get('/claim-account')
         ->assertOk()
@@ -105,7 +105,7 @@ test('members with no email address claim by entering one', function () {
     Notification::fake();
     $member = claimable_member($this->ensemble, ['email' => null]);
     $other = claimable_member($this->ensemble, ['email' => 'stored@example.com']);
-    $taken = make_user(UserRole::Member, ['email' => 'taken@example.com']);
+    make_user(UserRole::Member, ['email' => 'taken@example.com']);
 
     $this->actingAs($this->login)->get('/claim-account')->assertSee('name="email"', false);
 

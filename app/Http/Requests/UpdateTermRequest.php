@@ -22,7 +22,7 @@ class UpdateTermRequest extends FormRequest
         }
     }
 
-    /** @return array<string, ValidationRule|array<mixed>|string> */
+    /** @return array<string, ValidationRule|array|string> */
     public function rules(): array
     {
         return [
@@ -38,7 +38,6 @@ class UpdateTermRequest extends FormRequest
     /**
      * Rules for the posted dates: a row marked deleted is only checked for its id, so a half-filled removed row cannot block the save.
      *
-     * @param  array<mixed>  $idRules
      * @return array<string, mixed>
      */
     public static function termDateRules(array $idRules): array

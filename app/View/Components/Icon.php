@@ -20,7 +20,7 @@ class Icon extends Component
 
     public function render(): View|Closure|string
     {
-        $icon_path = public_path(self::$icon_base_path."/{$this->name}.svg");
+        $icon_path = public_path(self::$icon_base_path."/$this->name.svg");
 
         if (! File::exists($icon_path)) {
             return '';

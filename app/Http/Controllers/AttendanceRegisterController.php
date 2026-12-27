@@ -11,16 +11,18 @@ use App\Models\InstrumentFamily;
 use App\Models\RegisterEntry;
 use App\Models\TermDate;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 use Laravel\Pennant\Feature;
 
 class AttendanceRegisterController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $past = $request->boolean('past');
 
@@ -44,7 +46,7 @@ class AttendanceRegisterController extends Controller
         ]);
     }
 
-    public function show(Ensemble $ensemble, TermDate $termDate, Request $request)
+    public function show(Ensemble $ensemble, TermDate $termDate, Request $request): View
     {
         abort_unless($termDate->appliesToEnsemble($ensemble), 404);
 
@@ -66,7 +68,7 @@ class AttendanceRegisterController extends Controller
         ]);
     }
 
-    public function store(Ensemble $ensemble, TermDate $termDate, Request $request)
+    public function store(Ensemble $ensemble, TermDate $termDate, Request $request): RedirectResponse
     {
         abort_unless($termDate->appliesToEnsemble($ensemble), 404);
 

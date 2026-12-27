@@ -14,9 +14,11 @@ use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Traits\ShowEnsemble;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 use Laravel\Pennant\Feature;
 
 class DashboardController extends Controller
@@ -24,9 +26,9 @@ class DashboardController extends Controller
     use ShowEnsemble;
 
     /** Each notice's view is dashboard.notices.<name>. */
-    public const NOTICES = ['install-app', 'calendar'];
+    public const array NOTICES = ['install-app', 'calendar'];
 
-    public function index()
+    public function index(): View
     {
         $user = Auth::user();
 
@@ -143,7 +145,7 @@ class DashboardController extends Controller
         ));
     }
 
-    public function dismissNotice(Request $request, string $notice)
+    public function dismissNotice(Request $request, string $notice): RedirectResponse
     {
         $dismissed = $request->user()->setting('dismissed_notices', []);
         $request->user()->putSetting('dismissed_notices', array_values(array_unique([...$dismissed, $notice])));

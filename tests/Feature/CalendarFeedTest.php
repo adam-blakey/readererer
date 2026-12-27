@@ -37,7 +37,7 @@ test('an ensemble feed lists its rehearsals and concerts with their details, and
 
     expect($feed)
         ->toContain('X-WR-CALNAME:'.config('app.name').': Wind Band')
-        ->toContain("UID:term-date-{$rehearsal->id}-ensemble-{$ensemble->id}@")
+        ->toContain("UID:term-date-$rehearsal->id-ensemble-$ensemble->id@")
         ->toContain('SUMMARY:Rehearsal')
         ->toContain('SUMMARY:Concert (Wind Band)')
         ->toContain('SUMMARY:Arrival for Concert (Wind Band)')
@@ -48,8 +48,8 @@ test('an ensemble feed lists its rehearsals and concerts with their details, and
         ->toContain('Concert order:\nMarch, Waltz')
         ->toContain('Update your reply: '.route('attendance.poll.show', ['ensemble' => $ensemble, 'term' => $term]).'#date-'.$concert->id)
         ->toContain('URL:'.route('term-dates.show', $concert))
-        ->not->toContain("term-date-{$otherConcert->id}-")
-        ->not->toContain("term-date-{$hidden->id}-");
+        ->not->toContain("term-date-$otherConcert->id-")
+        ->not->toContain("term-date-$hidden->id-");
 });
 
 test('a member\'s feed covers all their ensembles and starts each title with their latest reply', function () {
@@ -80,7 +80,7 @@ test('a rehearsal is left out of the feeds of ensembles it excludes, and its tit
     $rehearsal->excluded_ensembles()->attach($big);
 
     expect(calendar_feed(calendar_feed_url($wind->sharedLogin())))->toContain('SUMMARY:Rehearsal (without BB)')
-        ->and(calendar_feed(calendar_feed_url($big->sharedLogin())))->not->toContain("term-date-{$rehearsal->id}-");
+        ->and(calendar_feed(calendar_feed_url($big->sharedLogin())))->not->toContain("term-date-$rehearsal->id-");
 });
 
 test('a feed link is a random token that stays the same, and anything else is not found', function () {
@@ -112,7 +112,7 @@ test('a feed opens in a browser that is remembered but has no session', function
     $url = calendar_feed_url($member);
     $member->refresh();
 
-    $this->withCookie(auth()->guard()->getRecallerName(), "{$member->id}|{$member->remember_token}|{$member->password}")
+    $this->withCookie(auth()->guard()->getRecallerName(), "$member->id|$member->remember_token|$member->password")
         ->get($url)
         ->assertOk();
 });

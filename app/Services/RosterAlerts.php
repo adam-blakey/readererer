@@ -17,7 +17,7 @@ class RosterAlerts
     /** @var ?array<int, array{setup_group_id: ?int, van_driver_id: ?int}> null while each change is dealt with by itself */
     private ?array $collected = null;
 
-    public function __construct(private EmailDispatcher $dispatcher, private HeldRosterChanges $held) {}
+    public function __construct(private readonly EmailDispatcher $dispatcher, private readonly HeldRosterChanges $held) {}
 
     /**
      * Run a change to several dates, then send each person affected one email listing their dates rather than one per date.

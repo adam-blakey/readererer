@@ -15,7 +15,7 @@ enum EmailLinkType
     case ResetPassword;
     case LoginLink;
 
-    public const NOT_SENT = 'The email could not be sent. Please try again later.';
+    public const string NOT_SENT = 'The email could not be sent. Please try again later.';
 
     /** A refused email is a status like any other, because an error page would show that the address has an account. */
     public function send(string $email): string
@@ -32,6 +32,8 @@ enum EmailLinkType
 
                     return self::NOT_SENT;
                 }
+
+                return null;
             }
         ), self::minimumRequestMicroseconds());
     }

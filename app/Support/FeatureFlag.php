@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 
 abstract class FeatureFlag
 {
-    public const DEFAULTS = [
+    public const array DEFAULTS = [
         'enabled' => true,
         'roles' => [],
         'ensembles' => [],

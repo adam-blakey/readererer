@@ -24,7 +24,7 @@ test('the icon component renders real SVG markup for icons used in the app', fun
 
     expect($rendered)->toBeString()
         ->and(str_contains($rendered, '<svg'))
-        ->toBeTrue("Icon '{$name}' rendered no SVG. Are built assets present? "
+        ->toBeTrue("Icon '$name' rendered no SVG. Are built assets present? "
             .'Run `npm run build` and confirm the tabler icons land at '
             .'public/build/icons/<name>.svg (see the stripBase copy target in vite.config.js).');
 })->with('used icon names');

@@ -30,7 +30,7 @@ test('fillable entries without a database column or relation are skipped', funct
 });
 
 test('a belongs-to-many relation becomes an optional multi-select class field', function () {
-    $drivers = User::factory()->count(2)->create();
+    User::factory()->count(2)->create();
 
     $fields = get_create_fields(new SetupGroup);
 

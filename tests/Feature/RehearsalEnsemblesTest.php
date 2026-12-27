@@ -4,8 +4,9 @@ use App\Enums\UserRole;
 use App\Models\Ensemble;
 use App\Models\Term;
 use App\Models\TermDate;
+use Illuminate\Testing\TestResponse;
 
-function save_rehearsal(Term $term, TermDate $date, array $row)
+function save_rehearsal(Term $term, TermDate $date, array $row): TestResponse
 {
     return test()->actingAs(make_user(UserRole::Admin))->patch(route('terms.update', $term), [
         'name' => $term->name,
@@ -72,7 +73,7 @@ test('a date is either a rehearsal or a concert, whichever ensembles are ticked'
 });
 
 test('the form unticks left-out ensembles', function () {
-    [$wind, $brass] = Ensemble::factory()->count(2)->create()->all();
+    [, $brass] = Ensemble::factory()->count(2)->create()->all();
     $term = Term::factory()->create();
     $rehearsal = make_term_date($term);
     $rehearsal->excluded_ensembles()->attach($brass);
