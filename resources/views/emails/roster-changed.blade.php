@@ -1,8 +1,9 @@
 <x-mail::message>
 # {{ __('Setup group / van driver changed') }}
 
-{{ __('The setup arrangements for the following date have changed:') }}
+{{ trans_choice('The setup arrangements for the following date have changed:|The setup arrangements for the following dates have changed:', $dates->count()) }}
 
+@foreach($dates as ['termDate' => $termDate, 'changes' => $changes])
 **{{ markdown_escape($termDate->full_name) }}**
 
 @if($termDate->is_concert)
@@ -15,7 +16,8 @@
 - {{ $change }}
 @endforeach
 
-{{ __('If this affects you, please double-check your plans for this date.') }}
+@endforeach
+{{ trans_choice('If this affects you, please double-check your plans for this date.|If this affects you, please double-check your plans for these dates.', $dates->count()) }}
 
 {{ __('Thanks,') }}<br>
 {{ config('app.name') }}

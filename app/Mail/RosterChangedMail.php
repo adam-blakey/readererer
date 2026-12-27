@@ -8,20 +8,23 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 
 class RosterChangedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
     /**
-     * @param  array<int, string>  $changes  Human-readable descriptions of what changed.
+     * @param  Collection<int, array{termDate: TermDate, changes: array<int, string>}>  $dates  Each date and human-readable descriptions of what changed.
      */
-    public function __construct(public TermDate $termDate, public array $changes) {}
+    public function __construct(public Collection $dates) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('Setup group / van driver changed — :name', ['name' => $this->termDate->full_name]),
+            subject: $this->dates->count() === 1
+                ? __('Setup group / van driver changed — :name', ['name' => $this->dates->first()['termDate']->full_name])
+                : __('Setup group / van driver changed for :count dates', ['count' => $this->dates->count()]),
         );
     }
 
@@ -30,8 +33,7 @@ class RosterChangedMail extends Mailable
         return new Content(
             markdown: 'emails.roster-changed',
             with: [
-                'termDate' => $this->termDate,
-                'changes' => $this->changes,
+                'dates' => $this->dates,
             ],
         );
     }

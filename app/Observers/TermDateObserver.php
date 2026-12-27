@@ -2,17 +2,16 @@
 
 namespace App\Observers;
 
-use App\Mail\RosterChangedMail;
 use App\Models\SetupGroup;
 use App\Models\TermDate;
 use App\Models\User;
-use App\Services\EmailDispatcher;
+use App\Services\RosterAlerts;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Collection;
 
 class TermDateObserver implements ShouldHandleEventsAfterCommit
 {
-    public function __construct(private EmailDispatcher $dispatcher) {}
+    public function __construct(private RosterAlerts $alerts) {}
 
     /** Alert everyone in the old and new setup groups when an upcoming date's group changes, and the old and new drivers when its driver does. */
     public function updated(TermDate $termDate): void
@@ -53,11 +52,7 @@ class TermDateObserver implements ShouldHandleEventsAfterCommit
 
         $recipients = $this->affectedUsers($groupChanged ? [$oldGroup, $newGroup] : [], $driverChanged ? [$oldDriver, $newDriver] : []);
 
-        if ($recipients->isEmpty()) {
-            return;
-        }
-
-        $this->dispatcher->send($termDate, $recipients, fn () => new RosterChangedMail($termDate, $changes));
+        $this->alerts->add($termDate, $recipients, $changes);
     }
 
     /**

@@ -542,10 +542,65 @@ test('the van driver reminder email renders', function () {
     expect($html)->toContain($driver->first_name);
 });
 
+test('changing several dates at once sends each person one email listing only their dates', function () {
+    Mail::fake();
+
+    [$old, $new] = SetupGroup::factory()->count(2)->create()->all();
+    $oldMember = make_user(UserRole::Member, ['setup_groups' => [$old->id]]);
+    $newMember = make_user(UserRole::Member, ['setup_groups' => [$new->id]]);
+    $driver = make_user(UserRole::Member, ['setup_groups' => []]);
+    $term = Term::factory()->create();
+    $dates = collect(range(1, 3))->map(fn (int $week) => make_notification_term_date([
+        'term_id' => $term->id,
+        'setup_group_id' => $old->id,
+        'start_datetime' => now()->addWeeks($week),
+        'end_datetime' => now()->addWeeks($week)->addHours(2),
+    ]));
+
+    $this->actingAs(make_user(UserRole::Admin, ['setup_groups' => []]))
+        ->patch(route('terms.update', $term), [
+            'name' => $term->name,
+            'slug' => $term->slug,
+            'term_dates' => $dates->map(fn (TermDate $date, int $index) => [
+                'id' => $date->id,
+                'start_datetime' => $date->start_datetime->format('Y-m-d H:i:s'),
+                'end_datetime' => $date->end_datetime->format('Y-m-d H:i:s'),
+                'setup_group_id' => $index < 2 ? $new->id : $old->id,
+                'van_driver_id' => $index === 0 ? null : $driver->id,
+            ])->all(),
+        ])
+        ->assertRedirect();
+
+    $listed = fn ($mail) => $mail->dates->pluck('termDate.id')->all();
+    $all = $dates->pluck('id')->all();
+
+    Mail::assertSentTimes(RosterChangedMail::class, 3);
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($oldMember->email) && $listed($mail) === array_slice($all, 0, 2));
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($newMember->email) && $listed($mail) === array_slice($all, 0, 2));
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => $mail->hasTo($driver->email) && $listed($mail) === array_slice($all, 1));
+
+    expect(EmailLog::where('mailable_class', RosterChangedMail::class)->sole())
+        ->term_date_id->toBeNull()
+        ->subject->toBe('Setup group / van driver changed for 3 dates')
+        ->recipients->toHaveCount(3);
+});
+
+test('the roster changed email lists every date', function () {
+    $dates = collect([1, 2])->map(fn (int $week) => [
+        'termDate' => make_notification_term_date(['start_datetime' => now()->addWeeks($week), 'end_datetime' => now()->addWeeks($week)->addHours(2)]),
+        'changes' => ["Change $week."],
+    ]);
+
+    $html = (new RosterChangedMail($dates))->render();
+
+    expect($html)->toContain($dates[0]['termDate']->full_name, $dates[1]['termDate']->full_name, 'Change 1.', 'Change 2.', 'the following dates')
+        ->and((new RosterChangedMail($dates->take(1)))->render())->toContain('the following date have changed')->not->toContain('Change 2.');
+});
+
 test('the roster changed email renders', function () {
     $termDate = make_notification_term_date();
 
-    $html = (new RosterChangedMail($termDate, ['The setup group is now Group B (was Group A).']))->render();
+    $html = (new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['The setup group is now Group B (was Group A).']]])))->render();
 
     expect($html)->toContain('changed');
     expect($html)->toContain('Group B');
@@ -608,7 +663,7 @@ test('a roster change alert names the previous setup group', function () {
 
     $termDate->update(['setup_group_id' => $newGroup->id]);
 
-    Mail::assertSent(RosterChangedMail::class, fn ($mail) => in_array('The setup group is now New group (was Old group).', $mail->changes, true));
+    Mail::assertSent(RosterChangedMail::class, fn ($mail) => in_array('The setup group is now New group (was Old group).', $mail->dates->sole()['changes'], true));
 });
 
 test('with email logging on, emails are written to the email log file instead of sent', function () {
