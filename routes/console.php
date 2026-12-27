@@ -6,9 +6,9 @@ use App\Support\SystemChecks;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('reminders:send')->everyMinute()->withoutOverlapping();
+Schedule::command('reminders:send')->everyMinute()->withoutOverlapping(10);
 Schedule::command('health:check')->everyFiveMinutes();
-Schedule::command('data:encrypt')->hourly()->withoutOverlapping();
+Schedule::command('data:encrypt')->dailyAt('04:41')->withoutOverlapping(60);
 Schedule::command('cloudflare:refresh-ips')->dailyAt('03:47');
 Schedule::command('membermojo:sync')->dailyAt(config('services.membermojo.time'));
 foreach (['backup:run', 'backup:clean'] as $command) {

@@ -16,6 +16,7 @@ use App\Models\Term;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Services\EmailSenders\SmtpEmailSender;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -61,6 +62,12 @@ test('reminders go out once for dates within the reminder time', function () {
     Mail::assertSent(AttendanceListMail::class, fn ($mail) => $mail->hasTo($admin->email) && $mail->termDate->is($soon));
     Mail::assertSent(SetupReminderMail::class, fn ($mail) => $mail->hasTo($setupMember->email));
     Mail::assertSent(VanDriverReminderMail::class, fn ($mail) => $mail->hasTo($driver->email));
+});
+
+test('a killed run holds back the next reminders for ten minutes at most', function () {
+    $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'reminders:send'));
+
+    expect($event->withoutOverlapping)->toBeTrue()->and($event->expiresAt)->toBe(10);
 });
 
 test('an attendance list sent by hand before the reminder time does not stop the automatic one', function () {

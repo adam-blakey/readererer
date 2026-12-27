@@ -112,8 +112,9 @@ test('the scan covers every model with an encrypted column', function () {
     expect($models->values()->all())->toEqualCanonicalizing(EncryptData::MODELS);
 });
 
-test('the scan is scheduled every hour', function () {
+test('the scan is scheduled once a day', function () {
     $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'data:encrypt'));
 
-    expect($event?->expression)->toBe('0 * * * *');
+    expect($event?->expression)->toBe('41 4 * * *')
+        ->and($event->expiresAt)->toBe(60);
 });
