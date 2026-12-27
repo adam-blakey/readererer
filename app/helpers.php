@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -543,4 +544,11 @@ function log_unreadable_value(string $column, mixed $id = null): void
 function loading_text(string $text): HtmlString
 {
     return new HtmlString('data-loading-text="'.e($text).'"');
+}
+
+/** Deletes the files in a folder on the `local` disk that were last changed more than the given number of seconds ago. */
+function delete_old_files(string $folder, int $seconds): void
+{
+    $disk = Storage::disk('local');
+    $disk->delete(array_filter($disk->files($folder), fn (string $path) => $disk->lastModified($path) < now()->getTimestamp() - $seconds));
 }
