@@ -213,15 +213,19 @@ class UserController extends Controller
         $changes_setup_groups = $request->user()->can('manage', $user);
         $setup_group_ids = Arr::pull($attributes, 'setup_groups') ?? [];
         $status = null;
+        $warning = null;
 
         if ($request->user()->is($user) && filled($attributes['email'] ?? null) && mb_strtolower($attributes['email']) !== mb_strtolower((string) $user->email)) {
             $email = Arr::pull($attributes, 'email');
-            Notification::route('mail', $email)->notify(new EmailChange($user, $email));
-            if (filled($user->email)) {
-                $user->notify(new EmailChange($user, $email));
+            if ($this->sent(Notification::route('mail', $email), new EmailChange($user, $email))) {
+                if (filled($user->email)) {
+                    $this->sent($user, new EmailChange($user, $email));
+                }
+                Log::notice('User email change requested', ['user_id' => $user->id]);
+                $status = __('We have emailed a link to :email. Your email address will change once you open it.', ['email' => $email]);
+            } else {
+                $warning = __('We could not send an email to :email, so your email address has not changed.', ['email' => $email]);
             }
-            Log::notice('User email change requested', ['user_id' => $user->id]);
-            $status = __('We have emailed a link to :email. Your email address will change once you open it.', ['email' => $email]);
         }
 
         // A date field cannot show an unreadable date, so it posts back empty.
@@ -232,9 +236,6 @@ class UserController extends Controller
         $old_email = $user->email;
         $user->applyImageInput($request->file('image'), $request->boolean('remove_image'));
         $user->update(Arr::except($attributes, ['image', 'remove_image']));
-        if ($request->user()->isNot($user) && filled($old_email) && mb_strtolower($old_email) !== mb_strtolower((string) $user->email)) {
-            Notification::route('mail', $old_email)->notify(new EmailChange($user, (string) $user->email, changed: true));
-        }
         if (config('app.readererer_setup_groups') && $changes_setup_groups) {
             $user->setup_groups()->sync([...$setup_group_ids, ...$user->setup_groups()->onlyTrashed()->pluck('setup_groups.id')]);
         }
@@ -245,7 +246,22 @@ class UserController extends Controller
             Log::notice('User role changed', ['user_id' => $user->id, 'from' => $role->name, 'to' => $user->role->name]);
         }
 
-        return to_route('users.show', $user)->with('status', $status);
+        if ($request->user()->isNot($user) && filled($old_email) && mb_strtolower($old_email) !== mb_strtolower((string) $user->email)
+            && ! $this->sent(Notification::route('mail', $old_email), new EmailChange($user, (string) $user->email, changed: true))) {
+            $warning = __('The changes were saved, but we could not email :email to say so.', ['email' => $old_email]);
+        }
+
+        return to_route('users.show', $user)->with('status', $status)->with('warning', $warning);
+    }
+
+    /** Whether the mail server took the email. A refused one is logged and must not undo or cut short the change it is about. */
+    private function sent(object $notifiable, EmailChange $notification): bool
+    {
+        return rescue(function () use ($notifiable, $notification) {
+            $notifiable->notify($notification);
+
+            return true;
+        }, false);
     }
 
     public function confirmEmail(Request $request, User $user): RedirectResponse
