@@ -366,7 +366,10 @@ class MembermojoImporter
             return [];
         }
 
-        $ensemble = Ensemble::all()->first(fn (Ensemble $ensemble) => in_array(mb_strtolower($group), [mb_strtolower($ensemble->name), mb_strtolower((string) $ensemble->short_name)], true));
+        $isGroup = fn (?string $name) => mb_strtolower((string) $name) === mb_strtolower($group);
+        $ensembles = Ensemble::all();
+        $ensemble = $ensembles->first(fn (Ensemble $ensemble) => $isGroup($ensemble->membermojo_name))
+            ?? $ensembles->first(fn (Ensemble $ensemble) => $isGroup($ensemble->name) || $isGroup($ensemble->short_name));
 
         if (! $ensemble) {
             $this->unmatchedGroups[$group] = ($this->unmatchedGroups[$group] ?? 0) + 1;

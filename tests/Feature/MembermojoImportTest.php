@@ -437,6 +437,47 @@ test('the import history shows who was changed, only while its flag is on', func
         ->assertSeeInOrder(['Import history', 'Failed', 'Membermojo could not be reached.', 'Imported', 'Users created', 'Person Surname', 'Left out: a moderator or admin has the same email address', 'Membermojo member 5295467']);
 });
 
+test('an ensemble\'s Membermojo name decides which group joins it, ahead of another ensemble\'s own name', function () {
+    Ensemble::factory()->create(['name' => 'Orchestra']);
+    $mapped = Ensemble::factory()->create(['name' => 'Symphony', 'membermojo_name' => 'orchestra']);
+    $helpers = Ensemble::factory()->create(['name' => 'Volunteers', 'membermojo_name' => 'Helper']);
+
+    $report = import_membermojo();
+
+    expect(membermojo_user(788240)->ensembles->modelKeys())->toBe([$mapped->id])
+        ->and(membermojo_user(1173588)->ensembles->modelKeys())->toBe([$helpers->id])
+        ->and($report['issues'])->not->toHaveKey('Ensemble not found');
+});
+
+test('the Membermojo name is on the ensemble forms only once the Membermojo account is saved, and is kept when the form leaves it out', function () {
+    $ensemble = Ensemble::factory()->create();
+    $other = Ensemble::factory()->create(['membermojo_name' => 'Helper']);
+    $details = ['name' => $ensemble->name, 'slug' => $ensemble->slug];
+    $this->actingAs(make_user(UserRole::Admin));
+
+    foreach ([route('ensembles.create'), route('ensembles.edit', $ensemble)] as $url) {
+        $this->get($url)->assertOk()->assertDontSee('name="membermojo_name"', false);
+    }
+
+    configure_membermojo_download();
+
+    foreach ([route('ensembles.create'), route('ensembles.edit', $ensemble)] as $url) {
+        $this->get($url)->assertOk()->assertSee('name="membermojo_name"', false);
+    }
+
+    $this->post(route('ensembles.store'), ['name' => 'Strings', 'membermojo_name' => 'String group'])->assertSessionHasNoErrors();
+    $this->put(route('ensembles.update', $ensemble), $details + ['membermojo_name' => $other->membermojo_name])->assertSessionHasErrors('membermojo_name');
+    $this->put(route('ensembles.update', $ensemble), $details + ['membermojo_name' => 'Orchestra'])->assertSessionHasNoErrors();
+    $this->put(route('ensembles.update', $ensemble), $details)->assertSessionHasNoErrors();
+
+    expect(Ensemble::firstWhere('name', 'Strings')->membermojo_name)->toBe('String group')
+        ->and($ensemble->refresh()->membermojo_name)->toBe('Orchestra');
+
+    $this->put(route('ensembles.update', $ensemble), $details + ['membermojo_name' => ''])->assertSessionHasNoErrors();
+
+    expect($ensemble->refresh()->membermojo_name)->toBeNull();
+});
+
 test('an admin approves linking a moderator from the preview, and the import then updates their details but not their email address', function () {
     config(['app.readererer_feature_flags' => [MembermojoStaffLinks::class => ['enabled' => true]]]);
     Feature::flushCache();

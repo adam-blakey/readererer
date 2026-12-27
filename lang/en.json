@@ -1232,5 +1232,8 @@
     "Link :name": "Link :name",
     "Link": "Link",
     "That Membermojo member can no longer be linked. Run the import again.": "That Membermojo member can no longer be linked. Run the import again.",
-    ":name was linked to Membermojo. The next import will update their details.": ":name was linked to Membermojo. The next import will update their details."
+    ":name was linked to Membermojo. The next import will update their details.": ":name was linked to Membermojo. The next import will update their details.",
+    "Membermojo name": "Membermojo name",
+    "What Membermojo calls this ensemble in its \"Which Group\" column. Leave it empty if it uses the name or short name.": "What Membermojo calls this ensemble in its \"Which Group\" column. Leave it empty if it uses the name or short name.",
+    "Another ensemble already has this Membermojo name.": "Another ensemble already has this Membermojo name."
 }
