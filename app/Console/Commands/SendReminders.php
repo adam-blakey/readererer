@@ -13,6 +13,9 @@ use App\Models\TermDate;
 use App\Models\User;
 use App\Services\AttendanceFollowUps;
 use App\Services\EmailDispatcher;
+use App\Services\HeldRosterChanges;
+use App\Services\RosterAlerts;
+use App\Services\VanDriverRota;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -31,11 +34,12 @@ class SendReminders extends Command
 
     protected $signature = 'reminders:send';
 
-    protected $description = 'Send the attendance list, setup and van driver reminders, and held-back attendance changes, for dates whose reminder time has come';
+    protected $description = 'Send the attendance list, setup and van driver reminders, and held-back attendance changes, for dates whose reminder time has come, and held-back roster changes';
 
-    public function handle(EmailDispatcher $dispatcher, EmailSender $sender, AttendanceFollowUps $followUps): int
+    public function handle(EmailDispatcher $dispatcher, EmailSender $sender, AttendanceFollowUps $followUps, HeldRosterChanges $held, RosterAlerts $alerts, VanDriverRota $rota): int
     {
         $this->sendTestReminder($sender);
+        $this->sendRosterChanges($held, $alerts, $rota);
 
         $minutes = max(TermDate::reminderMinutes(false), TermDate::reminderMinutes(true));
 
@@ -85,6 +89,19 @@ class SendReminders extends Command
         }
 
         Cache::forever(self::TEST_REMINDER_RESULT, ['at' => now()->toIso8601String(), 'email' => $test['email'], 'sent' => $sent]);
+    }
+
+    private function sendRosterChanges(HeldRosterChanges $held, RosterAlerts $alerts, VanDriverRota $rota): void
+    {
+        $changes = $held->release();
+
+        if ($changes['dates'] ?? []) {
+            rescue(fn () => $alerts->send($changes['dates']), fn () => $held->hold($changes['changed_ids'], dates: $changes['dates']));
+        }
+
+        if ($changes['drivers'] ?? []) {
+            rescue(fn () => $rota->send($changes['drivers']), fn () => $held->hold($changes['changed_ids'], drivers: $changes['drivers']));
+        }
     }
 
     private function sendFor(TermDate $termDate, EmailDispatcher $dispatcher): void
