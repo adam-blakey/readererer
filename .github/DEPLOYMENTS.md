@@ -423,8 +423,11 @@ commit, then stops because there is no `.env` yet.
    minute:
    `cd ~/domains/<domain> && php artisan schedule:run > /dev/null 2>&1`
    (on dev and qa, `cd ~/domains/<domain>/current`).
-   Without it reminders can still be sent by hand from the term page. There
-   are no queued jobs. Backups (Settings → Backups) also run from it. The scheduler also runs `health:check` every five
+   It also sends the queued emails, so **without it no email is sent**,
+   password resets and login links included, unless an admin turns off
+   *Queued emails* on the Feature flags page. `QUEUE_CONNECTION` in `.env`
+   must be `database` (the default) for emails to be queued. Each run lasts
+   up to a minute while it sends them. Backups (Settings → Backups) also run from it. The scheduler also runs `health:check` every five
    minutes, which requests the site's own `/health` and shows the result on
    **Settings → Monitoring**; that page warns when no check has run for 15
    minutes, which usually means this cron job has stopped. For a site behind
