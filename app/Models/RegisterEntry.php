@@ -24,21 +24,25 @@ class RegisterEntry extends Model
         'marked_by_user_id',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<TermDate, $this> */
     public function term_date(): BelongsTo
     {
         return $this->belongsTo(TermDate::class);
     }
 
+    /** @return BelongsTo<Ensemble, $this> */
     public function ensemble(): BelongsTo
     {
         return $this->belongsTo(Ensemble::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function marked_by(): BelongsTo
     {
         return $this->belongsTo(User::class, 'marked_by_user_id');

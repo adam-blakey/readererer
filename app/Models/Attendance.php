@@ -33,21 +33,25 @@ class Attendance extends Model
         'edit_ip',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function edit_user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<TermDate, $this> */
     public function term_date(): BelongsTo
     {
         return $this->belongsTo(TermDate::class);
     }
 
+    /** @return BelongsTo<Ensemble, $this> */
     public function ensemble(): BelongsTo
     {
         return $this->belongsTo(Ensemble::class);
@@ -64,7 +68,7 @@ class Attendance extends Model
             ->when(
                 in_array(request()->orderby, $this->sortables),
                 fn (Builder $query) => $query->autosort(),
-                fn (Builder $query) => $query->orderBy('created_at', 'DESC'),
+                fn (Builder $query) => $query->latest(),
             );
     }
 

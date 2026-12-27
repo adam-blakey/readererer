@@ -32,6 +32,7 @@ use PragmaRX\Google2FA\Google2FA;
 use SDamian\Larasort\AutoSortable;
 use WeakMap;
 
+/** @property UserEnsemble $pivot */
 class User extends Authenticatable
 {
     use AutoSortable, HasFactory, HasImage, Notifiable, SoftDeletes;
@@ -110,6 +111,7 @@ class User extends Authenticatable
         return array_values(array_diff($visible, $hidden));
     }
 
+    /** @return HasMany<Attendance, $this> */
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
@@ -147,7 +149,11 @@ class User extends Authenticatable
         return $cache[$attendances]['latest'];
     }
 
-    /** The ensembles the user is in or is due to join; ended memberships are only in memberships(). */
+    /**
+     * The ensembles the user is in or is due to join; ended memberships are only in memberships().
+     *
+     * @return BelongsToMany<Ensemble, $this, UserEnsemble>
+     */
     public function ensembles(): BelongsToMany
     {
         return $this->belongsToMany(Ensemble::class, 'user_ensemble')
@@ -156,7 +162,11 @@ class User extends Authenticatable
             ->where(UserEnsemble::heldBetween(today()));
     }
 
-    /** Every period the user has spent, or is due to spend, in an ensemble. */
+    /**
+     * Every period the user has spent, or is due to spend, in an ensemble.
+     *
+     * @return HasMany<UserEnsemble, $this>
+     */
     public function memberships(): HasMany
     {
         return $this->hasMany(UserEnsemble::class);
@@ -222,6 +232,7 @@ class User extends Authenticatable
         return $this->memberships->contains(fn (UserEnsemble $membership) => $membership->ensemble_id === $ensemble->id && $membership->covers($day));
     }
 
+    /** @return BelongsToMany<SetupGroup, $this> */
     public function van_driver_groups(): BelongsToMany
     {
         return $this->belongsToMany(SetupGroup::class, 'setup_group_van_driver', 'user_id', 'setup_group_id');
@@ -233,12 +244,13 @@ class User extends Authenticatable
         $query->where('role', '!=', UserRole::Ensemble);
     }
 
+    /** @return BelongsToMany<SetupGroup, $this> */
     public function setup_groups(): BelongsToMany
     {
         return $this->belongsToMany(SetupGroup::class)->withTimestamps()->orderBy('week')->orderBy('name');
     }
 
-    /** @var array<int, string> */
+    /** @var list<string> */
     protected $fillable = [
         'first_name',
         'last_name',
@@ -265,7 +277,7 @@ class User extends Authenticatable
         'is_gift_aiding_subs',
     ];
 
-    /** @var array<int, string> */
+    /** @var list<string> */
     protected $hidden = [
         'password',
         'remember_token',

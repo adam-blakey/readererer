@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
 use SDamian\Larasort\AutoSortable;
 use Throwable;
 
+/** @property UserEnsemble $pivot */
 #[Icon('abc', for: 'short_name')]
 #[Icon('file-import', for: 'membermojo_name')]
 class Ensemble extends Model
@@ -103,6 +104,7 @@ class Ensemble extends Model
         return ! $this->show;
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function admins(): BelongsToMany
     {
 
@@ -123,13 +125,21 @@ class Ensemble extends Model
         return $this->users()->count();
     }
 
-    /** Current and upcoming members; those whose membership has ended are only in everyMember(). */
+    /**
+     * Current and upcoming members; those whose membership has ended are only in everyMember().
+     *
+     * @return BelongsToMany<User, $this, UserEnsemble>
+     */
     public function users(): BelongsToMany
     {
         return $this->everyMember()->where(UserEnsemble::heldBetween(today()));
     }
 
-    /** Past, current and upcoming members, once for each period of membership. */
+    /**
+     * Past, current and upcoming members, once for each period of membership.
+     *
+     * @return BelongsToMany<User, $this, UserEnsemble>
+     */
     public function everyMember(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_ensemble')
@@ -139,17 +149,23 @@ class Ensemble extends Model
             ->orderBy('first_name');
     }
 
-    /** The members on any day from one date to another, both included; someone who left and returned in between is listed twice. */
+    /**
+     * The members on any day from one date to another, both included; someone who left and returned in between is listed twice.
+     *
+     * @return BelongsToMany<User, $this, UserEnsemble>
+     */
     public function membersBetween(CarbonInterface $from, CarbonInterface $to): BelongsToMany
     {
         return $this->everyMember()->where(UserEnsemble::heldBetween($from, $to));
     }
 
+    /** @return BelongsToMany<User, $this, UserEnsemble> */
     public function membersOn(TermDate $termDate): BelongsToMany
     {
         return $this->membersBetween($termDate->start_datetime, $termDate->start_datetime);
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function sharedLogins(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_ensemble')->where('role', UserRole::Ensemble)->orderBy('users.id');

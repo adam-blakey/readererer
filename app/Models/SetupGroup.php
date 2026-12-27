@@ -88,12 +88,14 @@ class SetupGroup extends Model
             : null;
     }
 
+    /** @return BelongsToMany<User, $this> */
     #[Icon('users')]
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();
     }
 
+    /** @return BelongsToMany<User, $this> */
     #[Icon('truck')]
     public function van_drivers(): BelongsToMany
     {

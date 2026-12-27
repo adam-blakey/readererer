@@ -38,6 +38,7 @@ class MembermojoRun extends Model
         self::create(['source' => $source, 'user_id' => auth()->id(), 'error' => $error]);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();
