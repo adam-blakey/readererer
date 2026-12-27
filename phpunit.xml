@@ -22,6 +22,10 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Never the real caches: a cached config makes the tests ignore this file and wipe the development database. -->
+        <env name="APP_CONFIG_CACHE" value="storage/framework/testing/no-cache/config.php"/>
+        <env name="APP_EVENTS_CACHE" value="storage/framework/testing/no-cache/events.php"/>
+        <env name="APP_ROUTES_CACHE" value="storage/framework/testing/no-cache/routes.php"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
