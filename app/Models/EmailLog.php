@@ -39,9 +39,7 @@ class EmailLog extends Model
         'mailable_class',
         'mailable_args',
         'subject',
-        'html_path',
         'status',
-        'error_message',
     ];
 
     protected $casts = [
