@@ -218,6 +218,17 @@
 								@enderror
 							</div>
 						@endif
+						@if ((config('app.readererer_setup_groups') || config('app.readererer_van_drivers')) && \Laravel\Pennant\Feature::active(\App\Features\DelayedRosterEmails::class))
+							<div class="mb-3">
+								<label class="form-label required" for="roster_email_wait_minutes">{{ __('Wait before roster change emails (minutes)') }}</label>
+								<input class="form-control @error('roster_email_wait_minutes') is-invalid @enderror" id="roster_email_wait_minutes" max="1440" min="0" name="roster_email_wait_minutes" required type="number" value="{{ old('roster_email_wait_minutes', config('app.readererer_roster_email_wait_minutes')) }}">
+								<div class="form-hint">{{ __('Emails the people affected once the setup groups and van drivers have not changed for this long, so a mistake can be corrected first. Enter 0 to email them within a minute. It does not wait when a changed date starts within an hour.') }}</div>
+								<x-settings.reset setting="roster_email_wait_minutes" />
+								@error('roster_email_wait_minutes')
+									<x-forms.input-error :messages="$message" />
+								@enderror
+							</div>
+						@endif
 						<div class="mb-3">
 							<label class="form-label required" for="after_reminders">{{ __('After reminders are sent') }}</label>
 							<select class="form-select @error('after_reminders') is-invalid @enderror" id="after_reminders" name="after_reminders" required>

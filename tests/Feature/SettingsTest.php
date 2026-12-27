@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Features\DelayedRosterEmails;
 use App\Features\RosterReminderTime;
 use App\Models\TermDate;
 use App\Models\User;
@@ -728,3 +729,34 @@ test('with RosterReminderTime on, the settings page sets the setup and van drive
 test('with RosterReminderTime off, the settings page has no setup and van driver reminder time', function () {
     $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))->assertDontSee('name="roster_reminder_time"', false);
 });
+
+test('with DelayedRosterEmails on, the settings page sets how long to wait before roster change emails', function () {
+    config(['app.readererer_feature_flags.'.DelayedRosterEmails::class => ['enabled' => true]]);
+    Feature::flushCache();
+    $admin = make_user(UserRole::Admin);
+    $save = fn (mixed $minutes) => $this->actingAs($admin)->put(route('settings.update'), settings_payload(['roster_email_wait_minutes' => $minutes]));
+
+    $this->actingAs($admin)->get(route('settings.edit'))->assertSeeInOrder(['name="roster_email_wait_minutes"', 'value="15"'], false);
+
+    $save(15)->assertSessionHasNoErrors();
+    expect(app(GeneralSettings::class)->refresh()->roster_email_wait_minutes)->toBeNull();
+
+    $save(0)->assertSessionHasNoErrors();
+    reload_settings();
+    expect(config('app.readererer_roster_email_wait_minutes'))->toBe(0);
+
+    foreach (['', -1, 1441, 'soon'] as $refused) {
+        $save($refused)->assertSessionHasErrors('roster_email_wait_minutes');
+    }
+});
+
+test('the settings page has no wait before roster change emails while it does nothing', function (bool $flag, bool $features) {
+    config([
+        'app.readererer_feature_flags.'.DelayedRosterEmails::class => ['enabled' => $flag],
+        'app.readererer_setup_groups' => $features,
+        'app.readererer_van_drivers' => $features,
+    ]);
+    Feature::flushCache();
+
+    $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))->assertDontSee('name="roster_email_wait_minutes"', false);
+})->with(['flag off' => [false, true], 'no setup groups or van drivers' => [true, false]]);

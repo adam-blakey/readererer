@@ -61,6 +61,7 @@ class UpdateSettingsRequest extends FormRequest
             'concert_reminder_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'concert_reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
             'roster_reminder_time' => ['sometimes', 'required', 'date_format:H:i'],
+            'roster_email_wait_minutes' => ['sometimes', 'required', 'integer', 'min:0', 'max:1440'],
             'after_reminders' => ['required', Rule::in(GeneralSettings::AFTER_REMINDERS)],
             'two_factor' => ['required', Rule::in(GeneralSettings::TWO_FACTOR)],
             'image_max_kilobytes' => ['required', 'integer', 'min:1', 'max:10240'],

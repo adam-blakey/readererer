@@ -7,11 +7,9 @@ use App\Models\TermDate;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Pennant\Feature;
 
-/** Keeps what the roster was before the first change nobody has been emailed about, until it has not changed for 15 minutes. */
+/** Keeps what the roster was before the first change nobody has been emailed about, until it has not changed for the wait set on the settings page. */
 class HeldRosterChanges
 {
-    public const WAIT_MINUTES = 15;
-
     private const KEY = 'held-roster-changes';
 
     /**
@@ -47,7 +45,7 @@ class HeldRosterChanges
 
     private function isDue(array $held): bool
     {
-        return $held['changed_at'] <= now()->subMinutes(self::WAIT_MINUTES)->timestamp
+        return $held['changed_at'] <= now()->subMinutes((int) config('app.readererer_roster_email_wait_minutes'))->timestamp
             || ! Feature::active(DelayedRosterEmails::class)
             || TermDate::withTrashed()->whereKey($held['changed_ids'])->whereBetween('start_datetime', [now(), now()->addHour()])->exists();
     }

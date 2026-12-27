@@ -68,6 +68,21 @@ test('several saves send one email, 15 minutes after the last one, comparing the
         ->and(EmailLog::count())->toBe(1);
 });
 
+test('the wait is the one set on the settings page', function (int $wait) {
+    config(['app.readererer_roster_email_wait_minutes' => $wait]);
+
+    delayed_roster_date()->update(['van_driver_id' => $this->ada->id]);
+    Mail::assertNothingSent();
+
+    if ($wait > 0) {
+        minutes_later($wait - 1);
+        Mail::assertNothingSent();
+    }
+
+    minutes_later(1);
+    Mail::assertSentTimes(RosterChangedMail::class, 1);
+})->with([0, 40]);
+
 test('a change that is undone while waiting sends nothing', function () {
     $termDate = delayed_roster_date(attributes: ['van_driver_id' => $this->ada->id]);
 
