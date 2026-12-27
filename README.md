@@ -206,30 +206,6 @@ Tests and the Pint check run on every pull request, in the `Pest test suite` job
 `.github/workflows/deploy.yml`, which `pull-request.yml` and `main.yml` both call. Larastan
 runs beside it in the `Larastan` job.
 
-## Docker
-
-The `Dockerfile` builds an image containing Apache, PHP 8.5, the built assets and the
-Composer dependencies. Build it with `docker build -t readererer .`. The image contains no `.env` file, so configuration is passed as
-environment variables:
-
-```bash
-docker run -d --name readererer-dev -p 8080:80 \
-  -e APP_KEY="base64:..." \
-  -e APP_URL="http://localhost:8080" \
-  -v readererer-db:/var/www/html/database \
-  readererer
-```
-
-`APP_KEY` is required. Generate one with `php artisan key:generate --show` and pass the
-printed `base64:` value literally. A `$(...)` substitution is not expanded in a compose
-file or env-file and is passed to the application as a string.
-
-On start, the container creates the SQLite database and runs migrations. Mounting a
-volume at `/var/www/html/database` keeps the database when the container is replaced.
-MySQL can be used instead by setting `DB_CONNECTION`, `DB_HOST` and `DB_DATABASE`.
-Setting `APP_SEED_DATABASE=1` also seeds the database after migrating. Setting `SKIP_MIGRATIONS=true` skips migrations at start. Application logs are written
-to the container's stderr and can be read with `docker logs readererer-dev`.
-
 ## Deployment
 
 Deployment runs through GitHub Actions (`.github/workflows/pull-request.yml` and

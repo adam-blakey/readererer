@@ -13,20 +13,40 @@ jobs:
   zap:
     name: ZAP baseline scan
     runs-on: ubuntu-24.04
+    env:
+      APP_ENV: production
+      APP_URL: http://localhost:8080
+      LOG_CHANNEL: stderr
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7.0.1
 
-    - name: Build the app image
-      run: docker build -t readererer .
+    - uses: shivammathur/setup-php@2.41.0
+      with:
+        php-version: '8.5'
+        coverage: none
 
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: '24'
+        cache: npm
+
+    - uses: ramsey/composer-install@v4
+      with:
+        composer-options: --no-dev --optimize-autoloader
+
+    - name: Build the assets
+      run: npm ci && npm run build
+
+    # Apache rather than `artisan serve`, so that the scan covers public/.htaccess as on the live sites.
     - name: Start the app
       run: |
-        docker run -d --name readererer -p 8080:80 \
-          -e APP_ENV=production \
-          -e APP_KEY="base64:$(openssl rand -base64 32)" \
-          -e APP_URL=http://localhost:8080 \
-          readererer
+        export APP_KEY="base64:$(openssl rand -base64 32)"
+        echo "APP_KEY=$APP_KEY" >> "$GITHUB_ENV"
+        touch database/database.sqlite
+        php artisan migrate --force
+        PHP_FCGI_CHILDREN=4 nohup php-cgi -b 127.0.0.1:9000 > "$RUNNER_TEMP/app.log" 2>&1 &
+        apache2 -f "$GITHUB_WORKSPACE/.zap/apache.conf"
         curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 http://localhost:8080/health
 
     - name: Run ZAP baseline scan
@@ -50,7 +70,7 @@ jobs:
         jar=$(mktemp)
         token() { grep -m1 -o 'name="_token" value="[^"]*"' | cut -d'"' -f4; }
 
-        account=$(docker exec -u www-data readererer php artisan user:create ZAP Scanner zap@example.com --role=admin)
+        account=$(php artisan user:create ZAP Scanner zap@example.com --role=admin)
         username=$(sed -n 's/^Username: //p' <<< "$account")
         password=$(sed -n 's/^Temporary password: //p' <<< "$account")
         new_password=$(openssl rand -base64 24)
@@ -90,4 +110,4 @@ jobs:
 
     - name: Show app logs
       if: failure()
-      run: docker logs readererer
+      run: cat "$RUNNER_TEMP"/app.log "$RUNNER_TEMP"/apache.log

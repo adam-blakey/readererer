@@ -11,6 +11,9 @@ workflows:
         - 'wagoid/commitlint-github-action@v6.2.1'
     '.github/workflows/dast.yml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'ramsey/composer-install@v4'
+        - 'shivammathur/setup-php@2.41.0'
         - 'zaproxy/action-baseline@v0.15.0'
     '.github/workflows/deploy.yml':
         - 'actions/cache@v6.1.0'
