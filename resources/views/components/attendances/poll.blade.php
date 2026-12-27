@@ -40,7 +40,7 @@
 	    $members = $members->reverse();
 	}
 
-	$spans_multiple_years = $term->earliest_date->year != $term->latest_date->year;
+	$spans_multiple_years = $term->earliest_date?->year != $term->latest_date?->year;
 
 	$can_take_registers = Gate::allows('viewAny', App\Models\RegisterEntry::class);
 	$locked_ids = $term_dates->filter->isLockedFor(auth()->user())->pluck('id');
