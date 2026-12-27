@@ -46,7 +46,7 @@
 						<td>
 							@forelse ($log->recipients as $recipient)
 								<div>
-									<x-icon name="{{ $recipient->status === \App\Enums\EmailStatus::Failed ? 'alert-square' : 'check' }}" />
+									<x-icon name="{{ $recipient->status->icon() }}" />
 									{{ $recipient->name ?? $recipient->email }}
 									@if ($recipient->error_message)
 										<span class="text-danger" title="{{ $recipient->error_message }}">({{ __('failed') }})</span>

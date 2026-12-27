@@ -30,6 +30,7 @@ class SystemChecks
             [__('Uploaded images can be served'), file_exists(public_path('storage')), __('Run php artisan storage:link.')],
             [__('Storage folders are writable'), is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')), __('Let the web server write to storage and bootstrap/cache.')],
             self::schedulerCheck(),
+            self::emailQueueCheck(),
             self::encryptionScanCheck(),
             self::backupCheck(),
             self::databaseCheck(),
@@ -62,6 +63,17 @@ class SystemChecks
             $lastRun ? __('The scheduler last ran :time', ['time' => $lastRun->format('j F Y, '.time_format())]) : __('The scheduler has not run yet'),
             (bool) $lastRun?->gte(now()->subMinutes(5)),
             __('Add a cron job running php artisan schedule:run every minute, which sends reminders and runs health checks.'),
+        ];
+    }
+
+    private static function emailQueueCheck(): array
+    {
+        $oldest = DB::table('jobs')->min('available_at');
+
+        return [
+            __('No email has been waiting to be sent for over five minutes'),
+            $oldest === null || $oldest >= now()->subMinutes(5)->timestamp,
+            __('The scheduler sends queued emails, so check its cron job is running. Turn off "Queued emails" on the Feature flags page to send new emails straight away instead.'),
         ];
     }
 

@@ -173,7 +173,7 @@ test('login and reset link requests take the same minimum time whether or not th
     $this->post($url, ['email' => $user->email]);
     $this->post($url, ['email' => 'nobody@example.org']);
 
-    expect(app(Timebox::class)->durations)->toBe([EmailLinkType::MINIMUM_REQUEST_MICROSECONDS, EmailLinkType::MINIMUM_REQUEST_MICROSECONDS]);
+    expect(app(Timebox::class)->durations)->toBe([EmailLinkType::minimumRequestMicroseconds(), EmailLinkType::minimumRequestMicroseconds()]);
     Notification::assertSentToTimes($user, EmailLink::class, 1);
 })->with(['/forgot-password', '/login/email']);
 
