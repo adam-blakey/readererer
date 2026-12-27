@@ -9,13 +9,12 @@ use Pdo\Mysql;
 use Spatie\DbDumper\Databases\MySql as MysqldumpCommand;
 
 /**
- * Writes the tables as SQL with Laravel's query builder, which quotes the names and values, rather than with the mysqldump
- * command, which the host's disabled proc_open cannot run. Views, triggers and routines are left out, as the app has none.
+ * Writes the tables as SQL with Laravel's query builder rather than with the mysqldump command, which the host's disabled
+ * proc_open cannot run. Views, triggers and routines are left out, as the app has none.
  * The file never drops a table, so importing it into a database that still has its tables stops instead of replacing them.
  */
 class MysqlBackupDumper extends MysqldumpCommand
 {
-    /** Set for the dump and the restore alike, because sql_mode decides how quotes are escaped. */
     private const SESSION = "SET time_zone = '+00:00', sql_mode = 'NO_AUTO_VALUE_ON_ZERO'";
 
     public function dumpToFile(string $dumpFile): void
@@ -43,8 +42,18 @@ class MysqlBackupDumper extends MysqldumpCommand
 
     private function writeTables(Connection $database, string $dumpFile): void
     {
-        // Laravel refuses to quote bytes that are not plain text, so those are written in hexadecimal.
-        $quote = fn (?string $value) => $database->raw($database->escape($value, binary: ! preg_match('/\A[^\0]*\z/u', $value ?? '')));
+        // Values are written in hexadecimal, so nothing in one can end its quotes: escaping depends on the server's character set.
+        $literal = fn (?string $value) => $database->raw(
+            ($value !== null && mb_check_encoding($value, 'UTF-8') ? '_utf8mb4 ' : '').$database->escape($value, binary: true)
+        );
+
+        // The server works out generated columns itself and refuses a value for them.
+        $columns = $database->table('information_schema.columns')
+            ->where('table_schema', $this->dbName)
+            ->where('extra', 'not like', '% GENERATED%')
+            ->orderBy('ordinal_position')
+            ->get(['table_name as table', 'column_name as name'])
+            ->groupBy('table');
 
         $file = fopen($dumpFile, 'w');
         fwrite($file, "SET NAMES utf8mb4;\n".self::SESSION.";\nSET foreign_key_checks = 0, unique_checks = 0;\n");
@@ -55,16 +64,8 @@ class MysqlBackupDumper extends MysqldumpCommand
             $create = $database->selectOne('SHOW CREATE TABLE '.$grammar->wrapTable($table))->{'Create Table'};
             fwrite($file, "\n$create;\n");
 
-            // The server works out generated columns itself and refuses a value for them.
-            $columns = $database->table('information_schema.columns')
-                ->where(['table_schema' => $this->dbName, 'table_name' => $table])
-                ->where('extra', 'not like', '% GENERATED%')
-                ->orderBy('ordinal_position')
-                ->pluck('column_name as name')
-                ->all();
-
-            foreach ($query->select($columns)->cursor()->chunk(100) as $rows) {
-                $values = $rows->map(fn (object $row) => array_map($quote, (array) $row))->values()->all();
+            foreach ($query->select($columns[$table]->pluck('name')->all())->cursor()->chunk(100) as $rows) {
+                $values = $rows->map(fn (object $row) => array_map($literal, (array) $row))->values()->all();
                 fwrite($file, $grammar->compileInsert($query, $values).";\n");
             }
         }

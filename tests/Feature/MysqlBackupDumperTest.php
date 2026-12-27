@@ -50,7 +50,7 @@ test('the copy made before a migration puts a MySQL database back as it was', fu
         $table->id();
         $table->string("$hostile column");
     });
-    $site->table($hostile)->insert(["$hostile column" => "'); DROP TABLE members; -- \\'"]);
+    $site->table($hostile)->insert(["$hostile column" => "€\\'); DELETE FROM members; -- "]);
     $site->table('groups')->insert(['id' => 5, 'name' => "O'Hara \\ \"Brass\" 🎻\r\n; -- "]);
     $site->table('members')->insert(['id' => 1, 'group_id' => 5, 'notes' => null, 'joined_at' => null]);
     $site->table('members')->insert(['id' => 2, 'group_id' => 5, 'notes' => str_repeat('long ', 150_000), 'joined_at' => '2026-07-01 19:30:00']);
@@ -72,6 +72,7 @@ test('the copy made before a migration puts a MySQL database back as it was', fu
     $copies = Storage::disk('local')->files(MigrationCopy::FOLDER);
     expect($copies)->toHaveCount(1)->and($copies[0])->toEndWith('.sql');
     $copy = Storage::disk('local')->get($copies[0]);
+    expect($copy)->not->toContain('DELETE FROM members');
     expect(fn () => $site->unprepared($copy))->toThrow(QueryException::class, 'already exists');
     $schema->dropAllTables();
     $site->unprepared($copy);
