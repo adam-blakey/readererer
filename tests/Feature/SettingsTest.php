@@ -99,6 +99,27 @@ test('concert reminders must be one of the three modes', function () {
         ->assertSessionHasErrors('concert_reminders');
 });
 
+test('the poll can only be locked once a reminder time is entered', function (array $input, bool $allowed) {
+    $response = $this->actingAs(make_user(UserRole::Admin))
+        ->from(route('settings.edit'))
+        ->put(route('settings.update'), settings_payload(['reminder_hours' => '', 'reminder_minutes' => '0', 'after_reminders' => 'lock'] + $input));
+
+    $allowed ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('after_reminders');
+})->with([
+    'no time' => [['concert_reminders' => 'same'], false],
+    'a hidden concert time' => [['concert_reminders' => 'off', 'concert_reminder_hours' => '5'], false],
+    'a concert time' => [['concert_reminders' => 'custom', 'concert_reminder_hours' => '5'], true],
+]);
+
+test('the settings page disables locking the poll, and says why, while there is no reminder time', function (int $minutes, bool $disabled) {
+    config(['app.readererer_reminder_minutes' => $minutes, 'app.readererer_concert_reminders' => 'same']);
+
+    $html = $this->actingAs(make_user(UserRole::Admin))->get(route('settings.edit'))->assertOk()->getContent();
+
+    expect(preg_match('/<option value="lock"[^>]*\bdisabled\b/', $html) === 1)->toBe($disabled)
+        ->and(preg_match('/id="poll-lock-hint"\s+hidden/', $html) === 1)->toBe(! $disabled);
+})->with([[0, true], [90, false]]);
+
 test('the concert reminder time field is hidden unless the mode is custom', function (string $mode, bool $hidden) {
     config(['app.readererer_concert_reminders' => $mode]);
 

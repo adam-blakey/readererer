@@ -43,7 +43,9 @@ class GoogleLoginController extends Controller
             return $this->fail(__('Your Google account has no verified email address.'), 'unverified_email');
         }
 
-        $users = User::withTrashed()->whereRaw('lower(email) = ?', [$email])->limit(2)->get();
+        // MySQL ignores accents when it compares, so the query can also find a similar address that Google has not verified.
+        $users = User::withTrashed()->whereRaw('lower(email) = ?', [$email])->get()
+            ->filter(fn (User $user) => Str::lower($user->email) === $email);
 
         if ($users->count() > 1) {
             return $this->fail(__('More than one account uses :email, so log in with your username instead.', ['email' => $email]), 'duplicate_accounts');

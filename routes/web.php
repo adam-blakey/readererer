@@ -2,6 +2,7 @@
 
 use App\Features\MembermojoStaffLinks;
 use App\Features\MembershipDates;
+use App\Features\ReplaceableCalendarLinks;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
 use App\Http\Controllers\CalendarFeedController;
@@ -76,6 +77,7 @@ Route::get('/claim-account', [ClaimAccountController::class, 'index'])
     ->name('claim-account.index')
     ->can('claim.accounts');
 Route::post('/claim-account/{user}', [ClaimAccountController::class, 'store'])
+    ->middleware('auth')
     ->name('claim-account.store')
     ->middleware('throttle:10,1,claim-account.store')
     ->can('claim', 'user');
@@ -84,10 +86,12 @@ Route::get('/attendance', [AttendanceController::class, 'index'])
     ->name('attendance.index')
     ->can('viewAny', Attendance::class);
 Route::get('/attendance/poll/{ensemble:slug}/{term:slug}', [AttendanceController::class, 'poll'])
+    ->middleware('auth')
     ->withoutScopedBindings()
     ->name('attendance.poll.show')
     ->can('viewPoll', 'ensemble');
 Route::post('/attendance/poll/{ensemble:slug}/{term:slug}', [AttendanceController::class, 'poll_store'])
+    ->middleware('auth')
     ->withoutScopedBindings()
     ->name('attendance.poll.store')
     ->middleware('throttle:30,1,attendance.poll.store')
@@ -96,6 +100,7 @@ Route::put('/attendance/poll/view', [AttendanceController::class, 'poll_view'])
     ->name('attendance.poll.view')
     ->middleware('auth');
 Route::get('/attendance/poll/{ensemble:slug}/{term:slug}/history/{user}', [AttendanceController::class, 'history'])
+    ->middleware('auth')
     ->withoutScopedBindings()
     ->name('attendance.poll.history')
     ->can('view', 'ensemble');
@@ -104,25 +109,31 @@ Route::get('/attendance/register', [AttendanceRegisterController::class, 'index'
     ->name('attendance.register.index')
     ->can('viewAny', RegisterEntry::class);
 Route::get('/attendance/register/{ensemble:slug}/{termDate}', [AttendanceRegisterController::class, 'show'])
+    ->middleware('auth')
     ->withoutScopedBindings()
     ->name('attendance.register.show')
     ->can('viewAny', RegisterEntry::class)
     ->can('view', 'ensemble');
 Route::post('/attendance/register/{ensemble:slug}/{termDate}', [AttendanceRegisterController::class, 'store'])
+    ->middleware('auth')
     ->withoutScopedBindings()
     ->name('attendance.register.store')
     ->can('create', RegisterEntry::class)
     ->can('view', 'ensemble');
 
 Route::get('/settings/ensembles/{ensemble}/seating-plan/{termDate}/download', [SeatingPlanController::class, 'download'])
+    ->middleware('auth')
     ->name('ensembles.seating-plan.download')
     ->withoutScopedBindings()
     ->can('view', 'ensemble')
-    ->can('view', 'termDate');
+    ->can('view', 'termDate')
+    ->can('viewAny', Ensemble::class);
 
 Route::get('/settings/ensembles/{ensemble}/seating-plan/download', [SeatingPlanController::class, 'download'])
+    ->middleware('auth')
     ->name('ensembles.seating-plan.download-generic')
-    ->can('view', 'ensemble');
+    ->can('view', 'ensemble')
+    ->can('viewAny', Ensemble::class);
 
 Route::middleware('auth')->group(function () {
     Route::get('/search', SearchController::class)
@@ -205,6 +216,7 @@ Route::middleware('auth')->group(function () {
         ->middlewareFor('destroy', ConfirmPasswordForSensitiveChanges::class.':delete');
     Route::delete('/users/{user}/erase', [UserController::class, 'erase'])->name('users.erase')->withTrashed()->can('erase', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);
     Route::get('/users/{user}/email', [UserController::class, 'confirmEmail'])->name('users.email.confirm')->middleware('signed')->can('update', 'user');
+    Route::put('/users/{user}/calendar-link', [UserController::class, 'replaceCalendarLink'])->name('users.calendar-link.replace')->can('replaceCalendarLink', 'user')->middleware(EnsureFeaturesAreActive::using(ReplaceableCalendarLinks::class));
     Route::patch('/users/{user}/approve-details', [UserController::class, 'approveDetails'])->name('users.details.approve')->can('approveDetails', 'user');
     Route::post('/users/{user}/password-reset-link', [UserController::class, 'sendPasswordResetLink'])->name('users.password-reset-link')->middleware('throttle:10,1,send-emails')->can('resetPassword', 'user');
     Route::get('/users/{user}/password', [UserController::class, 'editPassword'])->name('users.password.edit')->can('resetPassword', 'user')->middleware(ConfirmPasswordForSensitiveChanges::class);

@@ -62,7 +62,7 @@ class UpdateSettingsRequest extends FormRequest
             'concert_reminder_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
             'roster_reminder_time' => ['sometimes', 'required', 'date_format:H:i'],
             'roster_email_wait_minutes' => ['sometimes', 'required', 'integer', 'min:0', 'max:1440'],
-            'after_reminders' => ['required', Rule::in(GeneralSettings::AFTER_REMINDERS)],
+            'after_reminders' => ['required', Rule::in(GeneralSettings::AFTER_REMINDERS), Rule::when(! $this->hasReminderTime(), 'not_in:lock')],
             'two_factor' => ['required', Rule::in(GeneralSettings::TWO_FACTOR)],
             'image_max_kilobytes' => ['required', 'integer', 'min:1', 'max:10240'],
             'terminology' => ['sometimes', 'array:'.implode(',', $words)],
@@ -104,7 +104,16 @@ class UpdateSettingsRequest extends FormRequest
             'google_register_domain.not_in' => __('Public email providers cannot be used, because anyone can have an address there. Use your organisation\'s own domain.'),
             'google_register_domain.regex' => __('Enter a domain name such as example.org, without the @.'),
             'google_client_secret.required' => __('Google login needs a client secret. Enter one, or turn Google login off.'),
+            'after_reminders.not_in' => __('"Lock the poll for members" needs a reminder time, because the poll locks when reminders go out. Enter one above first.'),
+            'after_reminders.required' => __('Choose what happens after reminders are sent. The poll can only be locked once a reminder time is entered.'),
             'single_ensemble.declined' => __('Single-ensemble mode needs a site with at most one ensemble.'),
         ];
+    }
+
+    private function hasReminderTime(): bool
+    {
+        $keys = $this->input('concert_reminders') === 'custom' ? ['reminder', 'concert_reminder'] : ['reminder'];
+
+        return collect($keys)->contains(fn (string $key) => (int) $this->input($key.'_hours') > 0 || (int) $this->input($key.'_minutes') > 0);
     }
 }

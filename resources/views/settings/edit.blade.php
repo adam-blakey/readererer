@@ -231,12 +231,14 @@
 						@endif
 						<div class="mb-3">
 							<label class="form-label required" for="after_reminders">{{ __('After reminders are sent') }}</label>
-							<select class="form-select @error('after_reminders') is-invalid @enderror" id="after_reminders" name="after_reminders" required>
+							@php($has_reminder_time = collect($concert_reminders === 'custom' ? ['reminder', 'concert_reminder'] : ['reminder'])->contains(fn ($key) => (int) old($key.'_hours', 0) + (int) old($key.'_minutes', old() ? 0 : config('app.readererer_'.$key.'_minutes')) > 0))
+							<select aria-describedby="poll-lock-hint" class="form-select @error('after_reminders') is-invalid @enderror" id="after_reminders" name="after_reminders" required>
 								@foreach ($after_reminders as $value => $label)
-									<option value="{{ $value }}" @selected(old('after_reminders', config('app.readererer_after_reminders')) === $value)>{{ $label }}</option>
+									<option value="{{ $value }}" @selected(old('after_reminders', config('app.readererer_after_reminders')) === $value) @disabled($value === 'lock' && ! $has_reminder_time)>{{ $label }}</option>
 								@endforeach
 							</select>
 							<div class="form-hint">{{ __('What happens when a reply changes after the reminder time. Moderators and admins can always change replies.') }}</div>
+							<div class="form-hint text-warning" id="poll-lock-hint" @if ($has_reminder_time) hidden @endif>{{ __('"Lock the poll for members" needs a reminder time, because the poll locks when reminders go out. Enter one above first.') }}</div>
 							<x-settings.reset setting="after_reminders" />
 							@error('after_reminders')
 								<x-forms.input-error :messages="$message" />

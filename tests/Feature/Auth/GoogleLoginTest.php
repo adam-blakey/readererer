@@ -2,6 +2,8 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -51,6 +53,20 @@ test('a user logs in with the Google account that has their email address', func
     $this->get(route('google.callback'))->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticatedAs($user);
+});
+
+test('an email address that the database only finds by ignoring accents is not a match', function () {
+    enable_google_login();
+    make_user(UserRole::Member, ['email' => 'ada@example.org']);
+    DB::connection()->getPdo()->createFunction('lower', fn (?string $value) => Str::ascii(Str::lower((string) $value)), 1);
+    google_returns('ada@example.org');
+    $this->get(route('google.callback'))->assertRedirect(route('dashboard', absolute: false));
+    auth()->logout();
+
+    User::sole()->forceFill(['email' => 'adá@example.org'])->saveQuietly();
+    $this->get(route('google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('username');
+
+    $this->assertGuest();
 });
 
 test('an unverified Google email address is refused', function () {

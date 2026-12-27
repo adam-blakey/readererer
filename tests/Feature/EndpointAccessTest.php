@@ -188,12 +188,34 @@ test('the attendance poll page requires permission to view the ensemble', functi
     $this->actingAs(make_user(UserRole::Moderator))->get($url)->assertOk();
 });
 
+test('a visitor cannot tell whether a record exists', function () {
+    $ensemble = Ensemble::factory()->create();
+    $term = Term::factory()->create();
+    $termDate = make_term_date($term);
+    $user = make_user(UserRole::Member);
+
+    foreach ([
+        ['get', 'attendance.poll.show', [$ensemble->slug, $term->slug], ['none', 'none']],
+        ['post', 'attendance.poll.store', [$ensemble->slug, $term->slug], ['none', 'none']],
+        ['get', 'attendance.poll.history', [$ensemble->slug, $term->slug, $user->id], ['none', 'none', 0]],
+        ['get', 'attendance.register.show', [$ensemble->slug, $termDate->id], ['none', 0]],
+        ['post', 'attendance.register.store', [$ensemble->slug, $termDate->id], ['none', 0]],
+        ['get', 'ensembles.seating-plan.download', [$ensemble->id, $termDate->id], [0, 0]],
+        ['get', 'ensembles.seating-plan.download-generic', [$ensemble->id], [0]],
+        ['post', 'claim-account.store', [$user->id], [0]],
+    ] as [$method, $route, $existing, $missing]) {
+        foreach ([$existing, $missing] as $parameters) {
+            expect($this->{$method}(route($route, $parameters))->assertRedirect()->headers->get('Location'))->toStartWith(route('login'));
+        }
+    }
+});
+
 test('submitting the attendance poll requires permission to view the ensemble', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();
     $url = route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $term->slug]);
 
-    $this->post($url)->assertForbidden();
+    $this->post($url)->assertRedirect(route('login'));
 
     foreach ([UserRole::Ensemble, UserRole::Member] as $role) {
         $insider = make_user($role);

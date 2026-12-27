@@ -41,3 +41,18 @@ document.addEventListener('change', (event) => {
         element.hidden = !element.dataset.showValues.split(',').includes(event.target.value);
     });
 });
+
+const pollLock = document.querySelector('#after_reminders option[value="lock"]');
+
+if (pollLock) {
+    const fields = document.getElementById('after_reminders').form.elements;
+    const hasTime = (key) => Number(fields[`${key}_hours`].value) + Number(fields[`${key}_minutes`].value) > 0;
+    const updatePollLock = () => {
+        const allowed = hasTime('reminder') || (fields.concert_reminders.value === 'custom' && hasTime('concert_reminder'));
+        pollLock.disabled = !allowed;
+        document.getElementById('poll-lock-hint').hidden = allowed;
+    };
+
+    ['input', 'change'].forEach((type) => document.addEventListener(type, updatePollLock));
+    updatePollLock();
+}

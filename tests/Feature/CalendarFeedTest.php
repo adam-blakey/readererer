@@ -2,6 +2,7 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
+use App\Features\ReplaceableCalendarLinks;
 use App\Models\Attendance;
 use App\Models\DressCode;
 use App\Models\Ensemble;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Support\ICalendar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 
 /** The feed with its folded lines joined back up and its escaped commas restored. */
 function calendar_feed(string $url): string
@@ -144,4 +146,52 @@ test('long lines are folded at 75 octets without splitting a character', functio
         expect(strlen($line))->toBeLessThanOrEqual(75)->and(mb_check_encoding($line, 'UTF-8'))->toBeTrue();
     }
     expect(str_replace("\r\n ", '', $ics))->toContain('SUMMARY:'.str_repeat('é', 100).'\; a\, b');
+});
+
+function allow_replacing_calendar_links(): void
+{
+    config(['app.readererer_feature_flags.'.ReplaceableCalendarLinks::class => ['enabled' => true]]);
+    Feature::flushCache();
+}
+
+test('members replace their own calendar link, which stops the old one, but not another member\'s', function () {
+    allow_replacing_calendar_links();
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, Ensemble::factory()->create());
+    $old = calendar_feed_url($member);
+
+    $this->actingAs(make_user(UserRole::Admin))->put(route('users.calendar-link.replace', $member))->assertForbidden();
+    $this->get($old)->assertOk();
+
+    $this->actingAs($member)->get('/dashboard')->assertSee('Replace link');
+    $this->from('/dashboard')->put(route('users.calendar-link.replace', $member))->assertRedirect('/dashboard')->assertSessionHas('status');
+    $this->actingAs($member->fresh())->get('/dashboard')
+        ->assertDontSee($old, false)
+        ->assertSee($new = calendar_feed_url($member->fresh()), false);
+    $this->get($old)->assertNotFound();
+    $this->get($new)->assertOk();
+});
+
+test('an ensemble\'s calendar link is replaced by those who may edit it, not by its shared login', function () {
+    allow_replacing_calendar_links();
+    $ensemble = Ensemble::factory()->create();
+    $login = $ensemble->sharedLogin();
+    $old = calendar_feed_url($login);
+
+    $this->actingAs($login)->get(route('ensembles.show', $ensemble))->assertSee($old, false)->assertDontSee('Replace link');
+    $this->put(route('users.calendar-link.replace', $login))->assertForbidden();
+
+    $this->actingAs(make_user(UserRole::Admin))->get(route('ensembles.show', $ensemble))->assertSee('Replace link');
+    $this->put(route('users.calendar-link.replace', $login))->assertRedirect();
+    $this->get($old)->assertNotFound();
+});
+
+test('calendar links cannot be replaced while the feature flag is off', function () {
+    $member = make_user(UserRole::Member);
+    join_ensemble($member, Ensemble::factory()->create());
+    $url = calendar_feed_url($member);
+
+    $this->actingAs($member)->get('/dashboard')->assertDontSee('Replace link');
+    $this->put(route('users.calendar-link.replace', $member))->assertBadRequest();
+    expect(calendar_feed_url($member->fresh()))->toBe($url);
 });

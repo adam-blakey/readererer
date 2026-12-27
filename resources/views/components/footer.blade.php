@@ -12,6 +12,7 @@
 					<li class="list-inline-item">
 						{!! __('Copyright &copy; 2024–:year :author. All rights reserved.', ['year' => date('Y'), 'author' => '<a class="link-secondary" href="https://adam.blakey.family" target="_blank">Adam Blakey</a>']) !!}
 					</li>
+					@if (auth()->user()?->role->value >= \App\Enums\UserRole::Moderator->value)
 					<li class="list-inline-item">
 						@php
 							$version = ltrim(config('app.version'), 'v');
@@ -21,6 +22,7 @@
 						@endphp
 						<a class="link-secondary" href="{{ $versionUrl }}" rel="noopener" target="_blank">v{{ $version }}</a>
 					</li>
+					@endif
 				</ul>
 			</div>
 		</div>

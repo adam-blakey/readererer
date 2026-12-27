@@ -416,6 +416,14 @@ class UserController extends Controller
         return back()->with('status', __(':name can now see and change their personal details.', ['name' => $user->name]));
     }
 
+    public function replaceCalendarLink(User $user): RedirectResponse
+    {
+        $user->forceFill(['calendar_token' => null])->saveQuietly();
+        Log::info('Calendar link replaced', ['user_id' => $user->id]);
+
+        return back()->with('status', __('Calendar link replaced. Subscribe again with the new link.'));
+    }
+
     public function sendPasswordResetLink(User $user): RedirectResponse
     {
         abort_if(blank($user->email), 422);
