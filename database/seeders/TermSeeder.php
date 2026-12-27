@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Ensemble;
 use App\Models\Location;
-use App\Models\Setlist;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use Carbon\CarbonInterface;
@@ -23,13 +22,11 @@ class TermSeeder extends Seeder
 
     public function run(): void
     {
-        $setlist = Setlist::all()->random(1)->first();
-
         $term = Term::factory(3)->create();
         $rehearsalVenue = Location::firstWhere('name', 'Redland Parish Church Hall');
         $concertVenues = Location::whereNot('id', $rehearsalVenue?->id)->get();
 
-        $term->each(function ($term) use ($setlist, $rehearsalVenue, $concertVenues) {
+        $term->each(function ($term) use ($rehearsalVenue, $concertVenues) {
             $term->update(['location_id' => $rehearsalVenue?->id]);
 
             [$season, $year] = explode(' ', $term->name);
@@ -67,7 +64,6 @@ class TermSeeder extends Seeder
                 $term->term_dates()->create([
                     'start_datetime' => $d->copy()->addHours(9.5),
                     'end_datetime' => $d->copy()->addHours(12.5),
-                    'setlist_id' => $setlist->id,
                     'setup_group_id' => ($setupGroupsCount == 0) ? null : $setupGroups[$i % $setupGroupsCount]->id,
                 ]);
                 $i++;
@@ -76,7 +72,7 @@ class TermSeeder extends Seeder
             // The term's last rehearsal is still being arranged.
             $term->term_dates()->reorder('start_datetime', 'desc')->first()?->update(['time_tbc' => true]);
 
-            Ensemble::all()->each(function ($ensemble) use ($term, $year, $month_start, $month_end, $setlist, $concertVenues) {
+            Ensemble::all()->each(function ($ensemble) use ($term, $year, $month_start, $month_end, $concertVenues) {
                 $concert_date = Carbon::parse($this->faker->dateTimeBetween(Carbon::createFromDate($year, $month_start, 1), Carbon::createFromDate($year, $month_end, 28)));
                 $concert_date->hour(19);
                 $concert_date->minute(30);
@@ -85,7 +81,6 @@ class TermSeeder extends Seeder
                 $term->term_dates()->create([
                     'start_datetime' => $concert_date,
                     'end_datetime' => $concert_date->copy()->addHours(2),
-                    'setlist_id' => $setlist->id,
                     'location_id' => $concertVenues->isEmpty() ? null : $concertVenues->random()->id,
                 ])->concert_ensembles()->attach($ensemble);
             });

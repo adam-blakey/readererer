@@ -9,8 +9,6 @@ use App\Models\TermDate;
 use Database\Seeders\EmailLogSeeder;
 use Database\Seeders\EnsembleSeeder;
 use Database\Seeders\InstrumentFamilySeeder;
-use Database\Seeders\PieceSeeder;
-use Database\Seeders\SetlistSeeder;
 use Database\Seeders\SetupGroupSeeder;
 use Database\Seeders\TermSeeder;
 use Database\Seeders\UserSeeder;
@@ -123,8 +121,6 @@ test('the email log seeder produces sent, partially failed and failed logs', fun
     $this->seed(UserSeeder::class);
     $this->seed(InstrumentFamilySeeder::class);
     $this->seed(EnsembleSeeder::class);
-    $this->seed(PieceSeeder::class);
-    $this->seed(SetlistSeeder::class);
     $this->seed(TermSeeder::class);
     $this->seed(EmailLogSeeder::class);
 

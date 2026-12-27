@@ -9,14 +9,11 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TermDateNotificationController;
 use App\Models\Attendance;
-use App\Models\Composer;
 use App\Models\DressCode;
 use App\Models\EmailLog;
 use App\Models\Ensemble;
 use App\Models\Location;
-use App\Models\Piece;
 use App\Models\RegisterEntry;
-use App\Models\Setlist;
 use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\User;
@@ -91,9 +88,6 @@ beforeEach(function () {
         'term' => $this->term,
         'termDate' => $this->termDate,
         'emailLog' => $this->emailLog,
-        'composer' => Composer::factory()->create(),
-        'piece' => Piece::factory()->create(),
-        'setlist' => Setlist::factory()->create(),
         'dressCode' => DressCode::factory()->create(),
         'instrumentFamily' => make_instrument_family(),
         'location' => Location::factory()->create(),

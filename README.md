@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <strong>Attendance, rosters and a digital music library for community ensembles and orchestras.</strong>
+  <strong>Attendance and rosters for community ensembles and orchestras.</strong>
 </p>
 
 <p align="center">
@@ -33,8 +33,7 @@ Readererer is a web application for administering a music ensemble. It records
 members, ensembles, rehearsal and concert dates, and attendance. Members reply to a
 term's attendance poll, and conductors and committee members view the replies for each
 date as attending, not attending or not yet replied. The application also manages
-seating plans, setup-group and van-driver rosters, reminder emails, and a library of
-setlists, pieces and parts.
+seating plans, setup-group and van-driver rosters, and reminder emails.
 
 ## Guides
 
@@ -84,12 +83,6 @@ the latest reply for each member.
   as a PDF.
 - **Setup groups and van drivers** are rosters of who sets up and who drives on each
   date.
-
-**The music library (digital sheet music)**
-
-- **Composers, pieces and parts**: each part belongs to an instrument family.
-- **Setlists** group pieces.
-- The library can be browsed, but its records cannot yet be added or edited on the site.
 
 **Throughout**
 

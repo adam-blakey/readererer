@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\Piece;
-use App\Models\Setlist;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,8 +17,8 @@ return new class extends Migration
 
         Schema::create('setlist_piece', function (Blueprint $table) {
             $table->id();
-            $table->foreignIdFor(Setlist::class);
-            $table->foreignIdFor(Piece::class);
+            $table->foreignId('setlist_id');
+            $table->foreignId('piece_id');
             $table->timestamps();
             $table->softDeletes();
         });
