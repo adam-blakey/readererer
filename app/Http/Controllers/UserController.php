@@ -18,6 +18,7 @@ use App\Models\UserEnsemble;
 use App\Notifications\EmailChange;
 use App\Rules\UniqueEmail;
 use App\Services\VanDriverRota;
+use App\Support\UnreadableDate;
 use App\Traits\AddsMembers;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -215,6 +216,11 @@ class UserController extends Controller
             }
             Log::notice('User email change requested', ['user_id' => $user->id]);
             $status = __('We have emailed a link to :email. Your email address will change once you open it.', ['email' => $email]);
+        }
+
+        // A date field cannot show an unreadable date, so it posts back empty.
+        if ($user->date_of_birth instanceof UnreadableDate && blank($attributes['date_of_birth'] ?? null)) {
+            unset($attributes['date_of_birth']);
         }
 
         $old_email = $user->email;

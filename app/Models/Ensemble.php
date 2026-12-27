@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Traits\HasImage;
 use App\Traits\HasPropertyIcons;
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as SeatingPlanPdf;
 use Carbon\CarbonInterface;
@@ -32,6 +33,7 @@ class Ensemble extends Model
     use HasPropertyIcons;
     use Searchable;
     use SoftDeletes;
+    use ToleratesCorruption;
 
     public array $searchable = ['name', 'short_name'];
 

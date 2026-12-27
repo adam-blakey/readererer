@@ -222,7 +222,8 @@ class GeneralSettings extends Settings
         self::$applied = false;
 
         try {
-            $settings = app(static::class)->toArray();
+            $instance = app(static::class);
+            $settings = $instance->toArray();
         } catch (SQLiteDatabaseDoesNotExistException|MissingSettings) {
             return; // Not migrated yet, e.g. during the first deploy.
         } catch (QueryException $exception) {
@@ -243,6 +244,11 @@ class GeneralSettings extends Settings
             foreach (self::CONFIG_KEYS[$key] as $config_key) {
                 config([$config_key => $value]);
             }
+        }
+
+        // Without its password a backup would be written unencrypted.
+        if (in_array('backup_password', $instance->getRepository()->unreadable, true)) {
+            config(['app.readererer_backups' => false]);
         }
 
         self::$applied = true;

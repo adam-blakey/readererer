@@ -134,6 +134,9 @@
 										@error($name)
 											<div class="invalid-feedback">{{ $message }}</div>
 										@enderror
+										@if ($user->{$name} instanceof App\Support\UnreadableDate)
+											<small class="form-hint">{{ __('The stored date cannot be read. Enter it again to replace it.') }}</small>
+										@endif
 									</div>
 								@endforeach
 								@foreach ($checkboxFields as $name => $label)
