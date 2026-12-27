@@ -293,6 +293,19 @@ test('the seating plan pdf is forbidden without permission to view the ensemble'
         ->assertForbidden();
 });
 
+test('the seating plan pdfs are for moderators and admins, not the ensemble\'s own members', function (UserRole $role, int $status) {
+    $user = make_user($role);
+    join_ensemble($user, $ensemble = Ensemble::factory()->create());
+
+    $this->actingAs($user);
+    $this->get(route('ensembles.seating-plan.download-generic', $ensemble))->assertStatus($status);
+    $this->get(route('ensembles.seating-plan.download', ['ensemble' => $ensemble, 'termDate' => make_term_date()]))->assertStatus($status);
+})->with([
+    'a shared login' => [UserRole::Ensemble, 403],
+    'a member' => [UserRole::Member, 403],
+    'a moderator' => [UserRole::Moderator, 200],
+]);
+
 test('the seating plan pdf view groups members by row and marks who is not attending', function () {
     $ensemble = Ensemble::factory()->create();
     $term = Term::factory()->create();

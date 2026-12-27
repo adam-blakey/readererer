@@ -134,7 +134,7 @@
             <ul>
                 <li><em>Nothing</em>: replies carry on as normal.</li>
                 <li><em>Email the admins about changes</em>: the ensemble's admins get an email listing the changes, at most one every 15 minutes for each date.</li>
-                <li><em>Lock the poll for members</em>: members can no longer change that date. Moderators and admins always can.</li>
+                <li><em>Lock the poll for members</em>: members can no longer change that date. Moderators and admins always can. It can only be chosen once there is a reminder time, because that is when the poll locks.</li>
             </ul>
         </div>
         <figure><img src="screenshots/settings-reminders.png" alt="The reminder settings"><figcaption>The reminder settings.</figcaption></figure>
@@ -185,7 +185,7 @@
 
     <h3>Members of an ensemble</h3>
     <p>The right of the edit page, and the ensemble's <span class="ui">Members</span> page, list its members. <span class="ui">Add user</span> adds an existing account with their instrument family and seat; <span class="ui">End membership</span> sets the last day they are in the ensemble, without archiving their account. With the <em>Membership dates</em> feature flag off there are no dates, and the button is <span class="ui">Remove</span>. Members can also be added from their own edit page, as the moderator guide describes.</p>
-    <p>The ensemble's own page also has a calendar link with all its rehearsals and concerts, which its admins can add to their own calendar or share with the ensemble.</p>
+    <p>The ensemble's own page also has a calendar link with all its rehearsals and concerts, which its admins can add to their own calendar or share with the ensemble. <span class="ui">Replace link</span> gives it a new link and stops the old one, for example after someone leaves; everyone else then has to subscribe again.</p>
     <h4>Shared ensemble logins</h4>
     <p>An account with the <strong>Ensemble</strong> role is a shared login for one ensemble, for example on a tablet at rehearsals. It can only fill in that ensemble's polls, and it cannot use login links, password resets or Google. The site creates one when an ensemble is created, with a random password nobody knows, and no other account can be given the Ensemble role or have it taken away. It also invites members to set up their own accounts (see the user guide).</p>
     <p>Set its username and password in the <strong>Shared login</strong> card on the ensemble's page (click the ensemble's name in the list). Leave the password empty to keep the current one; setting one logs the shared login out on every device. An ensemble created before this existed may have no shared login yet: fill in a username and password there to create one.</p>
@@ -324,6 +324,7 @@
             <tr><td><strong>Moderators manage records</strong></td><td>Lets moderators add and edit ensembles (with their seating plans and shared logins), locations, dress codes and setup groups.</td></tr>
             <tr><td><strong>Register dep notes</strong></td><td>Adds a dep's name to the register when it is filled from the poll.</td></tr>
             <tr><td><strong>Roster overview</strong></td><td>Shows setup groups and van drivers on the Upcoming rehearsals list, and the next van drivers on admins' dashboards.</td></tr>
+            <tr><td><strong>Replaceable calendar links</strong></td><td>Adds the <span class="ui">Replace link</span> button beside calendar links.</td></tr>
             <tr><td><strong>Seating plan checks</strong></td><td>Warns when two members share a seat or a row has an empty one.</td></tr>
             <tr><td><strong>Setup and van driver reminder time</strong></td><td>Sends those reminders at a set time the day before.</td></tr>
             <tr><td><strong>Term date form help</strong></td><td>Fills in a date's end date and warns when dates overlap.</td></tr>

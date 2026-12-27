@@ -120,6 +120,18 @@ class UserPolicy
         return Response::deny();
     }
 
+    /** A shared login's link is its ensemble's, which everyone using that login would lose, so only those who may edit the ensemble replace it. */
+    public function replaceCalendarLink(User $user, User $user_)
+    {
+        if ($user_->role === UserRole::Ensemble) {
+            $ensemble = $user_->ensembles->first();
+
+            return $ensemble && $user->can('update', $ensemble) ? Response::allow() : Response::deny();
+        }
+
+        return $user->is($user_) ? Response::allow() : Response::deny();
+    }
+
     public function claim(User $user, User $user_)
     {
         if ($user->role !== UserRole::Ensemble

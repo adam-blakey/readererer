@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 const ROUTES_WITHOUT_ABILITIES = [
-    'health', 'manifest', 'emails.show', 'up', 'logout', 'boost.*',
+    'health', 'manifest', 'emails.show', 'logout', 'boost.*',
     'login', 'login-link.request', 'login-link.email', 'login-link.show', 'login-link.login',
     'google.redirect', 'google.callback',
     'password.request', 'password.email', 'password.reset', 'password.store', 'password.confirm', 'password.edit', 'password.update',
