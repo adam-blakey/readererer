@@ -6,6 +6,7 @@ use App\Attributes\Icon;
 use App\Enums\Color;
 use App\Traits\HasPropertyIcons;
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -22,6 +23,7 @@ class InstrumentFamily extends Model
     use HasPropertyIcons;
     use Searchable;
     use SoftDeletes;
+    use ToleratesCorruption;
 
     public array $searchable = ['name'];
 

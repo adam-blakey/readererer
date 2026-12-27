@@ -5,6 +5,7 @@ namespace Tests;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Timebox;
+use Laravel\Pennant\Feature;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -14,6 +15,8 @@ abstract class TestCase extends BaseTestCase
 
         // Views reference the Vite manifest; tests should not require built assets.
         $this->withoutVite();
+
+        config(['app.readererer_feature_flags' => array_fill_keys(Feature::defined(), ['enabled' => false])]);
 
         Http::preventStrayRequests();
         Http::fake(['api.pwnedpasswords.com/*' => Http::response()]);

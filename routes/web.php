@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\MembermojoStaffLinks;
 use App\Features\MembershipDates;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRegisterController;
@@ -153,6 +154,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/settings/membermojo/download', [MembermojoController::class, 'update'])->name('settings.membermojo.update')->can('edit.settings');
         Route::post('/settings/membermojo/download', [MembermojoController::class, 'sync'])->name('settings.membermojo.sync')->can('edit.settings');
         Route::post('/settings/membermojo/verify', [MembermojoController::class, 'verify'])->name('settings.membermojo.verify')->can('edit.settings');
+        Route::post('/settings/membermojo/link', [MembermojoController::class, 'link'])->name('settings.membermojo.link')->can('edit.settings')->middleware(EnsureFeaturesAreActive::using(MembermojoStaffLinks::class));
     });
 
     Route::get('/feature-flags', [FeatureFlagController::class, 'edit'])->name('feature-flags.edit')->can('edit.settings')->middleware(ConfirmPasswordForSensitiveChanges::class);

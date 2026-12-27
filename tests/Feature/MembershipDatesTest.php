@@ -17,7 +17,7 @@ use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->travelTo('2026-06-15 12:00:00');
-    config(['app.readererer_feature_flags' => [MembershipDates::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.MembershipDates::class => ['enabled' => true]]);
     Feature::flushCache();
     $this->ensemble = Ensemble::factory()->create();
     $this->admin = make_user(UserRole::Admin);
@@ -179,7 +179,7 @@ test('a future member\'s dashboard and calendar start with their membership', fu
 });
 
 test('with the flag off members are removed and added without dates', function () {
-    config(['app.readererer_feature_flags' => []]);
+    config(['app.readererer_feature_flags.'.MembershipDates::class => ['enabled' => false]]);
     Feature::flushCache();
     $membership = ($this->period)(null, null);
 
@@ -230,7 +230,7 @@ test('unarchiving on a later day starts a new membership and keeps the old one',
 });
 
 test('with the flag off archiving leaves memberships alone', function () {
-    config(['app.readererer_feature_flags' => []]);
+    config(['app.readererer_feature_flags.'.MembershipDates::class => ['enabled' => false]]);
     Feature::flushCache();
     $membership = ($this->period)(null, null);
 
