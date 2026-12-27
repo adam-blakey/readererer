@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\Encrypted;
 use App\Enums\AttendanceStatus;
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +17,7 @@ class Attendance extends Model
 {
     use AutoSortable, HasFactory;
     use Searchable;
+    use ToleratesCorruption;
 
     public array $searchable = ['user.first_name', 'user.last_name', 'ensemble.name', 'term_date.term.name'];
 
