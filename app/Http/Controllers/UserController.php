@@ -14,7 +14,6 @@ use App\Models\Ensemble;
 use App\Models\InstrumentFamily;
 use App\Models\SetupGroup;
 use App\Models\User;
-use App\Models\UserEnsemble;
 use App\Notifications\EmailChange;
 use App\Rules\UniqueEmail;
 use App\Services\VanDriverRota;
@@ -479,13 +478,6 @@ class UserController extends Controller
 
     public function detachEnsemble(User $user, Ensemble $ensemble): RedirectResponse
     {
-        $pivot = UserEnsemble::where('user_id', $user->id)
-            ->where('ensemble_id', $ensemble->id)
-            ->where(UserEnsemble::heldBetween(today()))
-            ->firstOrFail();
-
-        $pivot->delete();
-
-        return redirect()->back()->with('status', __('User removed from ensemble.'));
+        return $this->removeMembership($user, $ensemble);
     }
 }

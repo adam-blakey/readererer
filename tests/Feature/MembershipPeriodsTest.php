@@ -5,6 +5,7 @@ use App\Models\Ensemble;
 use App\Models\User;
 use App\Models\UserEnsemble;
 use App\Services\MembermojoImporter;
+use Illuminate\Support\Facades\Cache;
 
 function add_period(User $user, Ensemble $ensemble, ?string $starts_on, ?string $ends_on, array $attributes = []): UserEnsemble
 {
@@ -130,3 +131,19 @@ function membermojo_import(User $user, Ensemble $ensemble, string $instrument = 
         'Instrument' => $instrument,
     ]]))->import();
 }
+
+test('no second request can add the same member while one is being added', function () {
+    $user = make_user();
+    $ensemble = Ensemble::factory()->create();
+    $free = null;
+    UserEnsemble::creating(function () use (&$free, $user, $ensemble) {
+        $free = Cache::lock("add-membership|{$user->id}|{$ensemble->id}")->get();
+    });
+
+    $this->actingAs(make_user(UserRole::Admin))
+        ->post(route('users.ensembles.store', $user), ['ensemble_id' => $ensemble->id, 'instrument_family_id' => make_instrument_family()->id])
+        ->assertSessionHas('status', 'User added to ensemble.');
+
+    expect($free)->toBeFalse()
+        ->and(Cache::lock("add-membership|{$user->id}|{$ensemble->id}")->get())->toBeTrue();
+});
