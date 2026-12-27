@@ -1,0 +1,50 @@
+version: "1.0"
+exclude:
+  # Larastan reports these, and it knows the database columns, relations, scopes and higher-order collection calls.
+  - name: PhpUndefinedFieldInspection
+  - name: PhpUndefinedMethodInspection
+  # A style suggestion: most of these calls would need an extra closure.
+  - name: PhpPipeOperatorCanBeUsedInspection
+  # Blade variables come from controllers, props and directives, and loops that follow each other are read as nested.
+  - name: PhpUndefinedVariableInspection
+    paths:
+      - resources/views
+  - name: PhpForeachNestedOuterKeyValueVariablesConflictInspection
+    paths:
+      - resources/views/settings/edit.blade.php
+      - resources/views/users/edit.blade.php
+  # Deployer's functions are in its phar, which is not a dependency.
+  - name: PhpUndefinedFunctionInspection
+    paths:
+      - deploy.php
+  # Query updates, a pivot with nothing guarded, and a key inside a JSON column.
+  - name: LaravelEloquentGuardedAttributeAssignmentInspection
+    paths:
+      - app/Http/Controllers/SeatingPlanController.php
+      - app/Models/Term.php
+      - app/Providers/AppServiceProvider.php
+      - app/Services/PollererImporter.php
+  # The framework throws these exceptions without declaring them.
+  - name: PhpRedundantCatchClauseInspection
+    paths:
+      - app/Http/Controllers/Auth/AuthenticatedSessionController.php
+      - app/Http/Controllers/Auth/GoogleLoginController.php
+      - app/Settings/GeneralSettings.php
+  # Types PhpStorm cannot follow through collections, relations, rescue() and view data.
+  - name: PhpParamsInspection
+    paths:
+      - app/Http/Controllers/MonitoringController.php
+      - resources/views/components/attendances/poll.blade.php
+  - name: PhpIncompatibleReturnTypeInspection
+    paths:
+      - app/Http/Controllers/AttendanceController.php
+      - app/helpers.php
+  # Nightwatch's log channel and Pulse's recorders have no public class to name instead.
+  - name: PhpInternalEntityUsedInspection
+    paths:
+      - config/logging.php
+      - resources/views/settings/monitoring.blade.php
+  # Browsers from before late 2023 only warn about unsaved changes when returnValue is set.
+  - name: JSDeprecatedSymbols
+    paths:
+      - resources/js/form-dirty.js
