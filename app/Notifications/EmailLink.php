@@ -3,18 +3,34 @@
 namespace App\Notifications;
 
 use App\Enums\EmailLinkType;
+use App\Features\QueuedEmails;
 use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class EmailLink extends Notification
+class EmailLink extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
+    public int $backoff = 10;
+
     public function __construct(public EmailLinkType $type, public string $token) {}
 
     /** @return array<int, string> */
     public function via(User $notifiable): array
     {
         return ['mail'];
+    }
+
+    /** @return array<string, string> */
+    public function viaConnections(): array
+    {
+        return ['mail' => QueuedEmails::connection()];
     }
 
     public function toMail(User $notifiable): MailMessage
