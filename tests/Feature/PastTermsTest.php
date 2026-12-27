@@ -16,7 +16,7 @@ function term_with_dates(string $name, array $starts): Term
 
 test('the current scope hides only terms whose dates have all passed', function () {
     $future = term_with_dates('Future', [now()->addWeek()]);
-    $past = term_with_dates('Past', [now()->subMonth(), now()->subWeek()]);
+    term_with_dates('Past', [now()->subMonth(), now()->subWeek()]);
     $empty = term_with_dates('Empty', []);
     $mixed = term_with_dates('Mixed', [now()->subWeek(), now()->addWeek()]);
     $inProgress = term_with_dates('In progress', [now()->subHour()]);

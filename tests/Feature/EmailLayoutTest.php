@@ -17,13 +17,13 @@ function every_email(): array
     $user = make_user();
 
     return [
-        (string) (new AttendanceListMail($termDate, Ensemble::factory()->create()))->render(),
-        (string) (new AttendanceChangedMail($termDate, Ensemble::factory()->create(), [['name' => 'Ann', 'from' => 'Unknown', 'to' => 'Attending']]))->render(),
-        (string) (new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['The van driver changed.']]])))->render(),
-        (string) (new SetupReminderMail($termDate, SetupGroup::factory()->create()))->render(),
-        (string) (new VanDriverReminderMail($termDate, $user))->render(),
-        (string) (new VanDriverDatesChangedMail($user, collect([$termDate])))->render(),
-        ...array_map(fn (EmailLinkType $type) => (string) (new EmailLink($type, 'token'))->toMail($user)->render(), EmailLinkType::cases()),
+        new AttendanceListMail($termDate, Ensemble::factory()->create())->render(),
+        new AttendanceChangedMail($termDate, Ensemble::factory()->create(), [['name' => 'Ann', 'from' => 'Unknown', 'to' => 'Attending']])->render(),
+        new RosterChangedMail(collect([['termDate' => $termDate, 'changes' => ['The van driver changed.']]]))->render(),
+        new SetupReminderMail($termDate, SetupGroup::factory()->create())->render(),
+        new VanDriverReminderMail($termDate, $user)->render(),
+        new VanDriverDatesChangedMail($user, collect([$termDate]))->render(),
+        ...array_map(fn (EmailLinkType $type) => (string) new EmailLink($type, 'token')->toMail($user)->render(), EmailLinkType::cases()),
     ];
 }
 
@@ -39,7 +39,7 @@ test('no email links to the Tabler demo or carries its placeholder text', functi
 });
 
 test('emails show no social row until a link is set', function () {
-    $html = (string) (new RosterChangedMail(collect([['termDate' => make_term_date(), 'changes' => []]])))->render();
+    $html = new RosterChangedMail(collect([['termDate' => make_term_date(), 'changes' => []]]))->render();
 
     expect($html)->not->toContain('icons-gray-social');
 });
@@ -47,7 +47,7 @@ test('emails show no social row until a link is set', function () {
 test('emails show an icon for each social link that is set, and only those', function () {
     config(['app.readererer_social_links' => ['facebook' => 'https://facebook.com/riverside', 'youtube' => 'https://youtube.com/@riverside']]);
 
-    $html = (string) (new RosterChangedMail(collect([['termDate' => make_term_date(), 'changes' => []]])))->render();
+    $html = new RosterChangedMail(collect([['termDate' => make_term_date(), 'changes' => []]]))->render();
 
     expect($html)->toContain('href="https://facebook.com/riverside"')
         ->toContain('alt="Facebook"')
@@ -64,10 +64,10 @@ test('names that contain Markdown do not become links or images in emails', func
     $termDate = make_term_date();
 
     $html = [
-        (string) (new SetupReminderMail($termDate, $group))->render(),
-        (string) (new VanDriverReminderMail($termDate, $user))->render(),
-        (string) (new VanDriverDatesChangedMail($user, collect([$termDate])))->render(),
-        (string) (new AttendanceChangedMail($termDate, Ensemble::factory()->create(['name' => $name]), [['name' => $user->name, 'from' => 'Unknown', 'to' => 'Attending']]))->render(),
+        new SetupReminderMail($termDate, $group)->render(),
+        new VanDriverReminderMail($termDate, $user)->render(),
+        new VanDriverDatesChangedMail($user, collect([$termDate]))->render(),
+        new AttendanceChangedMail($termDate, Ensemble::factory()->create(['name' => $name]), [['name' => $user->name, 'from' => 'Unknown', 'to' => 'Attending']])->render(),
     ];
 
     foreach ($html as $body) {

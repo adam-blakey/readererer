@@ -128,7 +128,7 @@ describe('emails', function () {
 
         $this->actingAs($member)->post(
             route('attendance.poll.store', ['ensemble' => $this->hidden->slug, 'term' => $termDate->term->slug]),
-            ["status-t{$termDate->id}m{$member->id}" => AttendanceStatus::Attending->value],
+            ["status-t{$termDate->id}m$member->id" => AttendanceStatus::Attending->value],
         );
 
         Mail::assertNotSent(AttendanceChangedMail::class);

@@ -81,7 +81,7 @@ test('erasing a user asks for the password', function () {
         ->delete(route('users.erase', $user), ['confirm_name' => $user->name])
         ->assertRedirect(route('password.confirm'));
 
-    expect($user->fresh()->username)->not->toBe("erased-{$user->id}");
+    expect($user->fresh()->username)->not->toBe("erased-$user->id");
 });
 
 test('creating or archiving a user asks for the password', function () {
@@ -103,7 +103,7 @@ function submit_confirm_password_form($test, string $password)
 {
     $document = new DOMDocument;
     @$document->loadHTML($test->get(route('password.confirm'))->getContent());
-    $form = (new DOMXPath($document))->query('//form[.//input[@type="password"]]')->item(0);
+    $form = new DOMXPath($document)->query('//form[.//input[@type="password"]]')->item(0);
 
     $fields = [];
     foreach ($form->getElementsByTagName('input') as $input) {

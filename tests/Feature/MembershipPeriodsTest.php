@@ -121,7 +121,7 @@ test('erasing a user deletes every period of membership', function () {
 
 function membermojo_import(User $user, Ensemble $ensemble, string $instrument = ''): array
 {
-    return (new MembermojoImporter([[
+    return new MembermojoImporter([[
         MembermojoImporter::ID => '1',
         'First name' => $user->first_name,
         'Last name' => $user->last_name,
@@ -129,7 +129,7 @@ function membermojo_import(User $user, Ensemble $ensemble, string $instrument = 
         'Member since' => '2018-06-24',
         'Which Group' => $ensemble->name,
         'Instrument' => $instrument,
-    ]]))->import();
+    ]])->import();
 }
 
 test('no second request can add the same member while one is being added', function () {
@@ -137,7 +137,7 @@ test('no second request can add the same member while one is being added', funct
     $ensemble = Ensemble::factory()->create();
     $free = null;
     UserEnsemble::creating(function () use (&$free, $user, $ensemble) {
-        $free = Cache::lock("add-membership|{$user->id}|{$ensemble->id}")->get();
+        $free = Cache::lock("add-membership|$user->id|$ensemble->id")->get();
     });
 
     $this->actingAs(make_user(UserRole::Admin))
@@ -145,5 +145,5 @@ test('no second request can add the same member while one is being added', funct
         ->assertSessionHas('status', 'User added to ensemble.');
 
     expect($free)->toBeFalse()
-        ->and(Cache::lock("add-membership|{$user->id}|{$ensemble->id}")->get())->toBeTrue();
+        ->and(Cache::lock("add-membership|$user->id|$ensemble->id")->get())->toBeTrue();
 });

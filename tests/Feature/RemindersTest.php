@@ -21,6 +21,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
 
 function make_term_date_in(int $hours, array $attributes = []): TermDate
@@ -32,11 +33,11 @@ function make_term_date_in(int $hours, array $attributes = []): TermDate
     ], $attributes));
 }
 
-function post_poll(Ensemble $ensemble, TermDate $termDate, $member, AttendanceStatus $status)
+function post_poll(Ensemble $ensemble, TermDate $termDate, $member, AttendanceStatus $status): TestResponse
 {
     return test()->post(
         route('attendance.poll.store', ['ensemble' => $ensemble->slug, 'term' => $termDate->term->slug]),
-        ["status-t{$termDate->id}m{$member->id}" => $status->value]
+        ["status-t{$termDate->id}m$member->id" => $status->value]
     );
 }
 
@@ -205,7 +206,7 @@ test('changes whose email reached no one are sent again, merged with those made 
 
     app()->bind(EmailSender::class, fn () => new class(fn () => app(AttendanceFollowUps::class)->record($soon, $ensemble, $ada, AttendanceStatus::Attending, AttendanceStatus::NotAttending)) implements EmailSender
     {
-        public function __construct(private Closure $meanwhile) {}
+        public function __construct(private readonly Closure $meanwhile) {}
 
         public function send(User $recipient, Mailable $mailable): void
         {
@@ -215,8 +216,8 @@ test('changes whose email reached no one are sent again, merged with those made 
         }
     });
     $this->actingAs(make_user(UserRole::Moderator))->post(route('attendance.poll.store', ['ensemble' => $ensemble, 'term' => $soon->term]), [
-        "status-t{$soon->id}m{$ada->id}" => AttendanceStatus::Attending->value,
-        "status-t{$soon->id}m{$bob->id}" => AttendanceStatus::Attending->value,
+        "status-t{$soon->id}m$ada->id" => AttendanceStatus::Attending->value,
+        "status-t{$soon->id}m$bob->id" => AttendanceStatus::Attending->value,
     ]);
 
     app()->bind(EmailSender::class, SmtpEmailSender::class);
@@ -239,7 +240,7 @@ test('the attendance changed email renders', function () {
     $termDate = make_term_date_in(12);
     $ensemble = Ensemble::factory()->create(['name' => 'Wind Band']);
 
-    $html = (new AttendanceChangedMail($termDate, $ensemble, [['name' => 'Ada Lovelace', 'from' => 'Attending', 'to' => 'Not attending']]))->render();
+    $html = new AttendanceChangedMail($termDate, $ensemble, [['name' => 'Ada Lovelace', 'from' => 'Attending', 'to' => 'Not attending']])->render();
 
     expect($html)->toContain('Wind Band')->toContain('Ada Lovelace')->toContain('Not attending (was Attending)');
 });
@@ -297,9 +298,9 @@ test('the attendance list carries its ensemble\'s seating plan when it has one',
     join_ensemble(make_user(UserRole::Member), $unseated);
     $termDate = make_term_date_in(12);
 
-    $attachments = (new AttendanceListMail($termDate, $seated))->attachments();
+    $attachments = new AttendanceListMail($termDate, $seated)->attachments();
 
-    expect((new AttendanceListMail($termDate, $unseated))->attachments())->toBeEmpty()
+    expect(new AttendanceListMail($termDate, $unseated)->attachments())->toBeEmpty()
         ->and($attachments)->toHaveCount(1)
         ->and($attachments[0]->as)->toBe('Seating plan - Wind Band.pdf')
         ->and($attachments[0]->mime)->toBe('application/pdf');
@@ -340,7 +341,7 @@ test('a reminder that failed for every recipient is sent again on the next run',
 
 function render_attendance_list(TermDate $termDate, Ensemble $ensemble): string
 {
-    return (new AttendanceListMail($termDate, $ensemble))->render();
+    return new AttendanceListMail($termDate, $ensemble)->render();
 }
 
 test('the attendance list shows members with no reply as attending when attending is assumed', function () {
@@ -397,7 +398,7 @@ test('each ensemble\'s attendance list reminder is sent and retried on its own',
 
     app()->bind(EmailSender::class, fn () => new class($brassAdmin) extends SmtpEmailSender
     {
-        public function __construct(private User $failing) {}
+        public function __construct(private readonly User $failing) {}
 
         public function send(User $recipient, Mailable $mailable): void
         {

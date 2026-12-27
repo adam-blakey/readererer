@@ -137,7 +137,7 @@ test('an address typed to claim an account is dropped when the link cannot be se
 test('a malformed recipient address fails without stopping the rest of the batch', function () {
     // The array mailer still builds the full message, so an invalid address throws.
     $setupGroup = SetupGroup::factory()->create();
-    $badMember = make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id], 'email' => 'not-a-valid-address']);
+    make_user(UserRole::Member, ['setup_groups' => [$setupGroup->id], 'email' => 'not-a-valid-address']);
     $goodDriver = make_user(UserRole::Member, ['setup_groups' => []]);
     $setupGroup->van_drivers()->attach($goodDriver->id);
 

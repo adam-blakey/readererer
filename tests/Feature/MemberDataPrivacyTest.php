@@ -163,7 +163,7 @@ function attempts(?User $visitor, array $parameters, bool $reading): array
     return $routes->map(fn (RoutingRoute $route, string $label) => [$label, $route, $parameters])
         ->concat($ownEnsemble?->isNot($parameters['ensemble'])
             ? $routes->filter(fn (RoutingRoute $route) => in_array('ensemble', $route->parameterNames(), true))
-                ->map(fn (RoutingRoute $route, string $label) => ["{$label} (own ensemble)", $route, ['ensemble' => $ownEnsemble] + $parameters])
+                ->map(fn (RoutingRoute $route, string $label) => ["$label (own ensemble)", $route, ['ensemble' => $ownEnsemble] + $parameters])
             : [])
         ->values()
         ->all();
@@ -206,13 +206,13 @@ test('no page shows a member\'s private details to anyone below moderator', func
 
         foreach ($private as $detail => $value) {
             if (str_contains(visible_text($response), $value)) {
-                $leaks[] = "{$label} shows {$detail}";
+                $leaks[] = "$label shows $detail";
             }
         }
 
         $names = $route->parameterNames();
         if (! $sameEnsemble && $response->isSuccessful() && (array_intersect($names, ['user', 'termDate']) || (in_array('ensemble', $names, true) && $this->ensemble->is($parameters['ensemble'])))) {
-            $leaks[] = "{$label} opens";
+            $leaks[] = "$label opens";
         }
     }
 
@@ -292,13 +292,13 @@ test('no request from anyone below moderator changes another member\'s data or t
         $after = other_peoples_data($visitor, $mayReply);
         foreach ($after as $table => $rows) {
             if ($rows !== $before[$table]) {
-                $changes[] = "{$label} changed {$table}";
+                $changes[] = "$label changed $table";
             }
         }
         $before = $after;
 
         if ($visitor && $visitor->fresh()->role !== $role) {
-            $changes[] = "{$label} changed the visitor's role";
+            $changes[] = "$label changed the visitor's role";
         }
     }
 

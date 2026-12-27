@@ -118,7 +118,7 @@ test('the dashboard keeps a rehearsal, setup and van drive until the date ends',
 
 test('reminders are not emailed for a hidden term', function () {
     Mail::fake();
-    [$setupGroup, $driver, $termDate] = hidden_term_roster(true);
+    [, $driver, $termDate] = hidden_term_roster(true);
     $termDate->update(['van_driver_id' => $driver->id]);
     $admin = make_user();
     Ensemble::factory()->create()->admins()->attach($admin->id);
@@ -131,7 +131,7 @@ test('reminders are not emailed for a hidden term', function () {
 
 test('reminders are emailed for the same dates in a shown term', function () {
     Mail::fake();
-    [$setupGroup, $driver, $termDate] = hidden_term_roster(false);
+    [, $driver, $termDate] = hidden_term_roster(false);
     $termDate->update(['van_driver_id' => $driver->id]);
     $admin = make_user();
     Ensemble::factory()->create()->admins()->attach($admin->id);
@@ -145,7 +145,7 @@ test('reminders are emailed for the same dates in a shown term', function () {
 
 test('roster changes to a hidden term are not emailed', function () {
     Mail::fake();
-    [$setupGroup, $driver, $termDate] = hidden_term_roster(true);
+    [, $driver, $termDate] = hidden_term_roster(true);
     $other = SetupGroup::factory()->create();
 
     $termDate->update(['setup_group_id' => $other->id, 'van_driver_id' => $driver->id]);
@@ -155,7 +155,7 @@ test('roster changes to a hidden term are not emailed', function () {
 
 test('roster changes to a shown term are emailed', function () {
     Mail::fake();
-    [$setupGroup, $driver, $termDate] = hidden_term_roster(false);
+    [, $driver, $termDate] = hidden_term_roster(false);
 
     $termDate->update(['van_driver_id' => $driver->id]);
 

@@ -17,14 +17,14 @@ beforeEach(function () {
     Storage::fake('local');
     $this->database = 'dumper_'.Str::lower(Str::random(8));
     config(['database.connections.site' => ['url' => getenv('TEST_MYSQL_URL'), 'database' => null] + config('database.connections.mysql')]);
-    DB::connection('site')->statement("CREATE DATABASE {$this->database}");
+    DB::connection('site')->statement("CREATE DATABASE $this->database");
     DB::purge('site');
     config(['database.connections.site.url' => getenv('TEST_MYSQL_URL').'/'.$this->database]);
 });
 
 afterEach(function () {
     if (isset($this->database)) {
-        DB::connection('site')->statement("DROP DATABASE {$this->database}");
+        DB::connection('site')->statement("DROP DATABASE $this->database");
         DB::purge('site');
     }
 });

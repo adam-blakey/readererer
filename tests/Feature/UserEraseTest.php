@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
     Mail::fake();
@@ -24,7 +25,7 @@ beforeEach(function () {
     $this->withSession(['auth.password_confirmed_at' => time()]);
 });
 
-function erase(User $admin, User $user, ?string $name = null)
+function erase(User $admin, User $user, ?string $name = null): TestResponse
 {
     return test()->actingAs($admin)->delete(route('users.erase', $user), ['confirm_name' => $name ?? $user->name]);
 }
@@ -54,7 +55,7 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
     $entry = RegisterEntry::create(['user_id' => $user->id, 'term_date_id' => $termDate->id, 'ensemble_id' => $ensemble->id, 'status' => RegisterStatus::Present, 'notes' => 'Broke a leg']);
 
     $log = EmailLog::create(['mailable_class' => 'X', 'status' => EmailStatus::Failed]);
-    $recipient = $log->recipients()->create(['user_id' => $user->id, 'name' => $user->name, 'email' => $email, 'status' => EmailStatus::Failed, 'error_message' => "Rejected {$email}"]);
+    $recipient = $log->recipients()->create(['user_id' => $user->id, 'name' => $user->name, 'email' => $email, 'status' => EmailStatus::Failed, 'error_message' => "Rejected $email"]);
 
     erase($admin, $user)
         ->assertSessionHasNoErrors()
@@ -63,9 +64,9 @@ test('erasing a user scrubs their personal data but keeps their attendance and r
 
     $user = User::withTrashed()->find($user->id);
     expect($user->trashed())->toBeTrue()
-        ->and($user->name)->toBe("Former member #{$user->id}")
+        ->and($user->name)->toBe("Former member #$user->id")
         ->and($user->email)->toBeNull()
-        ->and($user->username)->toBe("erased-{$user->id}")
+        ->and($user->username)->toBe("erased-$user->id")
         ->and($user->password)->not->toBe($passwordHash)
         ->and(Hash::check('password', $user->password))->toBeFalse()
         ->and($user->remember_token)->toBeNull()

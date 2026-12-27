@@ -37,7 +37,7 @@ test('failed logins from one address are limited across usernames', function () 
     $user = User::factory()->create();
 
     foreach (range(1, 20) as $attempt) {
-        $this->post('/login', ['username' => "nobody{$attempt}", 'password' => 'wrong-password']);
+        $this->post('/login', ['username' => "nobody$attempt", 'password' => 'wrong-password']);
     }
 
     $this->post('/login', ['username' => $user->username, 'password' => 'password'])

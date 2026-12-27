@@ -2,8 +2,9 @@
 
 use App\Enums\UserRole;
 use App\Models\Ensemble;
+use Illuminate\Testing\TestResponse;
 
-function update_ensemble(Ensemble $ensemble, array $attributes)
+function update_ensemble(Ensemble $ensemble, array $attributes): TestResponse
 {
     return test()->actingAs(make_user(UserRole::Admin))
         ->put(route('ensembles.update', $ensemble), $attributes + ['name' => $ensemble->name, 'slug' => $ensemble->slug]);

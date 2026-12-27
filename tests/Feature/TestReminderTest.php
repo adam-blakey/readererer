@@ -61,7 +61,7 @@ test('a test reminder needs a valid address and time', function () {
 test('a test reminder states the reminder times for rehearsals and concerts', function (int $rehearsal, string $mode, ?int $concert, array $expected) {
     config(['app.readererer_reminder_minutes' => $rehearsal, 'app.readererer_concert_reminders' => $mode, 'app.readererer_concert_reminder_minutes' => $concert]);
 
-    $html = (new TestReminderMail(now()))->render();
+    $html = new TestReminderMail(now())->render();
 
     foreach ($expected as $text) {
         expect($html)->toContain($text);

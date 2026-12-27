@@ -4,7 +4,7 @@ use App\Enums\UserRole;
 use App\Models\Location;
 
 test('the location index can include archived records', function () {
-    $kept = Location::factory()->create(['name' => 'Brahms Hall']);
+    Location::factory()->create(['name' => 'Brahms Hall']);
     $trashed = Location::factory()->create(['name' => 'Respighi Hall']);
     $trashed->delete();
 
