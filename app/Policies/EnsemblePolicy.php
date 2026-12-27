@@ -79,13 +79,4 @@ class EnsemblePolicy
 
         return Response::deny();
     }
-
-    public function forceDelete(User $user, Ensemble $ensemble)
-    {
-        if ($user->role->value >= UserRole::Admin->value) {
-            return Response::allow();
-        }
-
-        return Response::deny();
-    }
 }

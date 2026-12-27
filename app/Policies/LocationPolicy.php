@@ -36,9 +36,4 @@ class LocationPolicy
     {
         return $user->can('edit.settings');
     }
-
-    public function forceDelete(User $user, Location $location): bool
-    {
-        return $user->can('edit.settings');
-    }
 }
