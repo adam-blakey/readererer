@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\UserRole;
+use App\Features\ApproveClaimedDetails;
 use App\Features\MembershipDates;
 use App\Features\SeatingChecks;
 use App\Support\UnreadableDate;
@@ -296,6 +297,7 @@ class User extends Authenticatable
             'updated_at' => 'datetime',
             'is_over_18' => 'boolean',
             'must_change_password' => 'boolean',
+            'details_locked' => 'boolean',
             'last_login_at' => 'datetime',
             'has_photo_permission' => 'boolean',
             'is_gift_aiding_subs' => 'boolean',
@@ -305,6 +307,12 @@ class User extends Authenticatable
             'two_factor_last_timestep' => 'integer',
             'two_factor_enabled' => 'boolean',
         ];
+    }
+
+    /** Whether the account was claimed with a typed email address that no admin has checked, so whoever holds it may not be the member. */
+    public function awaitsDetailsApproval(): bool
+    {
+        return $this->details_locked && Feature::for($this)->active(ApproveClaimedDetails::class);
     }
 
     public function hasTwoFactor(): bool

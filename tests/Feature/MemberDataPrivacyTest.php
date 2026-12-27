@@ -4,6 +4,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\EmailStatus;
 use App\Enums\RegisterStatus;
 use App\Enums\UserRole;
+use App\Features\ApproveClaimedDetails;
 use App\Features\MembershipDates;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SettingController;
@@ -18,6 +19,7 @@ use App\Models\SetupGroup;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -216,6 +218,23 @@ test('no page shows a member\'s private details to anyone below moderator', func
 
     expect($leaks)->toBe([]);
 })->with('visitors');
+
+test('no page shows the stored details to whoever claimed the account with a typed address, until an admin approves them', function () {
+    config(['app.readererer_feature_flags.'.ApproveClaimedDetails::class => ['enabled' => true]]);
+    Feature::flushCache();
+    $this->victim->forceFill(['details_locked' => true])->save();
+    $private = Arr::except([...VICTIM_DETAILS, ...VICTIM_DATE_OF_BIRTH], ['username', 'email']);
+
+    $shown = fn () => collect(app_routes(reading: true))
+        ->map(fn (RoutingRoute $route) => visible_text(request_as($this->victim, $route, $this->parameters)))
+        ->implode('');
+    $leaks = fn (string $pages) => array_keys(array_filter($private, fn (string $value) => str_contains($pages, $value)));
+
+    expect($leaks($shown()))->toBe([]);
+
+    $this->victim->forceFill(['details_locked' => false])->save();
+    expect($leaks($shown()))->toBe(array_keys($private));
+});
 
 test('the pages do show those details to an admin, so the check above can find them', function () {
     $admin = make_user(UserRole::Admin);

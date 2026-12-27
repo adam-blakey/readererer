@@ -1,4 +1,4 @@
-@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'seatingToCheck' => collect(), 'upcomingVanDrivers' => null, 'notices' => collect(), 'dismissedNotices' => collect()])
+@props(['page_name', 'ensembles' => collect(), 'instrumentFamilies' => collect(), 'setupGroup' => null, 'polls' => collect(), 'nextRehearsal' => null, 'nextConcerts' => collect(), 'nextSetup' => null, 'nextVanDrive' => null, 'drivesTheVan' => false, 'attendanceUpdates' => null, 'notifications' => null, 'managementCards' => [], 'registersDue' => collect(), 'seatingToCheck' => collect(), 'detailsToApprove' => collect(), 'upcomingVanDrivers' => null, 'notices' => collect(), 'dismissedNotices' => collect()])
 
 <x-layout>
 	<div class="container-xl">
@@ -39,6 +39,22 @@
 				<a class="btn btn-primary" href="{{ route('ensembles.seating-plan.show', $ensemble) }}">{{ __('Open seating plan') }}</a>
 			</x-seat-problems>
 		@endforeach
+		@if($detailsToApprove->isNotEmpty())
+			<div class="alert alert-warning" role="alert">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<x-icon name="user-question" />
+					<div class="flex-fill">
+						<h4 class="alert-title">{{ __('Check who claimed these accounts') }}</h4>
+						<div class="text-secondary">{{ __('They typed their own email address, so they cannot see their personal details until you approve them.') }}</div>
+					</div>
+					<div class="btn-list">
+						@foreach($detailsToApprove as $member)
+							<a class="btn btn-primary" href="{{ route('users.show', $member) }}">{{ $member->name }}</a>
+						@endforeach
+					</div>
+				</div>
+			</div>
+		@endif
 		@foreach($notices as $notice)
 			<div class="alert alert-info alert-dismissible" role="alert">
 				@include('dashboard.notices.'.$notice)

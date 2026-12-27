@@ -30,7 +30,9 @@ class ClaimAccountController extends Controller
     public function store(Request $request, User $user): RedirectResponse
     {
         if (blank($user->email)) {
-            $user->forceFill($request->validate(['email' => ['required', 'email', 'max:255', new UniqueEmail]]))->save();
+            $email = $request->validate(['email' => ['required', 'email', 'max:255', new UniqueEmail]]);
+            // Nobody has checked a typed address, so an admin decides whether its owner may see the member's personal details.
+            $user->forceFill($email + ['details_locked' => true])->save();
             Log::info('Claim account email address added', ['user_id' => $user->id]);
         }
 
@@ -41,7 +43,7 @@ class ClaimAccountController extends Controller
 
             // Kept, a mistyped address could not be corrected on this page.
             if ($user->wasChanged('email')) {
-                $user->forceFill(['email' => null])->save();
+                $user->forceFill(['email' => null, 'details_locked' => false])->save();
             }
 
             return back()->withErrors(['claim' => __('The login link could not be sent. Please wait a minute and try again.')]);

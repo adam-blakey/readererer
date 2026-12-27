@@ -18,6 +18,7 @@
                 </div>
             </div>
         </div>
+        <x-details-locked :$user />
     </div>
 
 	<div class="page-body">
@@ -107,6 +108,7 @@
 								@endcan
 
 								@php
+									$hidden_fields = Gate::allows('viewDetails', $user) ? App\Models\User::hiddenFields() : Arr::flatten(App\Models\User::OPTIONAL_FIELDS);
 									$textFields = Arr::except([
 										'phone_number' => ['Phone number', 'tel'],
 										'date_of_birth' => ['Date of birth', 'date'],
@@ -121,8 +123,8 @@
 										'emergency_contact_address_line2' => ['Emergency contact address line 2', 'text'],
 										'emergency_contact_address_city' => ['Emergency contact city', 'text'],
 										'emergency_contact_address_post_code' => ['Emergency contact post code', 'text'],
-									], App\Models\User::hiddenFields());
-									$checkboxFields = Arr::except(['has_photo_permission' => 'Photograph permission', 'is_gift_aiding_subs' => 'Gift aid subs'], App\Models\User::hiddenFields());
+									], $hidden_fields);
+									$checkboxFields = Arr::except(['has_photo_permission' => 'Photograph permission', 'is_gift_aiding_subs' => 'Gift aid subs'], $hidden_fields);
 								@endphp
 								@if ($textFields || $checkboxFields)
 								<hr />
