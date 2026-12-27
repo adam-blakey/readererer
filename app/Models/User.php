@@ -6,8 +6,10 @@ use App\Casts\Encrypted;
 use App\Enums\UserRole;
 use App\Features\MembershipDates;
 use App\Features\SeatingChecks;
+use App\Support\UnreadableDate;
 use App\Traits\HasImage;
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -31,6 +33,7 @@ class User extends Authenticatable
 {
     use AutoSortable, HasFactory, HasImage, Notifiable, SoftDeletes;
     use Searchable;
+    use ToleratesCorruption;
 
     public array $searchable = ['first_name', 'last_name', 'username', 'email'];
 
@@ -301,7 +304,8 @@ class User extends Authenticatable
 
     public function hasTwoFactor(): bool
     {
-        return $this->two_factor_secret !== null;
+        // Reads the stored value, because a corrupted one reads as null and login would then skip the two-factor check.
+        return ($this->attributes['two_factor_secret'] ?? null) !== null;
     }
 
     public function getTwoFactorEnabledAttribute(): bool
@@ -323,7 +327,7 @@ class User extends Authenticatable
         }
 
         if (preg_match('/^\d{6}$/', $code)) {
-            $timestep = app(Google2FA::class)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_timestep ?? 0);
+            $timestep = rescue(fn () => app(Google2FA::class)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_timestep ?? 0), false);
 
             if ($timestep === false) {
                 RateLimiter::hit($key, 3600);
@@ -430,7 +434,7 @@ class User extends Authenticatable
 
     public function getIsOver18Attribute(): bool
     {
-        if ($this->date_of_birth === null) {
+        if ($this->date_of_birth === null || $this->date_of_birth instanceof UnreadableDate) {
             return false;
         }
 

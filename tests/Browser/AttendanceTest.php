@@ -65,7 +65,7 @@ test('a moderator can mark everyone present on the register and save it', functi
 test('filling the register from the poll adds a dep to an existing note only with the flag on', function (bool $flag, string $expected) {
     config([
         'app.readererer_depping' => true,
-        'app.readererer_feature_flags' => [RegisterDepNotes::class => ['enabled' => $flag]],
+        'app.readererer_feature_flags.'.RegisterDepNotes::class => ['enabled' => $flag],
     ]);
 
     $ensemble = Ensemble::factory()->create();

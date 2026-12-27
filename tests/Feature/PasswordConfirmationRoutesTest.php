@@ -30,6 +30,7 @@ test('exactly these routes ask for the password to be confirmed', function () {
         'POST settings.membermojo.sync',
         'POST settings.membermojo.preview',
         'POST settings.membermojo.verify',
+        'POST settings.membermojo.link',
         'POST users.store',
         'GET users.edit',
         'PUT users.update',

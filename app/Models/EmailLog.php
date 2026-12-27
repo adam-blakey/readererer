@@ -13,6 +13,7 @@ use App\Mail\VanDriverReminderMail;
 use App\Notifications\EmailChange;
 use App\Notifications\EmailLink;
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,7 @@ class EmailLog extends Model
 {
     use AutoSortable;
     use Searchable;
+    use ToleratesCorruption;
 
     public array $searchable = ['subject'];
 
