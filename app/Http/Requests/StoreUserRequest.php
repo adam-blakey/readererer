@@ -24,18 +24,16 @@ class StoreUserRequest extends FormRequest
 
         return [
             ...($choose_ensemble ? ['ensemble' => ['nullable', 'exists:ensembles,id']] : []),
-            ...(single_ensemble() !== null || $choose_ensemble ? [
-                'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
-                'seat_column' => ['nullable', 'integer', 'min:1'],
-                ...(Feature::active(MembershipDates::class) ? ['starts_on' => ['nullable', 'date']] : []),
-            ] : []),
+            'seat_row' => ['nullable', 'regex:/^[A-Z]{1,10}$/'],
+            'seat_column' => ['nullable', 'integer', 'min:1'],
+            ...(Feature::active(MembershipDates::class) ? ['starts_on' => ['nullable', 'date']] : []),
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', new UniqueEmail],
             'role' => ['required', Rule::enum(UserRole::class)->only(UserRole::assignableBy($this->user()))],
             'setup_groups' => ['nullable', 'array'],
             'setup_groups.*' => ['exists:setup_groups,id'],
-            'instrument_family' => [Rule::requiredIf(fn () => single_ensemble() !== null || ($choose_ensemble && filled($this->input('ensemble')))), 'nullable', 'exists:instrument_families,id'],
+            'instrument_family' => [Rule::requiredIf(fn () => ! $choose_ensemble || filled($this->input('ensemble'))), 'nullable', 'exists:instrument_families,id'],
             'phone_number' => ['nullable', 'string', 'max:255'],
             'address_line1' => ['nullable', 'string', 'max:255'],
             'address_line2' => ['nullable', 'string', 'max:255'],

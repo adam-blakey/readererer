@@ -66,26 +66,31 @@ class TermDate extends Model
         });
     }
 
+    /** @return BelongsTo<Term, $this> */
     public function term(): BelongsTo
     {
-        return $this->BelongsTo(Term::class);
+        return $this->belongsTo(Term::class);
     }
 
+    /** @return BelongsTo<SetupGroup, $this> */
     public function setup_group(): BelongsTo
     {
         return $this->belongsTo(SetupGroup::class);
     }
 
+    /** @return BelongsTo<Location, $this> */
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class)->withTrashed();
     }
 
+    /** @return BelongsTo<DressCode, $this> */
     public function dress_code(): BelongsTo
     {
         return $this->belongsTo(DressCode::class)->withTrashed();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function van_driver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'van_driver_id', 'id');
@@ -143,12 +148,17 @@ class TermDate extends Model
         return $drivers->firstWhere('id', $next());
     }
 
+    /** @return BelongsToMany<Ensemble, $this> */
     public function concert_ensembles(): BelongsToMany
     {
         return $this->belongsToMany(Ensemble::class, 'concert_ensemble')->orderBy('name');
     }
 
-    /** The ensembles left out of a rehearsal. */
+    /**
+     * The ensembles left out of a rehearsal.
+     *
+     * @return BelongsToMany<Ensemble, $this>
+     */
     public function excluded_ensembles(): BelongsToMany
     {
         return $this->belongsToMany(Ensemble::class, 'excluded_ensemble')->orderBy('name');
@@ -186,6 +196,7 @@ class TermDate extends Model
         return $names === '' ? __('Rehearsal') : __('Rehearsal (without :ensembles)', ['ensembles' => $names]);
     }
 
+    /** @return HasMany<EmailLog, $this> */
     public function email_logs(): HasMany
     {
         return $this->hasMany(EmailLog::class)->latest();
@@ -200,6 +211,7 @@ class TermDate extends Model
             ->max() ?? 0;
     }
 
+    /** @return HasMany<RegisterEntry, $this> */
     public function register_entries(): HasMany
     {
         return $this->hasMany(RegisterEntry::class);

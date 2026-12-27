@@ -29,7 +29,8 @@ environments' `APP_DOMAIN`); `nsw` and `blackwood` are the ensembles' live sites
    (Unit and Feature in parallel, then the browser tests), then
    reinstalls Composer dependencies without dev packages and uploads `vendor`
    and `public/build` as the `build` artifact. On `main` it also smoke-tests
-   `php artisan optimize --env=production`.
+   `php artisan optimize --env=production`. The **`larastan`** job runs beside
+   it, and both must pass before anything is deployed.
 2. **`deploy`** runs once per environment, one at a time (on `main`: `dev`, then
    `qa`, then `prod`, so a failure skips the environments after it). Dev and qa
    are deployed over SSH by `.github/actions/deploy-ssh`, which first checks
@@ -535,6 +536,7 @@ signed commits, CodeQL, code quality, coverage) stays. Add:
 - **Require a pull request before merging.**
 - **Require status checks to pass**, with:
   - `build / Pest test suite` (from Build, Test & Deploy (PR))
+  - `build / Larastan` (from Build, Test & Deploy (PR))
   - `commit_messages` (from Conventional Commits)
 
 ### Merging

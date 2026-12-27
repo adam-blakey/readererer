@@ -100,48 +100,46 @@ class UserController extends Controller
             ];
         }
 
-        if (single_ensemble() || $choose_ensemble) {
-            $fields['instrument_family'] = [
-                'label' => __('Instrument family'),
-                'type' => 'class',
-                'required' => ! $choose_ensemble,
-                'icon' => 'guitar-pick',
-                'value' => null,
-                'options' => InstrumentFamily::orderBy('name')->get(),
-                'default_option' => null,
-                'select_multiple' => false,
+        $fields['instrument_family'] = [
+            'label' => __('Instrument family'),
+            'type' => 'class',
+            'required' => ! $choose_ensemble,
+            'icon' => 'guitar-pick',
+            'value' => null,
+            'options' => InstrumentFamily::orderBy('name')->get(),
+            'default_option' => null,
+            'select_multiple' => false,
+            'width' => 12,
+            'show_when' => $choose_ensemble ? ['field' => 'ensemble', 'values' => $fields['ensemble']['options']->modelKeys()] : null,
+        ];
+
+        if (Feature::active(MembershipDates::class)) {
+            $fields['starts_on'] = [
+                'label' => __('Start date'),
+                'type' => 'date',
+                'required' => false,
+                'icon' => 'calendar-plus',
+                'value' => today(),
                 'width' => 12,
-                'show_when' => $choose_ensemble ? ['field' => 'ensemble', 'values' => $fields['ensemble']['options']->modelKeys()] : null,
+                'help' => __('When they join the ensemble. Leave empty if it is not known.'),
+                'show_when' => $fields['instrument_family']['show_when'],
             ];
+        }
 
-            if (Feature::active(MembershipDates::class)) {
-                $fields['starts_on'] = [
-                    'label' => __('Start date'),
-                    'type' => 'date',
+        $seating = $choose_ensemble ? $fields['ensemble']['options']->where('seating_plan_enabled', true)->modelKeys() : null;
+
+        if ($seating !== [] && ($choose_ensemble || single_ensemble()->seating_plan_enabled)) {
+            foreach (['seat_row' => [__('Seat row'), 'A'], 'seat_column' => [__('Seat column'), '1']] as $name => [$label, $placeholder]) {
+                $fields[$name] = [
+                    'label' => $label,
+                    'type' => 'text',
                     'required' => false,
-                    'icon' => 'calendar-plus',
-                    'value' => today(),
-                    'width' => 12,
-                    'help' => __('When they join the ensemble. Leave empty if it is not known.'),
-                    'show_when' => $fields['instrument_family']['show_when'],
+                    'icon' => 'armchair',
+                    'value' => null,
+                    'width' => 6,
+                    'placeholder' => $placeholder,
+                    'show_when' => $seating === null ? null : ['field' => 'ensemble', 'values' => $seating],
                 ];
-            }
-
-            $seating = $choose_ensemble ? $fields['ensemble']['options']->where('seating_plan_enabled', true)->modelKeys() : null;
-
-            if ($seating !== [] && ($choose_ensemble || single_ensemble()->seating_plan_enabled)) {
-                foreach (['seat_row' => [__('Seat row'), 'A'], 'seat_column' => [__('Seat column'), '1']] as $name => [$label, $placeholder]) {
-                    $fields[$name] = [
-                        'label' => $label,
-                        'type' => 'text',
-                        'required' => false,
-                        'icon' => 'armchair',
-                        'value' => null,
-                        'width' => 6,
-                        'placeholder' => $placeholder,
-                        'show_when' => $seating === null ? null : ['field' => 'ensemble', 'values' => $seating],
-                    ];
-                }
             }
         }
 

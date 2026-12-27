@@ -75,16 +75,19 @@ class UserEnsemble extends Pivot
         };
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();
     }
 
+    /** @return BelongsTo<Ensemble, $this> */
     public function ensemble(): BelongsTo
     {
         return $this->belongsTo(Ensemble::class)->withTrashed();
     }
 
+    /** @return BelongsTo<InstrumentFamily, $this> */
     public function instrumentFamily(): BelongsTo
     {
         return $this->belongsTo(InstrumentFamily::class);

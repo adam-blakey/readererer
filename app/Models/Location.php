@@ -68,6 +68,7 @@ class Location extends Model
         ];
     }
 
+    /** @return HasMany<TermDate, $this> */
     public function term_dates(): HasMany
     {
         return $this->hasMany(TermDate::class);

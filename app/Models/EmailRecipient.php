@@ -45,11 +45,13 @@ class EmailRecipient extends Model
         });
     }
 
+    /** @return BelongsTo<EmailLog, $this> */
     public function emailLog(): BelongsTo
     {
         return $this->belongsTo(EmailLog::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

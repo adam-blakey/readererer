@@ -117,6 +117,7 @@ the latest reply for each member.
 | Monitoring | Laravel Pulse, and optionally Laravel Nightwatch                  |
 | Tests      | [Pest](https://pestphp.com)                                       |
 | Formatting | [Laravel Pint](https://laravel.com/docs/pint)                     |
+| Analysis   | [Larastan](https://github.com/larastan/larastan)                  |
 
 ## Getting started
 
@@ -162,10 +163,11 @@ To add a user from the command line (for example the first admin on a fresh site
 php artisan user:create Ada Lovelace ada@example.com --role=admin
 ```
 
-To build assets for production instead of running the development server:
+To build assets for production instead of running the development server, and check the
+code with Larastan:
 
 ```bash
-npm run build
+composer build                   # npm run build, then composer analyse
 ```
 
 ### Updating the guides
@@ -174,12 +176,14 @@ Each guide in `docs/` is a `guide.html` page, printed to PDF by `docs/build-guid
 with a `screenshots.mjs` script that takes its screenshots from a site filled with
 made-up data. `CLAUDE.md` lists the commands.
 
-### Tests & formatting
+### Tests, static analysis & formatting
 
 ```bash
 php artisan test                 # or ./vendor/bin/pest
 php artisan test --filter 'name of test'
 php artisan test --testsuite=Unit,Feature,Browser
+
+composer analyse                 # static analysis (Larastan)
 
 ./vendor/bin/pint                # format
 ./vendor/bin/pint --test         # check formatting only
@@ -199,7 +203,8 @@ reads the icons that the build copies into `public/build/icons` and fails if the
 missing.
 
 Tests and the Pint check run on every pull request, in the `Pest test suite` job of
-`.github/workflows/deploy.yml`, which `pull-request.yml` and `main.yml` both call.
+`.github/workflows/deploy.yml`, which `pull-request.yml` and `main.yml` both call. Larastan
+runs beside it in the `Larastan` job.
 
 ## Docker
 

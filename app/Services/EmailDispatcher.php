@@ -22,7 +22,7 @@ class EmailDispatcher
      * Nothing is sent, and null returned, for a date whose ensembles get no emails.
      *
      * @param  Collection<int, User>  $recipients
-     * @param  callable(?User): Mailable  $mailableFactory  given the recipient, or null for the sample that names the log
+     * @param  callable(?User=): Mailable  $mailableFactory  given the recipient, or null for the sample that names the log
      * @param  array|null  $mailableArgs  what EmailLog::resendableMailable() needs beyond the date, such as the ensemble
      */
     public function send(?TermDate $termDate, Collection $recipients, callable $mailableFactory, ?array $mailableArgs = null): ?EmailLog

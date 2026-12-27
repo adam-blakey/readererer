@@ -86,12 +86,17 @@ class Term extends Model
         });
     }
 
+    /** @return HasMany<TermDate, $this> */
     public function term_dates(): HasMany
     {
         return $this->hasMany(TermDate::class)->orderBy('start_datetime')->chaperone();
     }
 
-    /** The default location for dates that do not set their own. */
+    /**
+     * The default location for dates that do not set their own.
+     *
+     * @return BelongsTo<Location, $this>
+     */
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class)->withTrashed();

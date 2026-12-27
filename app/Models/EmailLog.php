@@ -101,7 +101,11 @@ class EmailLog extends Model
         Log::info('Finished sending notification email.', ['email_log_id' => $this->id, 'status' => $this->status->name]);
     }
 
-    /** Recipients whose copy failed and whom no later send of this email for the date has reached or is about to, who a resend should reach. */
+    /**
+     * Recipients whose copy failed and whom no later send of this email for the date has reached or is about to, who a resend should reach.
+     *
+     * @return HasMany<EmailRecipient, $this>
+     */
     public function failedRecipients(): HasMany
     {
         return $this->recipients()
@@ -131,11 +135,13 @@ class EmailLog extends Model
         };
     }
 
+    /** @return HasMany<EmailRecipient, $this> */
     public function recipients(): HasMany
     {
         return $this->hasMany(EmailRecipient::class);
     }
 
+    /** @return BelongsTo<TermDate, $this> */
     public function termDate(): BelongsTo
     {
         return $this->belongsTo(TermDate::class);
