@@ -1233,5 +1233,11 @@
     "What Membermojo calls this ensemble in its \"Which Group\" column. Leave it empty if it uses the name or short name.": "What Membermojo calls this ensemble in its \"Which Group\" column. Leave it empty if it uses the name or short name.",
     "Another ensemble already has this Membermojo name.": "Another ensemble already has this Membermojo name.",
     "Approve": "Approve",
-    "Approve claimed accounts' personal details": "Approve claimed accounts' personal details"
+    "Approve claimed accounts' personal details": "Approve claimed accounts' personal details",
+    "Queued emails": "Queued emails",
+    "Sends emails in the background, usually within a few seconds, instead of making the page wait for the mail server. It needs the cron job that runs the scheduler, and applies to the whole site, so limiting it to roles or ensembles has no effect.": "Sends emails in the background, usually within a few seconds, instead of making the page wait for the mail server. It needs the cron job that runs the scheduler, and applies to the whole site, so limiting it to roles or ensembles has no effect.",
+    "This email is waiting to be sent": "This email is waiting to be sent",
+    "The email is queued for :count recipient. Notifications shows when it has been sent.|The email is queued for :count recipients. Notifications shows when it has been sent.": "The email is queued for :count recipient. Notifications shows when it has been sent.|The email is queued for :count recipients. Notifications shows when it has been sent.",
+    "No email has been waiting to be sent for over five minutes": "No email has been waiting to be sent for over five minutes",
+    "The scheduler sends queued emails, so check its cron job is running. Turn off \"Queued emails\" on the Feature flags page to send new emails straight away instead.": "The scheduler sends queued emails, so check its cron job is running. Turn off \"Queued emails\" on the Feature flags page to send new emails straight away instead."
 }
