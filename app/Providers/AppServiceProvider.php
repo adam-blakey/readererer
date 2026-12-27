@@ -10,6 +10,7 @@ use App\Logging\NightwatchFailure;
 use App\Logging\NightwatchRedaction;
 use App\Models\EmailLog;
 use App\Models\User;
+use App\Notifications\EmailChange;
 use App\Notifications\EmailLink;
 use App\Services\EmailSenders\LogEmailSender;
 use App\Services\EmailSenders\SmtpEmailSender;
@@ -120,9 +121,12 @@ class AppServiceProvider extends ServiceProvider
                 'status' => EmailStatus::Sent,
             ]);
 
+            // An address change is also mailed to an address no account holds, but it is still that member's personal data.
+            $user = $event->notification instanceof EmailChange ? $event->notification->user : $event->notifiable;
+
             foreach ($message->getTo() as $address) {
                 $log->recipients()->create([
-                    'user_id' => $event->notifiable instanceof User ? $event->notifiable->id : null,
+                    'user_id' => $user instanceof User ? $user->id : null,
                     'name' => $event->notifiable instanceof User ? $event->notifiable->name : ($address->getName() ?: null),
                     'email' => $address->getAddress(),
                     'status' => EmailStatus::Sent,
