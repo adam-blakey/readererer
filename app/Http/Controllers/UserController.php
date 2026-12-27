@@ -167,16 +167,22 @@ class UserController extends Controller
         $attributes = Arr::except($attributes, ['seat_row', 'seat_column']);
 
         // Someone else may take the generated username between the check and the insert.
-        $user = retry(3, fn () => User::create($attributes + [
-            'username' => User::generateUniqueUsername($attributes['first_name'], $attributes['last_name']),
-        ]), when: fn (Throwable $exception) => $exception instanceof UniqueConstraintViolationException);
-        $user->setup_groups()->sync($setup_group_ids);
-        $user->must_change_password = true;
-        $user->save();
+        $user = retry(3, function () use ($attributes, $setup_group_ids, $ensemble, $instrument_family_id, $seat, $starts_on) {
+            $username = User::generateUniqueUsername($attributes['first_name'], $attributes['last_name']);
 
-        if ($ensemble) {
-            $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id, 'starts_on' => $starts_on] + ($ensemble->seating_plan_enabled ? $seat : []));
-        }
+            return DB::transaction(function () use ($attributes, $username, $setup_group_ids, $ensemble, $instrument_family_id, $seat, $starts_on) {
+                $user = User::create($attributes + ['username' => $username]);
+                $user->setup_groups()->sync($setup_group_ids);
+                $user->must_change_password = true;
+                $user->save();
+
+                if ($ensemble) {
+                    $user->ensembles()->attach($ensemble, ['instrument_family_id' => $instrument_family_id, 'starts_on' => $starts_on] + ($ensemble->seating_plan_enabled ? $seat : []));
+                }
+
+                return $user;
+            });
+        }, when: fn (Throwable $exception) => $exception instanceof UniqueConstraintViolationException);
 
         return to_route('users.show', $user)->with('status', __('Record created.'))->with('warning', $user->seatClashWarning());
     }
