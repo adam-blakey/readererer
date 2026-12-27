@@ -2,67 +2,71 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\DB;
 use PDO;
 use Pdo\Mysql;
 use Spatie\DbDumper\Databases\MySql as MysqldumpCommand;
 
 /**
- * Writes the tables as SQL itself rather than with the mysqldump command, which the host's disabled proc_open cannot run.
- * Views, triggers and routines are left out, as the app has none.
+ * Writes the tables as SQL with Laravel's query builder, which quotes the names and values, rather than with the mysqldump
+ * command, which the host's disabled proc_open cannot run. Views, triggers and routines are left out, as the app has none.
  */
 class MysqlBackupDumper extends MysqldumpCommand
 {
-    private const SESSION = "SET time_zone = '+00:00', sql_mode = 'NO_AUTO_VALUE_ON_ZERO', foreign_key_checks = 0, unique_checks = 0";
-
-    /** Well below the smallest usual max_allowed_packet, the longest statement a server accepts. */
-    private const STATEMENT_BYTES = 500_000;
+    /** Set for the dump and the restore alike, because sql_mode decides how quotes are escaped. */
+    private const SESSION = "SET time_zone = '+00:00', sql_mode = 'NO_AUTO_VALUE_ON_ZERO'";
 
     public function dumpToFile(string $dumpFile): void
     {
-        $server = $this->socket !== '' ? "unix_socket={$this->socket}" : "host={$this->host};port={$this->port}";
-        $pdo = new PDO("mysql:$server;dbname={$this->dbName};charset=utf8mb4", $this->userName, $this->password, [
-            Mysql::ATTR_USE_BUFFERED_QUERY => false,
-            PDO::ATTR_STRINGIFY_FETCHES => true,
+        $database = DB::build([
+            'name' => 'mysql-backup',
+            'driver' => 'mysql',
+            'host' => $this->host,
+            'port' => $this->port,
+            'unix_socket' => $this->socket,
+            'database' => $this->dbName,
+            'username' => $this->userName,
+            'password' => $this->password,
+            'charset' => 'utf8mb4',
+            'isolation_level' => 'REPEATABLE READ',
+            'options' => [
+                Mysql::ATTR_USE_BUFFERED_QUERY => false,
+                PDO::ATTR_EMULATE_PREPARES => true,
+                PDO::ATTR_STRINGIFY_FETCHES => true,
+            ],
         ]);
-        $pdo->exec(self::SESSION);
-        $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-        $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
-
-        $file = fopen($dumpFile, 'w');
-        fwrite($file, "SET NAMES utf8mb4;\n".self::SESSION.";\n");
-
-        foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN) as $table) {
-            $this->dumpTable($pdo, $file, "`$table`");
-        }
-
-        fclose($file);
+        $database->statement(self::SESSION);
+        $database->transaction(fn () => $this->writeTables($database, $dumpFile));
     }
 
-    /** @param  resource  $file */
-    private function dumpTable(PDO $pdo, $file, string $table): void
+    private function writeTables(Connection $database, string $dumpFile): void
     {
-        $create = $pdo->query("SHOW CREATE TABLE $table")->fetchAll(PDO::FETCH_NUM)[0][1];
-        fwrite($file, "\nDROP TABLE IF EXISTS $table;\n$create;\n");
+        // Laravel refuses to quote bytes that are not plain text, so those are written in hexadecimal.
+        $quote = fn (?string $value) => $database->raw($database->escape($value, binary: ! preg_match('/\A[^\0]*\z/u', $value ?? '')));
 
-        // The server works out generated columns itself and refuses a value for them.
-        $columns = collect($pdo->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_ASSOC))
-            ->reject(fn (array $column) => preg_match('/(VIRTUAL|STORED) GENERATED/i', $column['Extra']))
-            ->map(fn (array $column) => "`{$column['Field']}`")
-            ->implode(', ');
-        $rows = '';
+        $file = fopen($dumpFile, 'w');
+        fwrite($file, "SET NAMES utf8mb4;\n".self::SESSION.";\nSET foreign_key_checks = 0, unique_checks = 0;\n");
 
-        foreach ($pdo->query("SELECT $columns FROM $table", PDO::FETCH_NUM) as $row) {
-            $rows .= ($rows === '' ? "INSERT INTO $table ($columns) VALUES\n" : ",\n")
-                .'('.implode(', ', array_map(fn (?string $value) => $value === null ? 'NULL' : $pdo->quote($value), $row)).')';
+        foreach ($database->getSchemaBuilder()->getTableListing($this->dbName, schemaQualified: false) as $table) {
+            $query = $database->table($table);
+            $grammar = $query->getGrammar();
+            $name = $grammar->wrapTable($table);
+            $create = $database->selectOne("SHOW CREATE TABLE $name")->{'Create Table'};
+            fwrite($file, "\nDROP TABLE IF EXISTS $name;\n$create;\n");
 
-            if (strlen($rows) >= self::STATEMENT_BYTES) {
-                fwrite($file, "$rows;\n");
-                $rows = '';
+            // The server works out generated columns itself and refuses a value for them.
+            $columns = collect($database->select("SHOW COLUMNS FROM $name"))
+                ->reject(fn (object $column) => str_contains($column->Extra, ' GENERATED'))
+                ->pluck('Field')
+                ->all();
+
+            foreach ($query->select($columns)->cursor()->chunk(100) as $rows) {
+                $values = $rows->map(fn (object $row) => array_map($quote, (array) $row))->values()->all();
+                fwrite($file, $grammar->compileInsert($query, $values).";\n");
             }
         }
 
-        if ($rows !== '') {
-            fwrite($file, "$rows;\n");
-        }
+        fclose($file);
     }
 }

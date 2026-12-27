@@ -44,11 +44,18 @@ test('the copy made before a migration puts a MySQL database back as it was', fu
         $table->string('notes_hash')->virtualAs('md5(notes)');
         $table->timestamp('joined_at')->nullable();
     });
+    $hostile = "x`; DROP TABLE members; --'";
+    $schema->create($hostile, function ($table) use ($hostile) {
+        $table->id();
+        $table->string("$hostile column");
+    });
+    $site->table($hostile)->insert(["$hostile column" => "'); DROP TABLE members; -- \\'"]);
     $site->table('groups')->insert(['id' => 5, 'name' => "O'Hara \\ \"Brass\" 🎻\r\n; -- "]);
     $site->table('members')->insert(['id' => 1, 'group_id' => 5, 'notes' => null, 'joined_at' => null]);
     $site->table('members')->insert(['id' => 2, 'group_id' => 5, 'notes' => str_repeat('long ', 150_000), 'joined_at' => '2026-07-01 19:30:00']);
     $site->table('members')->insert(['id' => 3, 'group_id' => 5, 'notes' => '', 'joined_at' => '2026-12-01 19:30:00']);
-    $rows = fn () => collect(['groups', 'members', 'migrations'])->map(fn ($table) => DB::connection('site')->table($table)->orderBy('id')->get()->all());
+    $site->table('members')->insert(['id' => 4, 'group_id' => 5, 'notes' => "zero \0 byte'", 'joined_at' => null]);
+    $rows = fn () => collect(['groups', 'members', 'migrations', $hostile])->map(fn ($table) => DB::connection('site')->table($table)->orderBy('id')->get()->all());
     $before = $rows();
 
     $folder = sys_get_temp_dir().'/'.$this->database;
