@@ -7,6 +7,7 @@ use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
+use Throwable;
 
 enum EmailLinkType
 {
@@ -15,11 +16,24 @@ enum EmailLinkType
 
     public const MINIMUM_REQUEST_MICROSECONDS = 3_000_000;
 
+    public const NOT_SENT = 'The email could not be sent. Please try again later.';
+
+    /** A refused email is a status like any other, because an error page would show that the address has an account. */
     public function send(string $email): string
     {
         return app(Timebox::class)->call(fn () => Password::sendResetLink(
             self::credentials($email),
-            fn (User $user, string $token) => $user->notify(new EmailLink($this, $token))
+            function (User $user, string $token) {
+                try {
+                    $user->notify(new EmailLink($this, $token));
+                } catch (Throwable $exception) {
+                    report($exception);
+                    // Left in place, the token nobody received would refuse another try for a minute.
+                    Password::deleteToken($user);
+
+                    return self::NOT_SENT;
+                }
+            }
         ), self::MINIMUM_REQUEST_MICROSECONDS);
     }
 

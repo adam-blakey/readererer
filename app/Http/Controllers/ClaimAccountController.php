@@ -39,6 +39,11 @@ class ClaimAccountController extends Controller
         if ($status !== Password::RESET_LINK_SENT) {
             Log::warning('Claim account login link not sent', ['user_id' => $user->id, 'status' => $status]);
 
+            // Kept, a mistyped address could not be corrected on this page.
+            if ($user->wasChanged('email')) {
+                $user->forceFill(['email' => null])->save();
+            }
+
             return back()->withErrors(['claim' => __('The login link could not be sent. Please wait a minute and try again.')]);
         }
 
