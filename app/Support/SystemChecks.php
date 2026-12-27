@@ -65,7 +65,7 @@ class SystemChecks
         ];
     }
 
-    /** The scheduler check can pass while the scan never starts, as the heartbeat does not need proc_open and commands do. */
+    /** The scheduler check can pass while the scan fails, as the heartbeat is a task of its own. */
     private static function encryptionScanCheck(): array
     {
         $scan = Cache::get(self::ENCRYPTION_SCAN);
@@ -75,7 +75,7 @@ class SystemChecks
             return [
                 $scan ? __('The scan for unencrypted personal data last ran :time', ['time' => $format($scan)]) : __('The scan for unencrypted personal data has not run yet'),
                 false,
-                __('It runs once a day from the scheduler. If it is overdue while the scheduler is running, look in the application log for why it did not start, such as PHP\'s proc_open function being disabled.'),
+                __('It runs once a day from the scheduler. If it is overdue while the scheduler is running, look in the application log for the error that stopped it.'),
             ];
         }
 

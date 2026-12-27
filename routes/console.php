@@ -3,16 +3,25 @@
 use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
 use App\Models\EmailRecipient;
 use App\Support\SystemChecks;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('reminders:send')->everyMinute()->withoutOverlapping(10);
-Schedule::command('health:check')->everyFiveMinutes();
-Schedule::command('data:encrypt')->dailyAt('04:41')->withoutOverlapping(60);
-Schedule::command('cloudflare:refresh-ips')->dailyAt('03:47');
-Schedule::command('membermojo:sync')->dailyAt(config('services.membermojo.time'));
+// Schedule::command() starts a new process, which needs proc_open, and the host disables it.
+$schedule = fn (string $command): CallbackEvent => Schedule::call(function () use ($command) {
+    if (Artisan::call($command) !== 0) {
+        throw new RuntimeException("Scheduled command [$command] failed.");
+    }
+})->name($command);
+
+$schedule('reminders:send')->everyMinute()->withoutOverlapping(10);
+$schedule('health:check')->everyFiveMinutes();
+$schedule('data:encrypt')->dailyAt('04:41')->withoutOverlapping(60);
+$schedule('cloudflare:refresh-ips')->dailyAt('03:47');
+$schedule('membermojo:sync')->dailyAt(config('services.membermojo.time'));
 foreach (['backup:run', 'backup:clean'] as $command) {
-    Schedule::command($command)->dailyAt(config('app.readererer_backup_time'))->when(fn () => config('app.readererer_backups'));
+    $schedule($command)->dailyAt(config('app.readererer_backup_time'))->when(fn () => config('app.readererer_backups'));
 }
 Schedule::call(fn () => EmailRecipient::deleteSnapshots(EmailRecipient::where('created_at', '<', now()->subDays(EmailRecipient::SNAPSHOT_DAYS))))
     ->name('delete-email-snapshots')

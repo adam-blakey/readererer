@@ -71,7 +71,7 @@ test('a backup is encrypted with the password and includes uploaded images and e
 test('backups are scheduled daily at the backup time and only while they are on', function () {
     [$hour, $minute] = array_map('intval', explode(':', config('app.readererer_backup_time')));
     $events = collect(app(Schedule::class)->events())
-        ->filter(fn ($event) => str_contains($event->command, 'backup:run') || str_contains($event->command, 'backup:clean'));
+        ->whereIn('description', ['backup:run', 'backup:clean']);
 
     expect($events)->toHaveCount(2)
         ->and($events->every(fn ($event) => $event->expression === "$minute $hour * * *"))->toBeTrue();
