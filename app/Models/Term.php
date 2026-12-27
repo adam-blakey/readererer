@@ -141,23 +141,6 @@ class Term extends Model
 
     public function getFormattedTermDateRangeAttribute(): string
     {
-        if ($this->term_dates->count() === 0) {
-            return '–';
-        } else {
-            $first = $this->earliestDate;
-            $last = $this->latestDate;
-
-            $months = $first->diff($last)->months;
-
-            if ($months == 0) {
-                if ($first->diff($last)->day == 0) {
-                    return $first->format('Y-m-d');
-                }
-
-                return 'less than a month, '.$first->format('Y-m-d').' to '.$last->format('Y-m-d');
-            }
-
-            return 'about '.$months.' months, '.$first->format('Y-m-d').' to '.$last->format('Y-m-d');
-        }
+        return collect([$this->earliest_date, $this->latest_date])->filter()->map->format('Y-m-d')->unique()->implode(' – ') ?: '–';
     }
 }
