@@ -400,13 +400,19 @@ commit, then stops because there is no `.env` yet.
    and qa) or `.env` (production) in the site folder and set at least
    `APP_ENV` (`dev`, `qa`, or `production` on prod, which Laravel treats
    specially), `APP_DEBUG=false` (except dev),
-   `APP_URL=https://<domain>`, the `DB_*` values from step 3 (SQLite needs the
+   `APP_URL=https://<domain>`, `APP_TIMEZONE` (`Europe/London` for a UK site:
+   the example's `UTC` puts reminders and calendar feeds an hour out in
+   summer), the `DB_*` values from step 3 (SQLite needs the
    absolute path of the file from step 3, such as
    `/home/<user>/domains/<domain>/shared/database/database.sqlite`) and
    the mail settings. Keep `CACHE_STORE=file`: with SQLite, a `database`
    cache shares the database's single write lock with sessions, Pulse and the
    scheduler's every-minute locks, so pages wait on each other. A site whose
    `.env` predates this still says `CACHE_STORE=database`; change it by hand.
+   Remove `SESSION_ENCRYPT=false` from a site whose `.env` has it, so that
+   sessions are encrypted (the default): from the next deploy, which re-caches
+   the config, sessions stored before it cannot be read, so everyone is logged
+   out once, except that "remember me" logs them in again.
    Keep `APP_MAINTENANCE_DRIVER=file`: on dev and qa
    maintenance mode reaches the live release through the shared `storage`. For `APP_KEY`, run
    `php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"` and paste
