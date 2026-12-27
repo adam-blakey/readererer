@@ -299,6 +299,27 @@ test('a date posted as separate date and time inputs is checked against its star
         ->assertSessionHasNoErrors();
 });
 
+test('dates posted as one JSON field are cleaned like separate fields', function () {
+    $term = Term::factory()->create();
+    $post = fn (string $dates) => $this->actingAs(make_user(UserRole::Moderator))->from(route('terms.edit', $term))
+        ->patch(route('terms.update', $term), ['name' => $term->name, 'slug' => $term->slug, 'term_dates' => $dates]);
+
+    $post(json_encode([[
+        'name' => ' Concert ',
+        'start_datetime' => ['date' => '2026-03-20', 'time' => '7:30pm'],
+        'end_datetime' => ['date' => '2026-03-20', 'time' => '22:00'],
+        'location_id' => '',
+        'description' => '',
+    ]]))->assertSessionHasNoErrors();
+    $post('[not JSON')->assertSessionHasErrors('term_dates');
+
+    $date = $term->term_dates()->sole();
+    expect($date->name)->toBe('Concert')
+        ->and($date->start_datetime->format('Y-m-d H:i'))->toBe('2026-03-20 19:30')
+        ->and($date->location_id)->toBeNull()
+        ->and($date->description)->toBeNull();
+});
+
 test('a term date id must belong to the term being edited', function () {
     $term = Term::factory()->create(['slug' => 'this-term']);
     $own = make_term_date($term);

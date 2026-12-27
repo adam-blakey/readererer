@@ -16,4 +16,22 @@ enum EmailStatus: int
             self::Failed => __('Failed'),
         };
     }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::Pending => __('This email is waiting to be sent'),
+            self::Sent => __('This email was sent'),
+            self::Failed => __('This email failed to send'),
+        };
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Pending => 'clock',
+            self::Sent => 'check',
+            self::Failed => 'alert-square',
+        };
+    }
 }
