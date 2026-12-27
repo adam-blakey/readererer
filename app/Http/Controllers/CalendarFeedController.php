@@ -8,6 +8,7 @@ use App\Models\Ensemble;
 use App\Models\TermDate;
 use App\Models\User;
 use App\Support\ICalendar;
+use App\Support\UnreadableDate;
 use Closure;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -65,7 +66,8 @@ class CalendarFeedController extends Controller
             // shortcut: dates over a year old are left out to keep the feed small; calendars keep what they already fetched.
             ->where('end_datetime', '>=', now()->subYear())
             ->orderBy('start_datetime')
-            ->get();
+            ->get()
+            ->reject(fn (TermDate $termDate) => $termDate->start_datetime instanceof UnreadableDate || $termDate->end_datetime instanceof UnreadableDate);
     }
 
     /** The date itself, plus its arrival and the rehearsal before it when it has them. */
@@ -88,7 +90,7 @@ class CalendarFeedController extends Controller
             'all_day' => $termDate->time_tbc,
         ]];
 
-        $at = fn (?string $time) => $time ? $termDate->start_datetime->copy()->setTimeFromTimeString($time) : null;
+        $at = fn (?string $time) => $time ? rescue(fn () => $termDate->start_datetime->copy()->setTimeFromTimeString($time), null, false) : null;
 
         if ($arrival = $at($termDate->arrival_time)) {
             $events[] = $details + [
