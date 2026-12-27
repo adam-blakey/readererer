@@ -194,6 +194,9 @@ Before building UI, look for an existing example and reuse it: first a Blade com
 
 - Put new behaviour that changes what users see or how existing features work behind a feature flag (see "Feature flags" above), so an admin can turn it off, limit it to a few roles or ensembles, time it, or tie it to a release. Once a flag is on for everyone and has settled, remove the class and its checks.
 - Write commit messages as Conventional Commits (`type(scope): description`); see `.github/pull_request_template.md`. The release version bump is derived from them.
+- `main` only accepts signed commits, so one commit without GitHub's "Verified" badge blocks its PR. In cloud sessions `git commit` signs by itself (`commit.gpgsign`), but `git filter-branch` and `git commit-tree` drop signatures without a warning, so never use them. To rewrite your own commits, use `git commit --amend` or `git rebase --force-rebase -S <base>` (add `--update-refs` for stacked branches), and wrap commit bodies as you write them, because commitlint refuses lines over 200 characters.
+  - Before every push, this must print nothing (`%G?` prints `N` even for signed commits here): `git rev-list origin/main..HEAD | while read c; do git cat-file commit $c | grep -q '^gpgsig' || echo "unsigned $c"; done`
+  - After every push, this must print nothing: `gh api 'repos/adam-blakey/readererer/pulls/<number>/commits?per_page=100' --jq '.[] | select(.commit.verification.verified | not) | .sha'`
 - Give PR titles the same Conventional Commits form: the title becomes the merge commit on `main` (`title (#N)`). When taking over or superseding another PR, retitle it too.
 
 - Check-ins on PRs (`send_later`/scheduled tasks, webhooks (`watch_url`), PR activity subscriptions or other periodic checks) are fine while development is still active, e.g. waiting on pipeline output. Once development is complete and the PR is in a stable state, remove all of them.
