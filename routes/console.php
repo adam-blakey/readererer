@@ -3,6 +3,7 @@
 use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
 use App\Models\EmailRecipient;
 use App\Support\SystemChecks;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
@@ -26,3 +27,8 @@ Schedule::call(fn () => delete_old_files('imports', 3600))
 Schedule::call(fn () => Cache::forever(SystemChecks::SCHEDULER_HEARTBEAT, now()->toIso8601String()))
     ->name('scheduler-heartbeat')
     ->everyMinute();
+// Last, as it holds up this run for most of a minute. In-process, because the production host disables the proc_open that Schedule::command needs.
+Schedule::call(fn () => Artisan::call('queue:work', ['--max-time' => 50]))
+    ->name('send-queued-emails')
+    ->everyMinute()
+    ->withoutOverlapping(2);
