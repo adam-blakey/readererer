@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Features\MembermojoEnsembleNames;
 use App\Features\MembershipDates;
 use App\Http\Requests\StoreEnsembleRequest;
 use App\Http\Requests\UpdateEnsembleLoginRequest;
@@ -11,6 +10,7 @@ use App\Http\Requests\UpdateEnsembleRequest;
 use App\Models\Ensemble;
 use App\Models\User;
 use App\Models\UserEnsemble;
+use App\Services\MembermojoClient;
 use App\Traits\AddsMembers;
 use App\Traits\ShowEnsemble;
 use Illuminate\Database\Eloquent\Collection;
@@ -52,7 +52,7 @@ class EnsembleController extends Controller
     {
         $fields = get_create_fields(new Ensemble);
 
-        if (! Feature::active(MembermojoEnsembleNames::class)) {
+        if (! MembermojoClient::configured()) {
             unset($fields['membermojo_name']);
         }
 

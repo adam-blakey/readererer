@@ -55,7 +55,7 @@
 												<x-forms.input-error :messages="$message" />
 											@enderror
 										</div>
-										@feature(\App\Features\MembermojoEnsembleNames::class)
+										@if (\App\Services\MembermojoClient::configured())
 											<div class="mb-3">
 												<label class="form-label" for="membermojo_name">{{ __('Membermojo name') }}</label>
 												<input class="form-control @error('membermojo_name') is-invalid @enderror" id="membermojo_name" maxlength="255" name="membermojo_name" type="text" value="{{ old('membermojo_name', $ensemble->membermojo_name) }}">
@@ -64,7 +64,7 @@
 													<x-forms.input-error :messages="$message" />
 												@enderror
 											</div>
-										@endfeature
+										@endif
 										<div class="mb-3">
 											<label class="form-label required" for="slug">{{ __('Slug') }}</label>
 											<input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" placeholder="ensemble_slug" required type="text" value="{{ old('slug', $ensemble->slug) }}" data-initial="{{ $ensemble->slug }}">

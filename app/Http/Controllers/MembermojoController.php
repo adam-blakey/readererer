@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Features\MembermojoHistory;
+use App\Features\MembermojoStaffLinks;
 use App\Models\MembermojoRun;
 use App\Models\User;
 use App\Services\MembermojoClient;
@@ -10,6 +11,7 @@ use App\Services\MembermojoException;
 use App\Services\MembermojoImporter;
 use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -32,6 +34,7 @@ class MembermojoController extends Controller
             'summary' => $request->session()->get('membermojo_import_summary'),
             'configured' => MembermojoClient::configured(),
             'status' => $settings->membermojo_status,
+            'links' => Feature::active(MembermojoStaffLinks::class) ? $this->links($request, $settings) : collect(),
             'runs' => $runs,
             'users' => User::withTrashed()
                 ->whereIn('id', $reports->flatMap(fn (array $report) => [...$report['changes']['created'], ...array_keys($report['changes']['updated']), ...$report['changes']['archived']])->unique())
@@ -136,6 +139,39 @@ class MembermojoController extends Controller
         }
 
         return $this->sync();
+    }
+
+    public function link(Request $request, GeneralSettings $settings)
+    {
+        $link = $this->links($request, $settings)->firstWhere('id', (int) $request->input('membermojo_id'));
+
+        if (! $link) {
+            throw ValidationException::withMessages(['membermojo_id' => __('That Membermojo member can no longer be linked. Run the import again.')]);
+        }
+
+        $link['user']->forceFill(['membermojo_id' => $link['id']])->save();
+        Log::info('Moderator or admin linked to Membermojo', ['linked_user_id' => $link['user']->id, 'membermojo_id' => $link['id']]);
+
+        $pending = $request->session()->get('membermojo_import');
+
+        if ($pending && Storage::disk('local')->exists($pending['path'])) {
+            $rows = MembermojoImporter::parse(Storage::disk('local')->get($pending['path']));
+            $request->session()->put('membermojo_import.report', (new MembermojoImporter($rows, $pending['overwrite'], $pending['archive_leavers']))->preview());
+        }
+
+        return redirect()->route('settings.membermojo')->with('status', __(':name was linked to Membermojo. The next import will update their details.', ['name' => $link['user']->name]));
+    }
+
+    /** The links offered by the pending upload and the last download that can still be made, each with its user. */
+    private function links(Request $request, GeneralSettings $settings): Collection
+    {
+        $links = collect([...$request->session()->get('membermojo_import.report.links', []), ...$settings->membermojo_status['links'] ?? []])->unique('id');
+        $users = User::whereNull('membermojo_id')->findMany($links->pluck('user_id'))->keyBy('id');
+        $taken = User::withTrashed()->whereIn('membermojo_id', $links->pluck('id'))->pluck('membermojo_id');
+
+        return $links
+            ->filter(fn (array $link) => $users->has($link['user_id']) && ! $taken->contains($link['id']))
+            ->map(fn (array $link) => $link + ['user' => $users[$link['user_id']]]);
     }
 
     private function forgetPendingImport(Request $request): void

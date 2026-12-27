@@ -1,4 +1,4 @@
-@props(['page_name', 'preview', 'summary', 'configured', 'status', 'runs', 'users'])
+@props(['page_name', 'preview', 'summary', 'configured', 'status', 'links', 'runs', 'users'])
 
 <x-layout>
 	<div class="container-xl">
@@ -10,6 +10,11 @@
 					@include('settings.membermojo-report', ['report' => $summary])
 				</div>
 			</div>
+		@endif
+
+		<x-forms.error-summary :fields="['membermojo_id']" />
+		@if ($links->isNotEmpty())
+			@include('settings.membermojo-links')
 		@endif
 
 		@if ($preview)
