@@ -94,6 +94,35 @@ test('password can be reset with valid token', function () {
     });
 });
 
+test('a password can be reset with the email address typed in another case', function () {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'Jo.Example@example.com']);
+
+    $this->post('/forgot-password', ['email' => 'jo.example@example.com']);
+    $this->post('/forgot-password', ['email' => 'JO.EXAMPLE@example.com']);
+
+    Notification::assertSentToTimes($user, EmailLink::class, 1);
+    $this->post('/reset-password', [
+        'token' => Notification::sent($user, EmailLink::class)->first()->token,
+        'email' => 'jo.example@EXAMPLE.com',
+        'password' => 'a-new-Password-123',
+        'password_confirmation' => 'a-new-Password-123',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+
+    expect(Hash::check('a-new-Password-123', $user->fresh()->password))->toBeTrue();
+});
+
+test('of two accounts whose addresses differ only in case, the exact match gets the link', function () {
+    Notification::fake();
+    User::factory()->create(['email' => 'Jo.Example@example.com']);
+    $exact = User::factory()->create(['email' => 'jo.example@example.com']);
+
+    $this->post('/forgot-password', ['email' => 'jo.example@example.com']);
+
+    Notification::assertSentTo($exact, EmailLink::class);
+    Notification::assertCount(1);
+});
+
 test('resetting a password clears a pending forced change', function () {
     Notification::fake();
 
@@ -123,6 +152,7 @@ test('shared ensemble logins cannot get or use a password reset link', function 
     $this->post('/forgot-password', ['email' => $shared->email])
         ->assertSessionHasNoErrors()
         ->assertSessionHas('status');
+    $this->post('/forgot-password', ['email' => strtoupper($shared->email)]);
     Notification::assertNothingSent();
 
     // Even with a valid token, for instance from a link sent before the account became shared.

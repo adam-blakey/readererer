@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Models\User;
 use App\Notifications\EmailLink;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
 
 enum EmailLinkType
@@ -42,6 +43,10 @@ enum EmailLinkType
     /** @return array<int|string, mixed> */
     public static function credentials(string $email): array
     {
-        return ['email' => $email, fn ($query) => $query->where('role', '!=', UserRole::Ensemble)];
+        // Accounts from before addresses were unique ignoring case may differ only in case, so an exact match comes first.
+        return [fn ($query) => $query
+            ->whereRaw('lower(email) = ?', [Str::lower($email)])
+            ->where('role', '!=', UserRole::Ensemble)
+            ->orderByRaw('email = ? desc', [$email])];
     }
 }
