@@ -27,6 +27,7 @@ class UpdateEnsembleRequest extends FormRequest
                 Rule::unique('ensembles', 'short_name')->ignore($this->route('ensemble')),
                 Rule::unique('ensembles', 'name')->ignore($this->route('ensemble')),
             ],
+            'membermojo_name' => ['nullable', 'string', 'max:255', Rule::unique('ensembles', 'membermojo_name')->ignore($this->route('ensemble'))],
             'slug' => [
                 'required',
                 'string',
@@ -49,6 +50,7 @@ class UpdateEnsembleRequest extends FormRequest
             'slug.regex' => __('The slug may only contain lowercase letters, numbers, hyphens and underscores.'),
             'name.unique' => __('Another ensemble uses this as its short name.'),
             'short_name.unique' => __('Another ensemble already has this name or short name.'),
+            'membermojo_name.unique' => __('Another ensemble already has this Membermojo name.'),
         ];
     }
 }

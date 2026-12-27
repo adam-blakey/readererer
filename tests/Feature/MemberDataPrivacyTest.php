@@ -53,7 +53,7 @@ const VICTIM_REGISTER_NOTE = 'Victim register note';
 const VICTIM_NAME = 'Quillfeather';
 
 beforeEach(function () {
-    config(['app.readererer_feature_flags' => [MembershipDates::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.MembershipDates::class => ['enabled' => true]]);
     Feature::flushCache();
     $this->ensemble = Ensemble::factory()->create();
     $this->term = Term::factory()->create();

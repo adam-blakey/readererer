@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Features\RosterReminderTime;
 use App\Observers\TermDateObserver;
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,7 @@ class TermDate extends Model
     use HasFactory;
     use Searchable;
     use SoftDeletes;
+    use ToleratesCorruption;
 
     public array $searchable = ['name', 'term.name'];
 

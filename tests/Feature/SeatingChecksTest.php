@@ -9,7 +9,7 @@ use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->travelTo('2026-06-15 12:00:00');
-    config(['app.readererer_feature_flags' => [SeatingChecks::class => ['enabled' => true], MembershipDates::class => ['enabled' => true]]]);
+    config(['app.readererer_feature_flags.'.SeatingChecks::class => ['enabled' => true], 'app.readererer_feature_flags.'.MembershipDates::class => ['enabled' => true]]);
     Feature::flushCache();
     $this->ensemble = Ensemble::factory()->create(['seating_plan_enabled' => true, 'name' => 'Riverside Winds']);
     $this->admin = make_user(UserRole::Admin);
@@ -62,7 +62,7 @@ test('the dashboard and the seating plan list the problems to those who can fix 
     $this->get(route('ensembles.seating-plan.show', $this->ensemble))->assertSeeInOrder(['The saved seats need checking', ...$lines]);
     $this->actingAs(make_user(UserRole::Moderator))->get(route('dashboard'))->assertOk()->assertDontSee('Check the seating plan');
 
-    config(['app.readererer_feature_flags' => []]);
+    config(['app.readererer_feature_flags.'.SeatingChecks::class => ['enabled' => false]]);
     Feature::flushCache();
     $this->actingAs($this->admin)->get(route('dashboard'))->assertDontSee('Check the seating plan');
     $this->get(route('ensembles.seating-plan.show', $this->ensemble))->assertOk()->assertDontSee('need checking');

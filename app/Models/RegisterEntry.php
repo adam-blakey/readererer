@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Encrypted;
 use App\Enums\RegisterStatus;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class RegisterEntry extends Model
 {
     use HasFactory;
+    use ToleratesCorruption;
 
     protected $fillable = [
         'user_id',
