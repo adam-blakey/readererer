@@ -91,6 +91,41 @@ test('hidden terms are soft-deleted and term images are dropped', function () {
         ->and(Term::onlyTrashed()->where('slug', 'spring-2024')->exists())->toBeTrue();
 });
 
+test('the dates of a hidden term are archived with it, so restoring it brings back only the dates Pollererer had not deleted', function () {
+    $admin = make_user(UserRole::Admin);
+    import_pollererer(function (&$export) {
+        $hidden = collect($export['tables']['terms'])->firstWhere('hidden', '1')['ID'];
+        $date = collect($export['tables']['term_dates'])->firstWhere('term_ID', $hidden);
+        $export['tables']['term_dates'][] = ['ID' => '99', 'deleted' => '1'] + $date;
+    }, $admin);
+
+    $term = Term::onlyTrashed()->sole();
+    [$deleted, $archived] = $term->term_dates()->onlyTrashed()->orderByDesc('id')->get()->all();
+
+    expect($term->term_dates()->exists())->toBeFalse();
+    $this->actingAs($admin)->get(route('term-dates.show', $archived))->assertNotFound();
+
+    $term->restore();
+
+    expect($term->term_dates()->pluck('id')->all())->toBe([$archived->id])
+        ->and($deleted->refresh()->trashed())->toBeTrue();
+});
+
+test('the migration archives the dates left behind by terms archived before', function () {
+    $archived = Term::factory()->create();
+    $date = make_term_date($archived);
+    $kept = make_term_date(Term::factory()->create());
+    Term::withoutEvents(fn () => $archived->delete());
+
+    (require database_path('migrations/2026_12_27_100000_archive_dates_of_archived_terms.php'))->up();
+
+    expect($date->refresh()->trashed())->toBeTrue()
+        ->and($kept->refresh()->trashed())->toBeFalse();
+
+    $archived->restore();
+    expect($date->refresh()->trashed())->toBeFalse();
+});
+
 test('term dates keep their times in the app timezone, deletions and concert ensembles', function () {
     $report = import_pollererer();
 
@@ -283,7 +318,7 @@ test('attendance updates leave out replies for dates in a hidden term', function
         $export['tables']['attendance'][] = ['ID' => '7', 'member_ID' => '1', 'edit_datetime' => '1707000000', 'edit_member_ID' => '1', 'term_dates_ID' => '7', 'ensemble_ID' => '1', 'IP' => '', 'status' => '1'];
     }, $admin);
 
-    $hidden = Attendance::whereRelation('term_date', 'term_id', Term::onlyTrashed()->value('id'))->firstOrFail();
+    $hidden = Attendance::whereIn('term_date_id', Term::onlyTrashed()->sole()->term_dates()->onlyTrashed()->pluck('id'))->firstOrFail();
 
     expect($hidden->name)->toBe('Concert Band: ');
     $this->actingAs($admin)->get(route('attendance.index'))
