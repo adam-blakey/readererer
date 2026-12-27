@@ -469,6 +469,13 @@ commit, then stops because there is no `.env` yet.
    `emails/` folders, then bring it back up.
    `.env` is not in the backup; keep the site's `APP_KEY`, or the Google
    client secret, Membermojo password and backup password must be entered again.
+   Separately from these backups, and whether or not they are on, a deploy with
+   migrations to run first copies the SQLite database to
+   `storage/app/before-migrations/`, named by date and time. The newest five are
+   kept, for 14 days at most. If the copy cannot be made, the deploy stops before
+   migrating. To undo a migration, put the site in maintenance mode, replace the
+   database file with the copy, delete its `-wal` and `-shm` files, go back to the
+   release before, then bring the site back up; anything saved since is lost.
 
 ### Moving dev or qa to Deployer
 

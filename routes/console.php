@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ConfirmPasswordForSensitiveChanges;
 use App\Models\EmailRecipient;
+use App\Support\MigrationCopy;
 use App\Support\SystemChecks;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Support\Facades\Artisan;
@@ -32,6 +33,9 @@ Schedule::call(fn () => ConfirmPasswordForSensitiveChanges::deleteExpiredFiles()
 Schedule::call(fn () => delete_old_files('imports', 3600))
     ->name('delete-abandoned-imports')
     ->everyTenMinutes();
+Schedule::call(fn () => delete_old_files(MigrationCopy::FOLDER, MigrationCopy::KEEP_DAYS * 86400))
+    ->name('delete-old-migration-copies')
+    ->daily();
 Schedule::call(fn () => Cache::forever(SystemChecks::SCHEDULER_HEARTBEAT, now()->toIso8601String()))
     ->name('scheduler-heartbeat')
     ->everyMinute();
