@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\Searchable;
+use App\Traits\ToleratesCorruption;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,6 +13,7 @@ class Setlist extends Model
 {
     use AutoSortable, HasFactory, SoftDeletes;
     use Searchable;
+    use ToleratesCorruption;
 
     public array $searchable = ['name'];
 
