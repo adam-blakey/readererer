@@ -3,6 +3,7 @@ description: Fails unless the site's health check and login page both answer HTT
 
 inputs:
   domain:
+    description: The site's domain.
     required: true
 
 runs:

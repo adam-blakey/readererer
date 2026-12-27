@@ -3,10 +3,13 @@ description: Pulls the release branch (the latest release tag's commit) into the
 
 inputs:
   host:
+    description: The cPanel server's hostname.
     required: true
   user:
+    description: The cPanel account's username.
     required: true
   token:
+    description: A cPanel API token for that account.
     required: true
   domain:
     description: The site's domain; its cPanel Git Version Control clone is ~/domains/<domain>.
