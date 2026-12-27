@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -77,7 +76,7 @@ class MembermojoImporter
     public function __construct(private array $rows, private bool $overwrite = true, private bool $archiveLeavers = false) {}
 
     /**
-     * Reads the CSV into rows keyed by heading, throwing a validation error on the "export" field when it is not a members download.
+     * Reads the CSV into rows keyed by heading, throwing a validation error on the "export" field when it is not a members download or has a row that cannot be read, as that member would look like a leaver.
      *
      * @return array<int, array<string, string>>
      */
@@ -88,7 +87,7 @@ class MembermojoImporter
         }
 
         $stream = fopen('php://temp', 'r+');
-        fwrite($stream, preg_replace('/^\xEF\xBB\xBF/', '', $csv));
+        fwrite($stream, $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv));
         rewind($stream);
 
         $headings = array_map(function ($heading) {
@@ -108,21 +107,26 @@ class MembermojoImporter
         }
 
         $rows = [];
-        $unreadable = 0;
+        $unreadableLines = [];
 
-        while (($values = fgetcsv($stream, null, ',', '"', '')) !== false) {
-            if (count($values) === count($headings)) {
-                $rows[] = $row = array_map(fn ($value) => trim((string) $value), array_combine($headings, $values));
-                $unreadable += ctype_digit($row[self::ID]) ? 0 : 1;
-            } elseif ($values !== [null]) {
-                $unreadable++;
+        for ($start = ftell($stream); ($values = fgetcsv($stream, null, ',', '"', '')) !== false; $start = ftell($stream)) {
+            if ($values === [null]) {
+                continue;
+            }
+
+            $row = count($values) === count($headings) ? array_map(fn ($value) => trim((string) $value), array_combine($headings, $values)) : null;
+
+            if ($row === null || (self::isActive($row) && ! ctype_digit($row[self::ID]))) {
+                $unreadableLines[] = substr_count($csv, "\n", 0, $start) + 1;
+            } else {
+                $rows[] = $row;
             }
         }
 
         fclose($stream);
 
-        if ($unreadable) {
-            Log::warning('Membermojo rows left out because they could not be read', ['rows' => $unreadable]);
+        if ($unreadableLines) {
+            throw ValidationException::withMessages(['export' => trans_choice('Line :lines of the file could not be read, so nothing can be imported. Each line needs as many columns as the headings and a numeric membermojo ID.|Lines :lines of the file could not be read, so nothing can be imported. Each line needs as many columns as the headings and a numeric membermojo ID.', count($unreadableLines), ['lines' => implode(', ', $unreadableLines)])]);
         }
 
         if (! array_filter($rows, fn ($row) => self::isActive($row))) {
@@ -161,7 +165,7 @@ class MembermojoImporter
                 foreach ($this->rows as $row) {
                     if (! self::isActive($row)) {
                         $this->counts['Rows left out as not active']++;
-                    } elseif (ctype_digit($row[self::ID])) {
+                    } else {
                         $current[] = (int) $row[self::ID];
                         $this->importRow($row);
                     }
