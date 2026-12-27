@@ -252,7 +252,8 @@ class MembermojoImporter
             $user = User::forceCreate($attributes + [
                 'membermojo_id' => $id,
                 'username' => User::generateUniqueUsername($row['First name'], $row['Last name']),
-                'password' => Hash::make(Str::password(64)),
+                // The lowest cost, as in PollererImporter: a random 64-character password cannot be guessed at any cost.
+                'password' => Hash::make(Str::password(64), ['rounds' => 4]),
                 'role' => UserRole::Member,
                 'must_change_password' => true,
             ]);

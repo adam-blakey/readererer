@@ -15,6 +15,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -91,6 +92,14 @@ test('active members become users with their details, ensemble, instrument and s
         ->and(User::where('membermojo_id', 999)->exists())->toBeFalse()
         ->and($report['counts'])->toMatchArray(['Users created' => 3, 'Memberships added' => 2, 'Instrument families created' => 1, 'Rows left out as not active' => 1])
         ->and($report['warnings'])->toContain('No ensemble is called Helper, so 1 member was not added to one.', 'No setup group matches Group 4, so members in it kept the setup group they had.');
+});
+
+test('new members get an unusable password hashed at the lowest cost whatever the configured rounds', function () {
+    Hash::setRounds(12);
+
+    import_membermojo();
+
+    expect(User::pluck('password')->map(fn (string $hash) => password_get_info($hash)['options']['cost'])->all())->toBe([4, 4, 4]);
 });
 
 test('a member is matched by email first and by Membermojo ID afterwards, keeping their role and password', function () {
