@@ -89,7 +89,7 @@ class Term extends Model
     /** @return HasMany<TermDate, $this> */
     public function term_dates(): HasMany
     {
-        return $this->hasMany(TermDate::class)->orderBy('start_datetime')->chaperone();
+        return $this->hasMany(TermDate::class)->oldest('start_datetime')->chaperone();
     }
 
     /**

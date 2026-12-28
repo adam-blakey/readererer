@@ -60,7 +60,7 @@ class DashboardController extends Controller
             ? TermDate::with(['van_driver', 'setup_group.van_drivers'])
                 ->inShownTerm()
                 ->where('end_datetime', '>', Carbon::now())
-                ->orderBy('start_datetime')
+                ->oldest('start_datetime')
                 ->limit(10)
                 ->get()
             : null;
@@ -88,7 +88,7 @@ class DashboardController extends Controller
             ->forEnsembles($ensembles->modelKeys())
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('end_datetime', '>', Carbon::now())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get()
             ->first($isInvolved);
 
@@ -96,7 +96,7 @@ class DashboardController extends Controller
             ->whereHas('concert_ensembles', fn ($query) => $query->whereKey($ensembles->pluck('id')))
             ->whereHas('term', fn ($query) => $query->visibleTo($user))
             ->where('start_datetime', '>', Carbon::now())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get()
             ->filter($isInvolved)
             ->take(3)
@@ -106,7 +106,7 @@ class DashboardController extends Controller
             ? TermDate::whereIn('setup_group_id', $setupGroups->modelKeys())
                 ->whereHas('term', fn ($query) => $query->visibleTo($user))
                 ->where('end_datetime', '>', Carbon::now())
-                ->orderBy('start_datetime')
+                ->oldest('start_datetime')
                 ->first()
             : null;
 
@@ -115,7 +115,7 @@ class DashboardController extends Controller
             ->where(fn ($query) => $query
                 ->where('van_driver_id', $user->id)
                 ->orWhereIn('setup_group_id', $vanDriverGroupIds))
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get()
             ->first(fn (TermDate $termDate) => $termDate->inferred_van_driver?->id === $user->id);
 

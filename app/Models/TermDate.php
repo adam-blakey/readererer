@@ -128,10 +128,10 @@ class TermDate extends Model
                 ->first()?->id;
         };
 
-        $earlier = TermDate::where('setup_group_id', $this->setup_group_id)
+        $earlier = TermDate::query()->where('setup_group_id', $this->setup_group_id)
             ->where(fn ($query) => $query->where('start_datetime', '<', $this->start_datetime)
                 ->orWhere(fn ($query) => $query->where('start_datetime', $this->start_datetime)->where('id', '<', $this->id ?? 0)))
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->orderBy('id')
             ->get(['start_datetime', 'van_driver_id']);
 
@@ -300,7 +300,7 @@ class TermDate extends Model
             ->has('term')
             ->where('start_datetime', '<=', now()->addMinutes($leadMinutes))
             ->where('end_datetime', '>=', now()->subDay())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get()
             ->filter->isRegisterDue()
             ->map(fn (TermDate $termDate) => [

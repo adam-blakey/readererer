@@ -58,7 +58,7 @@ class SeatingPlanController extends Controller
 
         $upcomingTermDates = (clone $termDatesForEnsemble)
             ->where('start_datetime', '>=', now())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->get();
 
         $pastTermDates = (clone $termDatesForEnsemble)

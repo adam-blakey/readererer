@@ -124,8 +124,11 @@ class EmailLog extends Model
     {
         $termDate = $this->termDate;
 
+        if ($termDate === null) {
+            return null;
+        }
+
         return match (true) {
-            $termDate === null => null,
             $this->mailable_class === AttendanceListMail::class => ($ensemble = Ensemble::find($this->mailable_args['ensemble_id'] ?? null))
                 ? new AttendanceListMail($termDate, $ensemble, $recipient)
                 : null,

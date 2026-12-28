@@ -58,7 +58,7 @@ class RosterAlerts
         $alerts = TermDate::with('setup_group', 'van_driver')
             ->inShownTerm()
             ->where('start_datetime', '>', now())
-            ->orderBy('start_datetime')
+            ->oldest('start_datetime')
             ->findMany(array_keys($old))
             ->reject->sendsNoEmails()
             ->toBase()

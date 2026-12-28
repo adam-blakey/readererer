@@ -19,6 +19,7 @@ class MysqlBackupDumper extends MysqldumpCommand
 
     public function dumpToFile(string $dumpFile): void
     {
+        /** @var Connection $database */
         $database = DB::build([
             'name' => 'mysql-backup',
             'driver' => 'mysql',

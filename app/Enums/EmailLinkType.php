@@ -48,7 +48,7 @@ enum EmailLinkType
     {
         $user = Password::getUser(self::credentials($email));
 
-        return $user && Password::tokenExists($user, $token) ? $user : null;
+        return $user instanceof User && Password::tokenExists($user, $token) ? $user : null;
     }
 
     public function url(string $token, string $email): string

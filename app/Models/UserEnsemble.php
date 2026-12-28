@@ -43,7 +43,7 @@ class UserEnsemble extends Pivot
     /** The same user's other periods in the same ensemble. */
     public function others(): Builder
     {
-        return self::where('user_id', $this->user_id)->where('ensemble_id', $this->ensemble_id)->whereKeyNot($this->id ?? 0);
+        return self::query()->where('user_id', $this->user_id)->where('ensemble_id', $this->ensemble_id)->whereKeyNot($this->id ?? 0);
     }
 
     /** Whether it overlaps another period. One that has not ended counts as open-ended, so nobody has two current or upcoming memberships of an ensemble. */
